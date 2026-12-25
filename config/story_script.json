@@ -1,0 +1,1098 @@
+{
+  "project": "HexCell — Modular Structural Battery LEGO Blocks & Thermal Home",
+  "version": "2.0.0",
+  "default_fps": 30,
+  "inter_beat_pause_s": 0.30,
+  "inter_act_pause_s": 0.65,
+  "voices": {
+    "narrator": {
+      "engine": "kokoro",
+      "voice": "am_michael",
+      "speed": 1.10,
+      "label": "Lead Narrator",
+      "role": "Founder & Pitch Narrator",
+      "color": "#56B4E9"
+    },
+    "engineer": {
+      "engine": "kokoro",
+      "voice": "af_heart",
+      "speed": 1.08,
+      "label": "Dr. Maya Chen",
+      "role": "Materials & Thermal Systems Engineer",
+      "color": "#009E73"
+    },
+    "skeptic": {
+      "engine": "kokoro",
+      "voice": "bm_lewis",
+      "speed": 1.10,
+      "label": "Marcus Vance",
+      "role": "Climate-Tech Investor",
+      "color": "#E69F00"
+    }
+  },
+  "pronunciation_lexicon": {
+    "ec³": "e c cubed",
+    "ec3": "e c cubed",
+    "3DCP": "3D concrete printing",
+    "kWh_th": "kilowatt hours thermal",
+    "kWh_e": "kilowatt hours electric",
+    "kW_th": "kilowatts thermal",
+    "kWh": "kilowatt hours",
+    "kW": "kilowatts",
+    "Wh/L": "watt hours per liter",
+    "Wh/m²": "watt hours per square meter",
+    "Wh": "watt hours",
+    "MPa": "megapascals",
+    "Ni-Fe": "nickel iron",
+    "Ni–Fe": "nickel iron",
+    "EPDM": "E P D M",
+    "BMS": "B M S",
+    "48V": "48 volt",
+    "48 V": "48 volt",
+    "IP67": "I P 67",
+    "FDM": "F D M",
+    "PETG": "P E T G",
+    "TPU": "T P U",
+    "LED": "L E D",
+    "PV": "P V",
+    "HVAC": "H V A C",
+    "CF": "carbon fiber",
+    "QC": "quality control",
+    "LEGOs": "Legos",
+    "LEGO": "Lego",
+    "°C": "degrees Celsius",
+    "%": " percent",
+    "m²": "square meters",
+    "m³": "cubic meters",
+    "316L": "3 16 L",
+    "OpenSCAD": "Open SCAD",
+    "CAD": "C A D",
+    "STL": "S T L"
+  },
+  "acts": [
+    {
+      "id": "act1_hook",
+      "title": "Stop 3D-Printing Whole Buildings",
+      "subtitle": "Act 1 — Factory LEGOs vs. Site Gantries",
+      "duration_hint_s": 26,
+      "beats": [
+        {
+          "id": "a1_b1",
+          "speaker": "narrator",
+          "text": "Stop hauling giant 3D concrete gantries to job sites. Monolithic printed homes crack—and you can't replace one wall.",
+          "camera": {
+            "pos": [1.65, 1.05, 1.85],
+            "target": [0.0, 0.35, 0.0],
+            "fov": 35
+          },
+          "scene_state": {
+            "mode": "shipping_pallet",
+            "explode": 0.0,
+            "cutaway": 0.0,
+            "print_progress": 1.0,
+            "chemistry": "chalmers_nife",
+            "highlight_nodes": ["shipping_pallet_stack"],
+            "glow_seams": 0.25,
+            "ion_flow": 0.0,
+            "hotswap_lift": 0.0
+          },
+          "word_triggers": [
+            {
+              "word": "gantries",
+              "action": { "glow_seams": 0.35 }
+            },
+            {
+              "word": "crack",
+              "action": { "glow_seams": 0.75 }
+            }
+          ]
+        },
+        {
+          "id": "a1_b2",
+          "speaker": "narrator",
+          "text": "Print standardized concrete and carbon-fiber battery LEGOs in factories, then ship pallets by pickup truck, semi, or freight.",
+          "camera": {
+            "pos": [1.35, 0.82, 1.50],
+            "target": [0.0, 0.32, 0.0],
+            "fov": 34
+          },
+          "scene_state": {
+            "mode": "shipping_pallet",
+            "explode": 0.0,
+            "cutaway": 0.0,
+            "print_progress": 1.0,
+            "chemistry": "chalmers_nife",
+            "highlight_nodes": ["shipping_pallet_stack"],
+            "glow_seams": 0.85,
+            "ion_flow": 0.3,
+            "hotswap_lift": 0.0
+          },
+          "word_triggers": [
+            {
+              "word": "LEGOs",
+              "action": { "glow_seams": 1.0 }
+            },
+            {
+              "word": "pickup",
+              "action": { "highlight_nodes": ["shipping_pallet_stack"], "ion_flow": 0.5 }
+            }
+          ]
+        },
+        {
+          "id": "a1_b3",
+          "speaker": "narrator",
+          "text": "Stack them into resilient homes and bunkers—fireproof, lithium-free storage where any block swaps out years later.",
+          "camera": {
+            "pos": [0.95, 0.62, 1.08],
+            "target": [0.0, 0.04, 0.0],
+            "fov": 36
+          },
+          "scene_state": {
+            "mode": "array_7tile",
+            "explode": 0.0,
+            "cutaway": 0.0,
+            "print_progress": 1.0,
+            "chemistry": "chalmers_nife",
+            "highlight_nodes": ["tile_wear_cap", "busbar_pos", "busbar_neg"],
+            "glow_seams": 0.9,
+            "ion_flow": 0.65,
+            "hotswap_lift": 0.0
+          },
+          "word_triggers": [
+            {
+              "word": "bunkers",
+              "action": { "glow_seams": 1.0, "ion_flow": 0.8 }
+            },
+            {
+              "word": "swaps",
+              "action": { "hotswap_lift": 0.45 }
+            }
+          ]
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "detour_why_not_gantry",
+          "label": "Why Factory Blocks Beat Site Gantries",
+          "anchor_node": "shipping_pallet_stack"
+        },
+        {
+          "id": "detour_chemistry",
+          "label": "Compare Chalmers Ni–Fe vs. MIT ec³",
+          "anchor_node": "tile_wear_cap"
+        }
+      ]
+    },
+    {
+      "id": "act2_anatomy",
+      "title": "Inside the Swap-Out LEGO Block",
+      "subtitle": "Act 2 — Structural Cell & Airflow Diverter",
+      "duration_hint_s": 27,
+      "beats": [
+        {
+          "id": "a2_b1",
+          "speaker": "narrator",
+          "text": "Slice a 300 millimeter block open: 3DCP mortar beads, vertical LEGO pins, and notches protect a laminated battery.",
+          "camera": {
+            "pos": [0.42, 0.30, 0.46],
+            "target": [0.0, 0.06, 0.0],
+            "fov": 34
+          },
+          "scene_state": {
+            "mode": "single_tile",
+            "explode": 0.52,
+            "cutaway": 0.5,
+            "print_progress": 1.0,
+            "chemistry": "chalmers_nife",
+            "highlight_nodes": ["tile_wear_cap", "tile_walls", "tile_base"],
+            "glow_seams": 0.35,
+            "ion_flow": 0.4,
+            "hotswap_lift": 0.0
+          },
+          "word_triggers": [
+            {
+              "word": "Slice",
+              "action": { "cutaway": 0.55 }
+            },
+            {
+              "word": "LEGO",
+              "action": { "highlight_nodes": ["tile_wear_cap", "tile_walls"] }
+            },
+            {
+              "word": "battery",
+              "action": { "explode": 0.72 }
+            }
+          ]
+        },
+        {
+          "id": "a2_b2",
+          "speaker": "narrator",
+          "text": "Chalmers Ni-Fe carbon-fiber meshes—or MIT ec³ electrodes—span five millimeters of cement behind IP67 EPDM seals and busbars.",
+          "camera": {
+            "pos": [0.36, 0.26, 0.38],
+            "target": [0.0, 0.08, 0.0],
+            "fov": 32
+          },
+          "scene_state": {
+            "mode": "single_tile",
+            "explode": 0.90,
+            "cutaway": 0.5,
+            "print_progress": 1.0,
+            "chemistry": "chalmers_nife",
+            "highlight_nodes": ["tile_cf_cathode", "tile_electrolyte", "tile_cf_anode", "tile_epdm_gasket", "busbar_pos", "busbar_neg"],
+            "glow_seams": 0.75,
+            "ion_flow": 1.0,
+            "hotswap_lift": 0.0
+          },
+          "word_triggers": [
+            {
+              "word": "Chalmers",
+              "action": { "chemistry": "chalmers_nife", "highlight_nodes": ["tile_cf_cathode", "tile_cf_anode"] }
+            },
+            {
+              "word": "MIT",
+              "action": { "chemistry": "mit_ec3", "highlight_nodes": ["tile_electrolyte"] }
+            },
+            {
+              "word": "busbars",
+              "action": { "highlight_nodes": ["tile_epdm_gasket", "busbar_pos", "busbar_neg"] }
+            }
+          ]
+        },
+        {
+          "id": "a2_b3",
+          "speaker": "narrator",
+          "text": "Underneath, airflow channels meet a plumber-accessible airflow diverter—routing warm or cool air under flooring and across battery blocks.",
+          "camera": {
+            "pos": [0.34, 0.16, 0.40],
+            "target": [0.0, 0.03, 0.0],
+            "fov": 33
+          },
+          "scene_state": {
+            "mode": "single_tile",
+            "explode": 0.38,
+            "cutaway": 0.4,
+            "print_progress": 1.0,
+            "chemistry": "chalmers_nife",
+            "highlight_nodes": ["tile_base", "tile_airflow_diverter"],
+            "glow_seams": 0.85,
+            "ion_flow": 0.7,
+            "hotswap_lift": 0.0
+          },
+          "word_triggers": [
+            {
+              "word": "channels",
+              "action": { "highlight_nodes": ["tile_base", "tile_airflow_diverter"] }
+            },
+            {
+              "word": "diverter",
+              "action": { "highlight_nodes": ["tile_airflow_diverter"], "glow_seams": 1.0 }
+            }
+          ]
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "detour_chemistry",
+          "label": "Chalmers Ni–Fe vs. MIT ec³",
+          "anchor_node": "tile_cf_cathode"
+        },
+        {
+          "id": "detour_pellet_hvac",
+          "label": "Plumber Airflow Diverter & Cooling",
+          "anchor_node": "tile_airflow_diverter"
+        },
+        {
+          "id": "detour_hotswap",
+          "label": "Poka-Yoke Busbars & Swap-Out",
+          "anchor_node": "busbar_pos"
+        }
+      ]
+    },
+    {
+      "id": "act3_printing",
+      "title": "Factory 3DCP + Pickup-Truck Logistics",
+      "subtitle": "Act 3 — Automated Printing & Freight",
+      "duration_hint_s": 25,
+      "beats": [
+        {
+          "id": "a3_b1",
+          "speaker": "narrator",
+          "text": "Inside a climate-controlled factory, a twelve millimeter 3DCP nozzle prints continuous mortar loops with zero weather delays.",
+          "camera": {
+            "pos": [0.40, 0.32, 0.42],
+            "target": [0.0, 0.05, 0.0],
+            "fov": 35
+          },
+          "scene_state": {
+            "mode": "printing_3dcp",
+            "explode": 0.0,
+            "cutaway": 0.0,
+            "print_progress": 0.38,
+            "chemistry": "chalmers_nife",
+            "highlight_nodes": ["nozzle_head", "tile_base"],
+            "glow_seams": 0.4,
+            "ion_flow": 0.0,
+            "hotswap_lift": 0.0
+          },
+          "word_triggers": [
+            {
+              "word": "nozzle",
+              "action": { "highlight_nodes": ["nozzle_head"], "print_progress": 0.28 }
+            },
+            {
+              "word": "loops",
+              "action": { "print_progress": 0.52 }
+            }
+          ]
+        },
+        {
+          "id": "a3_b2",
+          "speaker": "narrator",
+          "text": "A co-extrusion guide embeds continuous carbon-fiber tows—or prints interdigitated electrode combs—straight into wet mortar.",
+          "camera": {
+            "pos": [0.34, 0.28, 0.36],
+            "target": [0.0, 0.04, 0.0],
+            "fov": 33
+          },
+          "scene_state": {
+            "mode": "printing_3dcp",
+            "explode": 0.0,
+            "cutaway": 0.0,
+            "print_progress": 0.80,
+            "chemistry": "interdigitated_3dcp",
+            "highlight_nodes": ["nozzle_head", "tile_cf_anode", "tile_cf_cathode"],
+            "glow_seams": 0.75,
+            "ion_flow": 0.45,
+            "hotswap_lift": 0.0
+          },
+          "word_triggers": [
+            {
+              "word": "tows",
+              "action": { "print_progress": 0.72, "highlight_nodes": ["tile_cf_anode", "tile_cf_cathode"] }
+            },
+            {
+              "word": "interdigitated",
+              "action": { "chemistry": "interdigitated_3dcp", "print_progress": 0.94 }
+            }
+          ]
+        },
+        {
+          "id": "a3_b3",
+          "speaker": "narrator",
+          "text": "Cured blocks band onto freight pallets: eighty fit a pickup truck, eighteen hundred fill a semi—no site gantry.",
+          "camera": {
+            "pos": [1.55, 0.96, 1.75],
+            "target": [0.0, 0.35, 0.0],
+            "fov": 35
+          },
+          "scene_state": {
+            "mode": "shipping_pallet",
+            "explode": 0.0,
+            "cutaway": 0.0,
+            "print_progress": 1.0,
+            "chemistry": "chalmers_nife",
+            "highlight_nodes": ["shipping_pallet_stack"],
+            "glow_seams": 0.85,
+            "ion_flow": 0.3,
+            "hotswap_lift": 0.0
+          },
+          "word_triggers": [
+            {
+              "word": "pallets",
+              "action": { "mode": "shipping_pallet", "highlight_nodes": ["shipping_pallet_stack"] }
+            },
+            {
+              "word": "semi",
+              "action": { "glow_seams": 1.0 }
+            }
+          ]
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "detour_why_not_gantry",
+          "label": "Pickup & Semi Freight vs. Site Gantry",
+          "anchor_node": "shipping_pallet_stack"
+        },
+        {
+          "id": "detour_diy_mold",
+          "label": "DIY FDM Mold vs. Factory 3DCP",
+          "anchor_node": "nozzle_head"
+        }
+      ]
+    },
+    {
+      "id": "act4_lego_home",
+      "title": "Stack Like LEGOs: Basement, First & Second Floor",
+      "subtitle": "Act 4 — Resilient Three-Story Modular Home",
+      "duration_hint_s": 27,
+      "beats": [
+        {
+          "id": "a4_b1",
+          "speaker": "narrator",
+          "text": "Stack those blocks like LEGOs across three stories: a Basement bunker, a structural First Floor, and a Second Floor.",
+          "camera": {
+            "pos": [9.5, 4.5, 11.5],
+            "target": [0.0, 1.8, 0.0],
+            "fov": 38
+          },
+          "scene_state": {
+            "mode": "lego_home_3level",
+            "explode": 0.0,
+            "cutaway": 0.2,
+            "print_progress": 1.0,
+            "chemistry": "chalmers_nife",
+            "highlight_nodes": ["home_level_underground", "home_level_ground", "home_level_upper"],
+            "glow_seams": 0.75,
+            "ion_flow": 0.65,
+            "hotswap_lift": 0.0
+          },
+          "word_triggers": [
+            {
+              "word": "Basement",
+              "action": { "highlight_nodes": ["home_level_underground", "home_earth_cutaway"] }
+            },
+            {
+              "word": "First",
+              "action": { "highlight_nodes": ["home_level_ground"] }
+            },
+            {
+              "word": "Second",
+              "action": { "highlight_nodes": ["home_level_upper"] }
+            }
+          ]
+        },
+        {
+          "id": "a4_b2",
+          "speaker": "narrator",
+          "text": "If a First Floor block ever wears or fades, release its clips, slide it out, and swap a fresh block.",
+          "camera": {
+            "pos": [6.4, 2.1, 7.6],
+            "target": [1.2, 1.35, 0.8],
+            "fov": 34
+          },
+          "scene_state": {
+            "mode": "lego_home_3level",
+            "explode": 0.0,
+            "cutaway": 0.15,
+            "print_progress": 1.0,
+            "chemistry": "chalmers_nife",
+            "highlight_nodes": ["home_swap_block", "home_level_ground"],
+            "glow_seams": 0.9,
+            "ion_flow": 0.5,
+            "hotswap_lift": 1.0
+          },
+          "word_triggers": [
+            {
+              "word": "slide",
+              "action": { "hotswap_lift": 1.0, "highlight_nodes": ["home_swap_block"] }
+            },
+            {
+              "word": "swap",
+              "action": { "hotswap_lift": 0.0, "glow_seams": 1.0 }
+            }
+          ]
+        },
+        {
+          "id": "a4_b3",
+          "speaker": "narrator",
+          "text": "On the Second Floor roof, solar PV and a compact wind turbine send surplus power down into the walls and Basement.",
+          "camera": {
+            "pos": [8.8, 6.2, 9.8],
+            "target": [0.0, 4.4, 0.0],
+            "fov": 36
+          },
+          "scene_state": {
+            "mode": "lego_home_3level",
+            "explode": 0.0,
+            "cutaway": 0.25,
+            "print_progress": 1.0,
+            "chemistry": "chalmers_nife",
+            "highlight_nodes": ["home_solar_array", "home_wind_mast", "home_wind_rotor", "home_carbon_blocks"],
+            "glow_seams": 1.0,
+            "ion_flow": 0.95,
+            "hotswap_lift": 0.0
+          },
+          "word_triggers": [
+            {
+              "word": "solar",
+              "action": { "highlight_nodes": ["home_solar_array"] }
+            },
+            {
+              "word": "wind",
+              "action": { "highlight_nodes": ["home_wind_mast", "home_wind_rotor"] }
+            },
+            {
+              "word": "Basement",
+              "action": { "highlight_nodes": ["home_carbon_blocks", "home_carbon_vault"] }
+            }
+          ]
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "detour_hotswap",
+          "label": "How Single-Block Wall Swap-Out Works",
+          "anchor_node": "home_swap_block"
+        },
+        {
+          "id": "detour_carbon_thermal",
+          "label": "Rooftop Solar + Wind to Basement Core",
+          "anchor_node": "home_solar_array"
+        }
+      ]
+    },
+    {
+      "id": "act5_carbon_thermal",
+      "title": "Superheated Carbon Core, Solar, Wind, Pellet & Cooling",
+      "subtitle": "Act 5 — Honest Dual-Storage Physics & HVAC",
+      "duration_hint_s": 36,
+      "beats": [
+        {
+          "id": "a5_b1",
+          "speaker": "skeptic",
+          "text": "Hold on. Cement stores five to nine Wh per tile—barely fifteen kWh total. How does that heat through winter?",
+          "camera": {
+            "pos": [5.6, -0.4, 6.4],
+            "target": [0.0, -1.35, 0.0],
+            "fov": 37
+          },
+          "scene_state": {
+            "mode": "basement_thermal_hvac",
+            "explode": 0.0,
+            "cutaway": 0.65,
+            "print_progress": 1.0,
+            "chemistry": "chalmers_nife",
+            "highlight_nodes": ["home_level_underground"],
+            "glow_seams": 0.35,
+            "ion_flow": 0.25,
+            "hotswap_lift": 0.0
+          },
+          "word_triggers": [
+            {
+              "word": "Hold",
+              "action": { "glow_seams": 0.25 }
+            },
+            {
+              "word": "winter",
+              "action": { "highlight_nodes": ["home_carbon_vault", "home_carbon_blocks"] }
+            }
+          ]
+        },
+        {
+          "id": "a5_b2",
+          "speaker": "narrator",
+          "text": "Honest dual storage: walls hold eight to fifteen kWh of 48V backup, while solar and wind superheat Basement carbon to 1,200 °C.",
+          "camera": {
+            "pos": [5.2, -0.6, 5.8],
+            "target": [0.0, -1.35, 0.0],
+            "fov": 36
+          },
+          "scene_state": {
+            "mode": "basement_thermal_hvac",
+            "explode": 0.0,
+            "cutaway": 0.8,
+            "print_progress": 1.0,
+            "chemistry": "chalmers_nife",
+            "highlight_nodes": ["home_carbon_vault", "home_carbon_blocks"],
+            "glow_seams": 0.9,
+            "ion_flow": 0.9,
+            "hotswap_lift": 0.0
+          },
+          "word_triggers": [
+            {
+              "word": "48V",
+              "action": { "highlight_nodes": ["home_level_underground", "home_level_ground"], "ion_flow": 0.95 }
+            },
+            {
+              "word": "carbon",
+              "action": { "highlight_nodes": ["home_carbon_blocks", "home_carbon_vault"], "glow_seams": 1.0 }
+            }
+          ]
+        },
+        {
+          "id": "a5_b3",
+          "speaker": "narrator",
+          "text": "That core holds 1,180 kWh of heat—a hundred times denser—backed by a 91% efficient pellet furnace during dark weeks.",
+          "camera": {
+            "pos": [4.6, -0.75, 5.2],
+            "target": [0.0, -1.35, 0.0],
+            "fov": 35
+          },
+          "scene_state": {
+            "mode": "basement_thermal_hvac",
+            "explode": 0.0,
+            "cutaway": 0.85,
+            "print_progress": 1.0,
+            "chemistry": "chalmers_nife",
+            "highlight_nodes": ["home_carbon_blocks", "home_pellet_burner"],
+            "glow_seams": 1.0,
+            "ion_flow": 0.85,
+            "hotswap_lift": 0.0
+          },
+          "word_triggers": [
+            {
+              "word": "heat",
+              "action": { "highlight_nodes": ["home_carbon_blocks"] }
+            },
+            {
+              "word": "pellet",
+              "action": { "highlight_nodes": ["home_pellet_burner"] }
+            }
+          ]
+        },
+        {
+          "id": "a5_b4",
+          "speaker": "narrator",
+          "text": "Hot-air risers warm the First Floor and Second Floor, while a plumber airflow diverter routes earth-cooled air under flooring and battery blocks.",
+          "camera": {
+            "pos": [5.4, -0.45, 6.2],
+            "target": [0.0, -0.8, 0.0],
+            "fov": 38
+          },
+          "scene_state": {
+            "mode": "basement_thermal_hvac",
+            "explode": 0.0,
+            "cutaway": 0.75,
+            "print_progress": 1.0,
+            "chemistry": "mit_ec3",
+            "highlight_nodes": ["home_hvac_hot_air", "home_hvac_cooling", "tile_airflow_diverter"],
+            "glow_seams": 1.0,
+            "ion_flow": 1.0,
+            "hotswap_lift": 0.0,
+            "patio_area_m2": 100
+          },
+          "word_triggers": [
+            {
+              "word": "risers",
+              "action": { "highlight_nodes": ["home_hvac_hot_air"] }
+            },
+            {
+              "word": "diverter",
+              "action": { "highlight_nodes": ["home_hvac_cooling", "tile_airflow_diverter"] }
+            }
+          ]
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "detour_carbon_thermal",
+          "label": "Basement Superheated Carbon Battery (1,180 kWh)",
+          "anchor_node": "home_carbon_blocks"
+        },
+        {
+          "id": "detour_pellet_hvac",
+          "label": "Pellet Backup, Earth Cooling & Plumber Diverter",
+          "anchor_node": "home_pellet_burner"
+        },
+        {
+          "id": "detour_chemistry",
+          "label": "Chalmers Ni–Fe vs. MIT ec³ Shell Specs",
+          "anchor_node": "home_level_underground"
+        }
+      ]
+    },
+    {
+      "id": "act6_pitch_cta",
+      "title": "Standardize the Block, Upgrade Every Building & Bunker",
+      "subtitle": "Act 6 — Open Standard to Resilient Homes",
+      "duration_hint_s": 22,
+      "beats": [
+        {
+          "id": "a6_b1",
+          "speaker": "narrator",
+          "text": "Our open-source OpenSCAD library exports factory 3DCP toolpaths plus a desktop FDM mold so labs can cast blocks tomorrow.",
+          "camera": {
+            "pos": [0.46, 0.34, 0.50],
+            "target": [0.0, 0.04, 0.0],
+            "fov": 35
+          },
+          "scene_state": {
+            "mode": "mold_kit",
+            "explode": 0.4,
+            "cutaway": 0.0,
+            "print_progress": 1.0,
+            "chemistry": "chalmers_nife",
+            "highlight_nodes": ["mold_shell", "mold_jig"],
+            "glow_seams": 0.5,
+            "ion_flow": 0.0,
+            "hotswap_lift": 0.0
+          },
+          "word_triggers": [
+            {
+              "word": "OpenSCAD",
+              "action": { "explode": 0.52 }
+            },
+            {
+              "word": "mold",
+              "action": { "explode": 0.18, "highlight_nodes": ["mold_shell", "mold_jig"] }
+            }
+          ]
+        },
+        {
+          "id": "a6_b2",
+          "speaker": "narrator",
+          "text": "Standardize one pickup-ready LEGO block, and every Basement, First Floor, and Second Floor becomes a resilient home or bunker.",
+          "camera": {
+            "pos": [9.5, 4.5, 11.5],
+            "target": [0.0, 1.8, 0.0],
+            "fov": 38
+          },
+          "scene_state": {
+            "mode": "lego_home_3level",
+            "explode": 0.0,
+            "cutaway": 0.25,
+            "print_progress": 1.0,
+            "chemistry": "chalmers_nife",
+            "highlight_nodes": ["home_level_underground", "home_level_ground", "home_level_upper", "home_carbon_blocks"],
+            "glow_seams": 1.0,
+            "ion_flow": 0.95,
+            "hotswap_lift": 0.0
+          },
+          "word_triggers": [
+            {
+              "word": "Basement",
+              "action": { "highlight_nodes": ["home_level_underground", "home_carbon_blocks"] }
+            },
+            {
+              "word": "bunker",
+              "action": { "glow_seams": 1.0, "ion_flow": 1.0 }
+            }
+          ]
+        },
+        {
+          "id": "a6_b3",
+          "speaker": "narrator",
+          "text": "Peel the floors, toggle the plumber airflow diverter, swap a block, and simulate your building live.",
+          "camera": {
+            "pos": [8.4, 3.8, 10.2],
+            "target": [0.0, 1.5, 0.0],
+            "fov": 36
+          },
+          "scene_state": {
+            "mode": "lego_home_3level",
+            "explode": 0.0,
+            "cutaway": 0.3,
+            "print_progress": 1.0,
+            "chemistry": "chalmers_nife",
+            "highlight_nodes": ["home_swap_block", "home_carbon_blocks", "home_solar_array", "home_wind_rotor"],
+            "glow_seams": 0.95,
+            "ion_flow": 0.9,
+            "hotswap_lift": 0.0
+          },
+          "word_triggers": [
+            {
+              "word": "diverter",
+              "action": { "highlight_nodes": ["home_hvac_hot_air", "home_hvac_cooling"] }
+            },
+            {
+              "word": "swap",
+              "action": { "hotswap_lift": 0.65, "highlight_nodes": ["home_swap_block"] }
+            }
+          ]
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "detour_diy_mold",
+          "label": "Inspect Printable Prototype Mold",
+          "anchor_node": "mold_shell"
+        },
+        {
+          "id": "detour_why_not_gantry",
+          "label": "Pickup & Semi Block Standardization",
+          "anchor_node": "home_level_ground"
+        }
+      ]
+    }
+  ],
+  "detours": [
+    {
+      "id": "detour_why_not_gantry",
+      "title": "Why Factory Blocks Beat Site Gantries",
+      "badge": "Logistics & QC",
+      "speaker": "engineer",
+      "anchor_node": "shipping_pallet_stack",
+      "text": "Hauling a giant 3D concrete gantry to every job site burns days in crane setup, calibration, and weather delays—and real-world monolithic printed homes have cracked within years with no way to replace one wall. Printing standardized hex LEGO blocks in climate-controlled factories locks in 38 MPa quality, ships eighty blocks per pickup truck or eighteen hundred per semi flatbed, and lets any single block swap out decades later.",
+      "camera": {
+        "pos": [1.50, 0.92, 1.68],
+        "target": [0.0, 0.35, 0.0],
+        "fov": 34
+      },
+      "scene_state": {
+        "mode": "shipping_pallet",
+        "explode": 0.0,
+        "cutaway": 0.0,
+        "print_progress": 1.0,
+        "chemistry": "chalmers_nife",
+        "highlight_nodes": ["shipping_pallet_stack"],
+        "glow_seams": 0.9,
+        "ion_flow": 0.4,
+        "hotswap_lift": 0.0
+      },
+      "word_triggers": [
+        {
+          "word": "gantry",
+          "action": { "glow_seams": 0.45 }
+        },
+        {
+          "word": "pickup",
+          "action": { "highlight_nodes": ["shipping_pallet_stack"], "glow_seams": 1.0 }
+        },
+        {
+          "word": "swap",
+          "action": { "ion_flow": 0.85 }
+        }
+      ]
+    },
+    {
+      "id": "detour_carbon_thermal",
+      "title": "Basement Superheated Carbon Thermal Core",
+      "badge": "Thermal Storage",
+      "speaker": "engineer",
+      "anchor_node": "home_carbon_blocks",
+      "text": "Electrochemical cement cannot heat a house in winter, so we pair it with high-temperature thermal physics. Surplus Second Floor solar PV and wind power drive electric elements inside an insulated Basement vault, superheating 3,200 kilograms of carbon graphite blocks to 1,200 °C. Discharging down to 250 °C, that compact vault of 1.8 m³ delivers 1,180 kWh of usable heat—over a hundred times denser than concrete batteries alone, covering two weeks of winter heating.",
+      "camera": {
+        "pos": [4.6, -0.7, 5.1],
+        "target": [0.0, -1.35, 0.0],
+        "fov": 34
+      },
+      "scene_state": {
+        "mode": "basement_thermal_hvac",
+        "explode": 0.0,
+        "cutaway": 0.85,
+        "print_progress": 1.0,
+        "chemistry": "chalmers_nife",
+        "highlight_nodes": ["home_carbon_blocks", "home_carbon_vault", "home_solar_array", "home_wind_rotor"],
+        "glow_seams": 1.0,
+        "ion_flow": 0.9,
+        "hotswap_lift": 0.0
+      },
+      "word_triggers": [
+        {
+          "word": "solar",
+          "action": { "highlight_nodes": ["home_solar_array", "home_wind_rotor"] }
+        },
+        {
+          "word": "graphite",
+          "action": { "highlight_nodes": ["home_carbon_blocks", "home_carbon_vault"] }
+        },
+        {
+          "word": "winter",
+          "action": { "highlight_nodes": ["home_carbon_blocks", "home_hvac_hot_air"], "glow_seams": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "detour_pellet_hvac",
+      "title": "Pellet Backup, Earth Cooling & Plumber Diverter",
+      "badge": "Dual-Season HVAC",
+      "speaker": "engineer",
+      "anchor_node": "home_pellet_burner",
+      "text": "When long winter storms cut both sun and wind, a 91% efficient 15 kW thermal Basement biomass pellet furnace automatically boosts the hot-air plenum serving the First Floor and Second Floor. In summer, underground earth-coupled tubes draw steady 14.5 °C subsoil cooling. A flush, plumber-accessible quarter-turn airflow diverter lets any technician redirect airflow to heat or cool the flooring underneath and actively cool the structural battery blocks themselves.",
+      "camera": {
+        "pos": [4.9, -0.65, 5.4],
+        "target": [0.0, -1.35, 0.0],
+        "fov": 35
+      },
+      "scene_state": {
+        "mode": "basement_thermal_hvac",
+        "explode": 0.0,
+        "cutaway": 0.85,
+        "print_progress": 1.0,
+        "chemistry": "chalmers_nife",
+        "highlight_nodes": ["home_pellet_burner", "home_hvac_hot_air", "home_hvac_cooling", "tile_airflow_diverter"],
+        "glow_seams": 0.9,
+        "ion_flow": 0.8,
+        "hotswap_lift": 0.0
+      },
+      "word_triggers": [
+        {
+          "word": "pellet",
+          "action": { "highlight_nodes": ["home_pellet_burner", "home_hvac_hot_air"] }
+        },
+        {
+          "word": "subsoil",
+          "action": { "highlight_nodes": ["home_hvac_cooling"] }
+        },
+        {
+          "word": "diverter",
+          "action": { "highlight_nodes": ["tile_airflow_diverter", "home_hvac_cooling", "home_hvac_hot_air"], "glow_seams": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "detour_chemistry",
+      "title": "Chalmers Ni–Fe vs. MIT ec³ Structural Shell",
+      "badge": "Electrochemistry",
+      "speaker": "engineer",
+      "anchor_node": "tile_cf_cathode",
+      "text": "Inside each 38 MPa structural LEGO block, Chalmers Ni-Fe embeds nickel and iron coated carbon-fiber meshes across five millimeters of alkaline cement electrolyte—giving 3.6 volts and 5.6 Wh per tile with zero short risk. MIT ec³ carbon-black supercapacitor cement boosts density to 2 Wh/L, roughly 9 Wh per tile across twelve thousand cycles, giving the whole home eight to fifteen kWh of fireproof 48V backup.",
+      "camera": {
+        "pos": [0.34, 0.25, 0.36],
+        "target": [0.0, 0.07, 0.0],
+        "fov": 32
+      },
+      "scene_state": {
+        "mode": "single_tile",
+        "explode": 0.85,
+        "cutaway": 0.5,
+        "print_progress": 1.0,
+        "chemistry": "chalmers_nife",
+        "highlight_nodes": ["tile_cf_cathode", "tile_cf_anode", "tile_electrolyte"],
+        "glow_seams": 0.6,
+        "ion_flow": 1.0,
+        "hotswap_lift": 0.0
+      },
+      "word_triggers": [
+        {
+          "word": "Chalmers",
+          "action": { "chemistry": "chalmers_nife", "highlight_nodes": ["tile_cf_cathode", "tile_cf_anode"] }
+        },
+        {
+          "word": "MIT",
+          "action": { "chemistry": "mit_ec3", "highlight_nodes": ["tile_electrolyte"] }
+        },
+        {
+          "word": "backup",
+          "action": { "glow_seams": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "detour_hotswap",
+      "title": "Zero-Demolition Single-Block Swap-Out",
+      "badge": "Serviceability",
+      "speaker": "engineer",
+      "anchor_node": "home_swap_block",
+      "text": "Monolithic printed walls turn one crack or faded cell into a jackhammer job. HexCell blocks feature recessed vertical LEGO alignment bosses, side jacking notches, and IP67 EPDM-sealed poka-yoke busbars watched by a 48V BMS. If a block on the Basement, First Floor, or Second Floor degrades years later, isolate its string, release the clips, slide the ten-kilogram block straight out, and lock in a fresh block in minutes.",
+      "camera": {
+        "pos": [6.2, 2.0, 7.2],
+        "target": [1.2, 1.35, 0.8],
+        "fov": 34
+      },
+      "scene_state": {
+        "mode": "lego_home_3level",
+        "explode": 0.0,
+        "cutaway": 0.15,
+        "print_progress": 1.0,
+        "chemistry": "chalmers_nife",
+        "highlight_nodes": ["home_swap_block", "busbar_pos", "busbar_neg"],
+        "glow_seams": 1.0,
+        "ion_flow": 0.7,
+        "hotswap_lift": 1.0
+      },
+      "word_triggers": [
+        {
+          "word": "BMS",
+          "action": { "hotswap_lift": 0.0, "highlight_nodes": ["home_swap_block"] }
+        },
+        {
+          "word": "slide",
+          "action": { "hotswap_lift": 1.0, "highlight_nodes": ["home_swap_block"] }
+        },
+        {
+          "word": "minutes",
+          "action": { "hotswap_lift": 0.0, "glow_seams": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "detour_diy_mold",
+      "title": "Desktop-FDM Prototype Mold vs. Factory 3DCP",
+      "badge": "Fabrication",
+      "speaker": "engineer",
+      "anchor_node": "mold_shell",
+      "text": "While production runs on climate-controlled factory 3DCP lines with continuous carbon-fiber co-extrusion, labs and makers do not need a factory to build prototypes today. Our open-source OpenSCAD library exports a split PETG casting mold sized for any 250 millimeter desktop FDM printer, complete with flexible TPU pocket cores, underfloor airflow plugs, and an electrode height jig.",
+      "camera": {
+        "pos": [0.42, 0.34, 0.46],
+        "target": [0.0, 0.04, 0.0],
+        "fov": 34
+      },
+      "scene_state": {
+        "mode": "mold_kit",
+        "explode": 0.55,
+        "cutaway": 0.0,
+        "print_progress": 1.0,
+        "chemistry": "chalmers_nife",
+        "highlight_nodes": ["mold_shell", "mold_jig"],
+        "glow_seams": 0.35,
+        "ion_flow": 0.0,
+        "hotswap_lift": 0.0
+      },
+      "word_triggers": [
+        {
+          "word": "3DCP",
+          "action": { "mode": "printing_3dcp", "print_progress": 0.65, "highlight_nodes": ["nozzle_head"] }
+        },
+        {
+          "word": "mold",
+          "action": { "mode": "mold_kit", "explode": 0.6, "highlight_nodes": ["mold_shell", "mold_jig"] }
+        }
+      ]
+    }
+  ],
+  "calculator_reactions": [
+    {
+      "id": "calc_home_winter",
+      "title": "Basement Carbon Core & Pellet Winter Autonomy",
+      "threshold": { "min_temp_c": 900 },
+      "speaker": "narrator",
+      "text": "At 1,200 °C, the Basement carbon thermal core stores 1,180 kWh for two weeks of winter heat, backed by the 91% efficient pellet furnace and fireproof 48V walls.",
+      "scene_state": {
+        "mode": "basement_thermal_hvac",
+        "chemistry": "chalmers_nife"
+      },
+      "word_triggers": [
+        {
+          "word": "carbon",
+          "action": { "highlight_nodes": ["home_carbon_blocks"], "glow_seams": 1.0 }
+        },
+        {
+          "word": "pellet",
+          "action": { "highlight_nodes": ["home_pellet_burner"] }
+        }
+      ]
+    },
+    {
+      "id": "calc_patio",
+      "title": "100 m² Structural Battery Patio",
+      "threshold": { "min_area_m2": 80, "max_area_m2": 300 },
+      "speaker": "narrator",
+      "text": "One hundred square meters—twelve hundred eighty-three factory blocks—delivers seven to eleven point five kWh of fireproof patio storage on one semi flatbed.",
+      "scene_state": {
+        "mode": "patio_calculator",
+        "patio_area_m2": 100,
+        "chemistry": "chalmers_nife"
+      },
+      "word_triggers": [
+        {
+          "word": "patio",
+          "action": { "glow_seams": 1.0 }
+        },
+        {
+          "word": "semi",
+          "action": { "ion_flow": 0.85 }
+        }
+      ]
+    },
+    {
+      "id": "calc_mit_ec3",
+      "title": "MIT ec³ Supercapacitor Boost",
+      "threshold": { "chemistry": "mit_ec3" },
+      "speaker": "engineer",
+      "text": "MIT ec³ carbon-black cement reaches two Wh/L—nearly nine Wh per tile across twelve thousand rapid cycles for the home shell and patio.",
+      "scene_state": {
+        "mode": "patio_calculator",
+        "chemistry": "mit_ec3"
+      },
+      "word_triggers": [
+        {
+          "word": "cycles",
+          "action": { "ion_flow": 1.0 }
+        }
+      ]
+    }
+  ]
+}

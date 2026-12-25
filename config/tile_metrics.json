@@ -1,0 +1,143 @@
+{
+  "tile_flat_to_flat_mm": 300,
+  "tile_height_mm": 60,
+  "tile_joint_gap_mm": 3,
+  "tile_area_m2": 0.07785,
+  "tile_volume_l": 4.412,
+  "active_volume_l": 1.832,
+  "concrete_volume_l": 2.324,
+  "cf_volume_l": 0.1475,
+  "tile_mass_kg": 9.56,
+  "n_cell_stacks": 3,
+  "nozzle_diameter_mm": 12,
+  "layer_height_mm": 5,
+  "electrolyte_sep_t_mm": 5,
+  "compressive_strength_mpa": 38,
+  "max_load_kn": 1183.3,
+  "default_preset": "chalmers_nife",
+  "patio_100m2_tiles": 1283,
+  "patio_100m2_nife_kwh": 7.08,
+  "patio_100m2_ec3_kwh": 11.32,
+  "presets": {
+    "chalmers_nife": {
+      "label": "Chalmers Ni-Fe Rechargeable Cement Battery",
+      "cell_v": 1.2,
+      "tile_v": 3.6,
+      "wh_per_l": 1.25,
+      "wh_per_tile": 5.52,
+      "r_int_ohm": 0.42,
+      "peak_power_w": 7.71,
+      "cycles": 2500,
+      "cost_per_tile_usd": 14.8
+    },
+    "mit_ec3": {
+      "label": "MIT ec3 Carbon-Cement Supercapacitor",
+      "cell_v": 1.5,
+      "tile_v": 4.5,
+      "wh_per_l": 2,
+      "wh_per_tile": 8.82,
+      "r_int_ohm": 0.18,
+      "peak_power_w": 28.13,
+      "cycles": 12000,
+      "cost_per_tile_usd": 18.5
+    },
+    "interdigitated_3dcp": {
+      "label": "3DCP Dual-Extrusion Interdigitated Cell",
+      "cell_v": 1.2,
+      "tile_v": 1.2,
+      "wh_per_l": 1.6,
+      "wh_per_tile": 7.06,
+      "r_int_ohm": 0.26,
+      "peak_power_w": 1.38,
+      "cycles": 4000,
+      "cost_per_tile_usd": 16.5
+    }
+  },
+  "home_3level": {
+    "levels": [
+      -1,
+      0,
+      1
+    ],
+    "level_names": [
+      "Basement",
+      "First Floor",
+      "Second Floor"
+    ],
+    "footprint_m2": 33.29,
+    "total_floor_area_m2": 99.87,
+    "total_blocks": 1880,
+    "block_mass_kg": 9.56,
+    "pallet_blocks": 80,
+    "pallet_gross_mass_kg": 787.07,
+    "pickup_bed_blocks": 80,
+    "pickup_bed_mass_kg": 765.07,
+    "semi_truck_blocks": 1920,
+    "semi_truck_mass_kg": 18361.6,
+    "structural_battery_kwh_e": 10.37,
+    "structural_battery_ec3_kwh_e": 16.59,
+    "carbon_thermal_core": {
+      "volume_m3": 1.8,
+      "mass_kg": 3200,
+      "graphite_density_kg_m3": 1778,
+      "cp_kj_kg_k": 1.4,
+      "peak_temp_c": 1200,
+      "min_usable_temp_c": 250,
+      "capacity_kwh_th": 1182.22,
+      "daily_winter_load_kwh_th": 70,
+      "days_winter_autonomy": 16.89
+    },
+    "charging_sources": {
+      "solar_pv_kw": 8.4,
+      "wind_turbine_kw": 2.5,
+      "pellet_burner_kw_th": 15.0,
+      "pellet_efficiency": 0.91,
+      "pellet_hopper_kg": 180
+    },
+    "cooling_loop": {
+      "subsoil_temp_c": 14.5,
+      "cooling_capacity_kw": 3.5
+    },
+    "airflow_diverter": {
+      "access": "plumber_quarter_turn_wrench_port",
+      "modes": [
+        "heat_floor",
+        "cool_floor_and_blocks",
+        "bypass"
+      ],
+      "underfloor_channel_depth_mm": 4.5,
+      "block_cooling_riser_d_mm": 6.4,
+      "diverter_hub_mm": [
+        0,
+        0,
+        56.0
+      ],
+      "description": "Quarter-turn plumber-accessible manifold redirects hot/cool airflow between underfloor radiant plenum and vertical through-block battery cooling risers."
+    },
+    "wind_hub_mm": [
+      1650,
+      1080,
+      7100
+    ],
+    "wind_rotor_axis_scad": [
+      0,
+      -1,
+      0
+    ],
+    "wind_rotor_axis_gltf": [
+      0,
+      0,
+      1
+    ],
+    "swap_block_home_mm": [
+      2916.11,
+      -829.14,
+      1340
+    ],
+    "swap_block_slide_dir": [
+      0.866,
+      -0.5,
+      0
+    ]
+  }
+}

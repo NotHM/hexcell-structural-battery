@@ -1,0 +1,29 @@
+# OS & editor junk
+.DS_Store
+*.swp
+*.log
+
+# Node / Bun / Vite build outputs
+node_modules/
+pitch-studio/dist/
+coverage/
+tsconfig.tsbuildinfo
+
+# Python / MLX local TTS environments & caches
+__pycache__/
+*.pyc
+.pytest_cache/
+pitch-studio/pipeline/.venv/
+pitch-studio/pipeline/.voice_cache/
+pitch-studio/pipeline/render_tmp/
+pitch-studio/tests/screenshots/
+
+# Regenerable heavy local media (published via GitHub Release v2.0.0)
+pitch-studio/blender/*.blend
+pitch-studio/blender/*.blend1
+pitch-studio/public/audio/master_narration.wav
+video/hexcell_pitch_1080p.mp4
+
+# Secrets / local env
+.env*
+!.env.example

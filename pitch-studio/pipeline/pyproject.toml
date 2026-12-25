@@ -1,0 +1,22 @@
+[project]
+name = "hexcell-pitch-pipeline"
+version = "0.1.0"
+description = "Local Apple Silicon MLX AI voice synthesis, word-level forced alignment, and pitch pipeline for HexCell structural battery tiles."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "mlx-audio>=0.2.0",
+    "misaki>=0.9.0",
+    "espeakng-loader>=0.2.4",
+    "phonemizer-fork>=3.3.0",
+    "spacy>=3.8.0",
+    "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl",
+    "num2words>=0.5.14",
+    "mlx-whisper>=0.4.0",
+    "numpy>=1.26.0",
+    "scipy>=1.13.0",
+    "soundfile>=0.12.1",
+    "pillow>=10.0.0",
+]
+
+[tool.uv]
+managed = true
