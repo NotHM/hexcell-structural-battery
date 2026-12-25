@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Local Apple Silicon AI Voice Synthesis, Forced Alignment & Mastering Pipeline.
 
-Synthesizes all 6-act narration beats, 5 interactive Q&A detours, and 3 calculator
-threshold reactions defined in `config/story_script.json` using local neural TTS
+Synthesizes all 6-act narration beats, 7 interactive Q&A detours, and 3 calculator
+threshold reactions defined in `config/story_script.json` (v3.0.0) using local neural TTS
 (Kokoro-82M via `mlx-audio` on Apple Silicon Metal, with a `--engine macos-say`
 fallback), aligns exact word-level timestamps via `mlx-whisper`, masters every clip
 to -16 LUFS via 2-pass FFmpeg loudnorm, computes 30 Hz RMS envelopes, stitches the
@@ -65,10 +65,16 @@ TARGET_TP = -1.5
 TARGET_LRA = 11.0
 
 DEFAULT_PRONUNCIATION_LEXICON: dict[str, str] = {
+    "AFCI/GFCI": "A F C I and G F C I",
+    "AC/DC": "A C and D C",
     "ec³": "e c cubed",
     "ec3": "e c cubed",
     "3DCP": "3D concrete printing",
+    "kWh_th": "kilowatt hours thermal",
+    "kWh_e": "kilowatt hours electric",
+    "kW_th": "kilowatts thermal",
     "kWh": "kilowatt hours",
+    "kW": "kilowatts",
     "Wh/L": "watt hours per liter",
     "Wh/m²": "watt hours per square meter",
     "Wh": "watt hours",
@@ -77,13 +83,42 @@ DEFAULT_PRONUNCIATION_LEXICON: dict[str, str] = {
     "Ni–Fe": "nickel iron",
     "EPDM": "E P D M",
     "BMS": "B M S",
-    "48V": "48 volt",
+    "NEMA": "neema",
+    "GFCI": "G F C I",
+    "AFCI": "A F C I",
+    "USB-C": "U S B C",
+    "PD": "P D",
+    "SELV": "S E L V",
+    "DHW": "D H W",
+    "TMV": "T M V",
+    "ECM": "E C M",
+    "R-40+": "R 40 plus",
+    "R-40": "R 40",
+    "R-42": "R 42",
+    "120 V": "120 volt",
+    "120V": "120 volt",
+    "100 W": "100 watt",
+    "100W": "100 watt",
     "48 V": "48 volt",
+    "48V": "48 volt",
+    "15 A": "15 amp",
+    "15A": "15 amp",
+    "AC": "A C",
+    "DC": "D C",
     "IP67": "I P 67",
     "FDM": "F D M",
     "PETG": "P E T G",
     "TPU": "T P U",
     "LED": "L E D",
+    "PV": "P V",
+    "HVAC": "H V A C",
+    "CF": "carbon fiber",
+    "QC": "quality control",
+    "LEGOs": "Legos",
+    "LEGO": "Lego",
+    "°C": "degrees Celsius",
+    "°F": "degrees Fahrenheit",
+    "%": " percent",
     "m²": "square meters",
     "m³": "cubic meters",
     "316L": "3 16 L",
@@ -1078,6 +1113,16 @@ def run_generation(args: argparse.Namespace) -> int:
     MANIFEST_OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     MANIFEST_OUT_PATH.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 
+    # Clean out any stale .m4a clips from earlier script versions not present in active script
+    active_clip_names = {f"{item['id']}.m4a" for item in all_items}
+    stale_removed: list[str] = []
+    for existing in sorted(CLIPS_OUT_DIR.glob("*.m4a")):
+        if existing.name not in active_clip_names:
+            existing.unlink()
+            stale_removed.append(existing.name)
+    if stale_removed:
+        print(f"[voice-pipeline] Removed {len(stale_removed)} stale .m4a clip(s): {stale_removed}", flush=True)
+
     # 8. Emit captions.vtt & video/captions.srt
     cues = build_caption_cues(manifest)
     write_vtt_and_srt(cues, VTT_OUT_PATH, SRT_OUT_PATH)
@@ -1194,8 +1239,28 @@ def run_verify(script_path: Path) -> int:
         master_lufs = mloud.get("lufs")
         if master_lufs is None or not (-18.0 <= master_lufs <= -14.0):
             errors.append(f"master_narration.wav loudness {master_lufs} LUFS outside [-18.0, -14.0]")
-        if not (135.0 <= master_dur <= 170.0):
-            errors.append(f"master_narration.wav duration {master_dur:.2f}s outside target 140-165s window")
+        if not (165.0 <= master_dur <= 198.0):
+            errors.append(f"master_narration.wav duration {master_dur:.2f}s outside target 175-190s window (tolerance 165-198s)")
+
+    # Forbidden floor label check (must use Basement / First Floor / Second Floor only)
+    forbidden_re = re.compile(r"\blevel\s*(?:-1|0|\+1)\b", re.IGNORECASE)
+    for item in all_items:
+        for field in ("title", "text"):
+            val = item.get(field, "")
+            if isinstance(val, str) and forbidden_re.search(val):
+                errors.append(f"{item['id']}.{field}: contains forbidden Level -1/0/+1 label")
+    for act in story.get("acts", []):
+        for field in ("title", "subtitle"):
+            val = act.get(field, "")
+            if isinstance(val, str) and forbidden_re.search(val):
+                errors.append(f"{act['id']}.{field}: contains forbidden Level -1/0/+1 label")
+
+    # Verify zero stale unused .m4a clips remain in CLIPS_OUT_DIR
+    expected_m4a = {f"{item['id']}.m4a" for item in all_items}
+    actual_m4a = {p.name for p in CLIPS_OUT_DIR.glob("*.m4a")}
+    stale_m4a = sorted(actual_m4a - expected_m4a)
+    if stale_m4a:
+        errors.append(f"Stale unused .m4a clips found in {CLIPS_OUT_DIR}: {stale_m4a}")
 
     # Captions check
     for cap_path, label in [(VTT_OUT_PATH, "captions.vtt"), (SRT_OUT_PATH, "video/captions.srt")]:

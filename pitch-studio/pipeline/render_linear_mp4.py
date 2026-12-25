@@ -1,26 +1,32 @@
 #!/usr/bin/env python3
-"""HexCell Linear 1080p 30 fps Broadcast Pitch Film Exporter (Blender 5.3 EEVEE + Pillow HUD + FFmpeg).
+"""HexCell V3 Linear 1080p 30 fps Broadcast Pitch Film Exporter (Blender 5.3 EEVEE + Pillow HUD + FFmpeg).
 
 Reads the single-source-of-truth assets:
-  - config/story_script.json
-  - config/tile_metrics.json
+  - config/story_script.json (v3.0.0)
+  - config/tile_metrics.json (v3 block_catalog + home_3level.thermal_room)
   - config/toolpath_3dcp.json
   - pitch-studio/public/audio/audio_manifest.json
   - pitch-studio/public/audio/master_narration.wav
   - pitch-studio/blender/hexcell_scenes.blend
 
-Renders the upgraded 6-act 1920x1080 30 fps studio-lit EEVEE (AgX) documentary film:
+Renders the V3 6-act 1920x1080 30 fps studio-lit EEVEE (AgX) documentary film:
   - Act 1: Factory-printed HexCell LEGO shipping pallet -> glowing 7-tile array
            ("NO ON-SITE GANTRY · PICKUP & SEMI READY")
-  - Act 2: Exploded 120° cutaway of single LEGO-interlock block + plumber airflow diverter
+  - Act 2: Standardized 4-Type Plug-Together Block Catalog (`block_catalog_plug`) —
+           Floor/Roof, Structural Wall + Built-In 120V/USB-C Outlet Wall, Single Door
+           Frame, and Double Door Frame snapping together with glowing blind-mate AC/DC
+           power buses bridging over door lintels to light up the Built-In Wall Outlet
   - Act 3: Live factory 3DCP + continuous CF co-extrusion -> standardized shipping pallet
-  - Act 4: Dramatic orbit of 3-Level Stacked LEGO Home (Basement / First Floor / Second Floor),
-           spinning rooftop wind turbine, and animated First Floor single-block wall swap-out
-  - Act 5: Camera push directly into Basement revealing the 1,200 °C Superheated Carbon
-           Thermal Core (~1,180 kWh_th), High-Efficiency Pellet Burner, rising Hot-Air Ducts,
-           Earth-Coupled Cooling Loop, Plumber Airflow Diverter, and Honest Dual-Storage HUD
+  - Act 4: Dramatic orbit of 3-Level Stacked LEGO Home (Basement / First Floor / Second Floor)
+           with First Floor Type 4 Double Door, Second Floor Type 3 Single Door, interior
+           Built-In Outlet Wall Blocks, spinning wind rotor, and First Floor block swap-out
+  - Act 5: Camera pushes into the Partitioned Insulated Basement Thermal Room (R-42
+           partition wall + Type 3 insulated door separating cool Main Basement from the
+           1,200 °C Carbon Battery, 80-gal Indirect Water Heater, and 15 kW 91% Pellet
+           Burner), visually gating Winter-Only Floor Damper (SEALED in Summer) vs.
+           Year-Round On-Demand 80-gal Water Heater loop
   - Act 6: Hero architectural dusk/studio showcase of the glowing 3-Level LEGO Home +
-           Shipping Pallet + DIY Formwork Mold triptych & Open-Source Roadmap CTA
+           Shipping Pallet + DIY Formwork Mold plinth & Open-Source 4-Block Standard CTA
 
 Mixes `master_narration.wav` + subtle ducked procedural ambient bed mastered to -16 LUFS,
 encodes `video/hexcell_pitch_1080p.mp4` (H.264 yuv420p bt709 CRF 18 +faststart), and saves
@@ -161,11 +167,11 @@ def build_timeline_model() -> dict[str, Any]:
 
     canonical_acts = [
         ("act1_hook", "Stop 3D-Printing Whole Buildings"),
-        ("act2_anatomy", "Inside the Swap-Out LEGO Block"),
-        ("act3_printing", "Factory 3DCP & Pickup-Truck Logistics"),
-        ("act4_lego_home", "Stack Like LEGOs: Basement, First & Second Floors"),
-        ("act5_carbon_thermal", "Superheated Carbon Core, Pellet & Cooling"),
-        ("act6_pitch_cta", "Standardize the Block — Build Resilient Homes"),
+        ("act2_four_types", "Four Standardized Block Types & Plug-Together Wiring"),
+        ("act3_printing", "Factory 3DCP + Pickup-Truck Logistics"),
+        ("act4_lego_home", "Stack Like LEGOs: Basement, First & Second Floor"),
+        ("act5_thermal_room", "Insulated Basement Thermal Room: Winter Floors, Hot Water & Pellet"),
+        ("act6_pitch_cta", "Standardize Four Blocks, Upgrade Every Building & Bunker"),
     ]
 
     manifest_acts = manifest.get("acts", [])
@@ -280,6 +286,33 @@ def build_timeline_model() -> dict[str, Any]:
     carbon = home.get("carbon_thermal_core", {})
     charge = home.get("charging_sources", {})
     cool = home.get("cooling_loop", {})
+    troom = home.get("thermal_room", {})
+    cat_layout = (
+        metrics.get("block_catalog_layout_mm")
+        or (metrics.get("block_catalog") or {}).get("plug_assembly_transforms_mm")
+        or {}
+    )
+
+    # Extract per-node explode vectors in Blender Z-up meters for Act 2 catalog snapping
+    default_cat_explode_m: dict[str, list[float]] = {
+        "cat_floor_block":    [0.0, 0.0, -0.32],
+        "cat_wall_block":     [-0.42, 0.0, 0.0],
+        "cat_outlet_block":   [-0.42, -0.22, 0.24],
+        "cat_door_single":    [0.0, 0.0, 0.08],
+        "cat_door_double":    [0.48, 0.0, 0.08],
+        "cat_roof_block":     [0.0, 0.0, 0.44],
+        "cat_plug_connectors": [0.0, -0.26, 0.14],
+    }
+    cat_explode_m: dict[str, list[float]] = {}
+    for cname, def_v in default_cat_explode_m.items():
+        entry = cat_layout.get(cname) if isinstance(cat_layout, dict) else None
+        vec = None
+        if isinstance(entry, dict):
+            vec = entry.get("explode_mm") or entry.get("explode_vec_mm") or entry.get("explode_offset_mm")
+        if isinstance(vec, list) and len(vec) >= 3:
+            cat_explode_m[cname] = [float(vec[0]) * 0.001, float(vec[1]) * 0.001, float(vec[2]) * 0.001]
+        else:
+            cat_explode_m[cname] = list(def_v)
 
     # Handle structural_battery_kwh_e & structural_battery_ec3_kwh_e cleanly
     sb_raw = home.get("structural_battery_kwh_e", 10.37)
@@ -354,6 +387,17 @@ def build_timeline_model() -> dict[str, Any]:
         "cooling_kw": _as_float(cool.get("cooling_capacity_kw"), 3.5),
         "swap_slide_dir": home.get("swap_block_slide_dir", [0.866, -0.5, 0.0]),
         "wind_rotor_axis_scad": home.get("wind_rotor_axis_scad", [0.0, -1.0, 0.0]),
+        # V3 Partitioned Insulated Basement Thermal Room + 80-gal Indirect Water Heater
+        "partition_r_value": _as_int(troom.get("partition_r_value", troom.get("R_value_imperial")), 42),
+        "standby_loss_w": _as_int(troom.get("standby_loss_w"), 98),
+        "dhw_tank_gal": _as_int(troom.get("dhw_tank_gal"), 80),
+        "dhw_tank_l": _as_int(troom.get("dhw_tank_l"), 300),
+        "dhw_setpoint_f": _as_int(troom.get("dhw_setpoint_f"), 135),
+        "dhw_tmv_output_f": _as_int(troom.get("dhw_tmv_output_f"), 120),
+        "dhw_recovery_kwh_th": _as_float(troom.get("dhw_recovery_kwh_th"), 13.8),
+        "dhw_recoveries": _as_int(troom.get("dhw_recoveries_per_carbon_charge"), 85),
+        "damper_leakage_pct": _as_float(troom.get("winter_floor_damper_leakage_pct"), 0.4),
+        "cat_explode_m": cat_explode_m,
     }
 
     # Flatten 3DCP toolpath waypoints into meters
@@ -375,14 +419,14 @@ def build_timeline_model() -> dict[str, Any]:
                 ang = math.radians(60.0 * k + 30.0)
                 tp_pts.append((r_hex * math.cos(ang), r_hex * math.sin(ang), z, l_idx, cf_act))
 
-    # Representative hero QA frame for each of the 6 acts (synced to voice-v2 v2.0.0 beats):
+    # Representative hero QA frame for each of the 6 acts (synced to voice-v3 v3.0.0 beats):
     #   Act 1 (0.48): a1_b2 — Factory shipping pallet + NO ON-SITE GANTRY callout
-    #   Act 2 (0.56): a2_b2 — Exploded cutaway LEGO block + electrodes & plumber diverter
-    #   Act 3 (0.46): a3_b2 — Live factory 3DCP + continuous CF nozzle printing
-    #   Act 4 (0.50): a4_b2 — Full 3-Level LEGO Home orbit + First Floor single-block wall swap-out
-    #   Act 5 (0.64): a5_b3 — Basement 1,200 °C Superheated Carbon Core + Pellet + HVAC
-    #   Act 6 (0.72): a6_b2 — Hero dusk 3-Level LEGO Home + Pallet + Mold plinth + Open-Source CTA
-    qa_fracs = [0.48, 0.56, 0.46, 0.50, 0.64, 0.72]
+    #   Act 2 (0.62): a2_b3 — 4 Standardized Block Types snapped with glowing AC/DC lintel buses & Built-In Outlet
+    #   Act 3 (0.48): a3_b2 — Live factory 3DCP + continuous CF nozzle printing
+    #   Act 4 (0.52): a4_b2 — Full 3-Level Home (Double Door, Single Door, Outlets, Wind Rotor, Swap-Out)
+    #   Act 5 (0.62): a5_b3 — Partitioned Insulated Basement Thermal Room (Summer Sealed Damper + On-Demand 80-gal DHW + Pellet)
+    #   Act 6 (0.74): a6_b3 — Hero dusk 3-Level LEGO Home + Pallet + Mold plinth + Open-Source 4-Block CTA
+    qa_fracs = [0.48, 0.62, 0.48, 0.52, 0.62, 0.74]
     total_frames = max(OUT_FPS, int(round(total_dur * OUT_FPS)))
     qa_frames_30: list[int] = []
     for idx, act in enumerate(acts_out):
@@ -510,8 +554,8 @@ def run_blender_worker(args: argparse.Namespace) -> None:
     scene.eevee.taa_render_samples = 14 if args.qa_mode else args.eevee_samples
     scene.eevee.use_raytracing = bool(args.qa_mode or args.raytracing)
     scene.eevee.use_fast_gi = bool(args.qa_mode or args.raytracing)
-    scene.eevee.use_shadows = True
-    scene.eevee.shadow_resolution_scale = 1.0 if args.qa_mode else 0.55
+    scene.eevee.use_shadows = bool(args.qa_mode or args.raytracing)
+    scene.eevee.shadow_resolution_scale = 1.0 if args.qa_mode else 0.45
 
     try:
         scene.view_settings.view_transform = "AgX"
@@ -544,15 +588,23 @@ def run_blender_worker(args: argparse.Namespace) -> None:
     smooth_walls = get_obj("tile_walls_smooth") or hero_objs.get("tile_walls")
     floor_obj = get_obj("StudioFloor")
 
-    # New 3-Level Stacked LEGO Home & Shipping Pallet objects
+    # 3-Level Stacked LEGO Home (17 V3 objects), Shipping Pallet, and 4-Type Block Catalog (7 objects)
     home_names = [
         "home_earth_cutaway", "home_level_underground", "home_level_ground",
         "home_level_upper", "home_swap_block", "home_carbon_vault",
         "home_carbon_blocks", "home_pellet_burner", "home_hvac_hot_air",
         "home_hvac_cooling", "home_solar_array", "home_wind_mast", "home_wind_rotor",
+        "home_thermal_room_partition", "home_water_heater",
+        "home_thermal_dampers", "home_outlet_blocks",
     ]
     home_objs = {n: get_obj(n) for n in home_names if get_obj(n) is not None}
     pallet_obj = get_obj("shipping_pallet_stack")
+
+    catalog_names = [
+        "cat_floor_block", "cat_wall_block", "cat_outlet_block",
+        "cat_door_single", "cat_door_double", "cat_roof_block", "cat_plug_connectors",
+    ]
+    catalog_objs = {n: get_obj(n) for n in catalog_names if get_obj(n) is not None}
 
     for coll in bpy.data.collections:
         coll.hide_render = False
@@ -589,16 +641,60 @@ def run_blender_worker(args: argparse.Namespace) -> None:
         o.location = home_rest_locs[n]
         o.rotation_euler = (0.0, 0.0, 0.0)
 
-    # Measure home bounds & key component centers dynamically so cameras & lights never miss!
+    # Parent 4-Type Plug-Together Block Catalog objects cleanly while preserving exact snapped transforms!
+    cat_rest_locs = {n: tuple(o.location) for n, o in catalog_objs.items()}
+    cat_rest_rots = {n: tuple(o.rotation_euler) for n, o in catalog_objs.items()}
+    catalog_root = bpy.data.objects.new("BlockCatalogRoot", None)
+    rig_coll.objects.link(catalog_root)
+    for n, o in catalog_objs.items():
+        o.parent = catalog_root
+        o.location = cat_rest_locs[n]
+        o.rotation_euler = cat_rest_rots[n]
+
+    # Measure home & catalog bounds dynamically so cameras, lights & power traces never miss!
     bpy.context.view_layer.update()
     earth_lo, earth_hi = _world_bbox(mathutils, home_objs.get("home_earth_cutaway"))
     upper_lo, upper_hi = _world_bbox(mathutils, home_objs.get("home_level_upper"))
     rotor_lo, rotor_hi = _world_bbox(mathutils, home_objs.get("home_wind_rotor"))
     carbon_lo, carbon_hi = _world_bbox(mathutils, home_objs.get("home_carbon_blocks"))
     pellet_lo, pellet_hi = _world_bbox(mathutils, home_objs.get("home_pellet_burner"))
+    dhw_lo, dhw_hi = _world_bbox(mathutils, home_objs.get("home_water_heater"))
+    part_lo, part_hi = _world_bbox(mathutils, home_objs.get("home_thermal_room_partition"))
     hot_lo, hot_hi = _world_bbox(mathutils, home_objs.get("home_hvac_hot_air"))
     cool_lo, cool_hi = _world_bbox(mathutils, home_objs.get("home_hvac_cooling"))
     pallet_lo, pallet_hi = _world_bbox(mathutils, pallet_obj)
+
+    cat_xs, cat_ys, cat_zs = [], [], []
+    cat_bboxes: dict[str, tuple[tuple[float, float, float], tuple[float, float, float]]] = {}
+    for cn, co in catalog_objs.items():
+        clo, chi = _world_bbox(mathutils, co)
+        cat_bboxes[cn] = (clo, chi)
+        if chi[0] > clo[0] or chi[2] > clo[2]:
+            cat_xs.extend([clo[0], chi[0]])
+            cat_ys.extend([clo[1], chi[1]])
+            cat_zs.extend([clo[2], chi[2]])
+    if cat_xs:
+        cat_min = (min(cat_xs), min(cat_ys), min(cat_zs))
+        cat_max = (max(cat_xs), max(cat_ys), max(cat_zs))
+    else:
+        cat_min, cat_max = (-1.5, -0.5, 0.0), (2.5, 0.5, 2.6)
+    cat_ctr = (
+        0.5 * (cat_min[0] + cat_max[0]),
+        0.5 * (cat_min[1] + cat_max[1]),
+        0.5 * (cat_min[2] + cat_max[2]),
+    )
+    cat_span_xy = max(cat_max[0] - cat_min[0], cat_max[1] - cat_min[1], 2.4)
+    cat_span_z = max(cat_max[2] - cat_min[2], 2.0)
+
+    def _bbox_ctr(b: tuple[tuple[float, float, float], tuple[float, float, float]], fallback: tuple[float, float, float]) -> tuple[float, float, float]:
+        if b[1][0] == b[0][0] and b[1][2] == b[0][2]:
+            return fallback
+        return (0.5 * (b[0][0] + b[1][0]), 0.5 * (b[0][1] + b[1][1]), 0.5 * (b[0][2] + b[1][2]))
+
+    cat_outlet_ctr = _bbox_ctr(cat_bboxes.get("cat_outlet_block", ((0, 0, 0), (0, 0, 0))), (-0.85, -0.14, 0.58))
+    cat_wall_ctr = _bbox_ctr(cat_bboxes.get("cat_wall_block", ((0, 0, 0), (0, 0, 0))), (-0.85, -0.14, 0.24))
+    cat_dsingle_lo, cat_dsingle_hi = cat_bboxes.get("cat_door_single", ((-0.58, -0.14, 0.06), (0.58, 0.14, 2.53)))
+    cat_ddouble_lo, cat_ddouble_hi = cat_bboxes.get("cat_door_double", ((0.58, -0.14, 0.06), (2.90, 0.14, 2.53)))
 
     earth_z_min = earth_lo[2] if "home_earth_cutaway" in home_objs else -2.75
     home_z_max = max(upper_hi[2], rotor_hi[2], 6.5)
@@ -613,17 +709,27 @@ def run_blender_worker(args: argparse.Namespace) -> None:
         0.5 * (carbon_lo[0] + carbon_hi[0]),
         0.5 * (carbon_lo[1] + carbon_hi[1]),
         0.5 * (carbon_lo[2] + carbon_hi[2]),
-    ) if "home_carbon_blocks" in home_objs else (0.0, 0.0, -1.4)
+    ) if "home_carbon_blocks" in home_objs else (-0.8, 0.6, -1.4)
     pellet_ctr = (
         0.5 * (pellet_lo[0] + pellet_hi[0]),
         0.5 * (pellet_lo[1] + pellet_hi[1]),
         0.5 * (pellet_lo[2] + pellet_hi[2]),
-    ) if "home_pellet_burner" in home_objs else (-1.2, 0.2, -1.4)
+    ) if "home_pellet_burner" in home_objs else (1.1, 0.5, -1.4)
+    dhw_ctr = (
+        0.5 * (dhw_lo[0] + dhw_hi[0]),
+        0.5 * (dhw_lo[1] + dhw_hi[1]),
+        min(dhw_lo[2] + 0.85, 0.5 * (dhw_lo[2] + dhw_hi[2])),
+    ) if "home_water_heater" in home_objs else (0.14, 1.35, -1.55)
+    part_ctr = (
+        0.5 * (part_lo[0] + part_hi[0]),
+        0.5 * (part_lo[1] + part_hi[1]),
+        0.5 * (part_lo[2] + part_hi[2]),
+    ) if "home_thermal_room_partition" in home_objs else (0.0, -0.56, -1.35)
 
     basement_target = (
-        0.65 * carbon_ctr[0] + 0.35 * pellet_ctr[0],
-        0.65 * carbon_ctr[1] + 0.35 * pellet_ctr[1],
-        0.5 * (carbon_ctr[2] + pellet_ctr[2]),
+        0.38 * carbon_ctr[0] + 0.34 * dhw_ctr[0] + 0.28 * pellet_ctr[0],
+        0.34 * carbon_ctr[1] + 0.34 * dhw_ctr[1] + 0.22 * pellet_ctr[1] + 0.10 * part_ctr[1],
+        0.40 * carbon_ctr[2] + 0.35 * dhw_ctr[2] + 0.25 * pellet_ctr[2],
     )
 
     swap_obj = home_objs.get("home_swap_block")
@@ -744,6 +850,39 @@ def run_blender_worker(args: argparse.Namespace) -> None:
                 hero_clip_cache[key] = mc
             obj.data.materials[mi] = hero_clip_cache[key]
 
+    # Also inject a clean Z-clip on home_hvac_hot_air & home_hvac_cooling so Act 5's open-top
+    # Basement cutaway cleanly trims upper-floor vertical risers at Z=+0.12 m!
+    hvac_clip_z_nodes: list[Any] = []
+    for hname in ("home_hvac_hot_air", "home_hvac_cooling"):
+        hobj = home_objs.get(hname)
+        if hobj is None:
+            continue
+        for mi, mat in enumerate(list(hobj.data.materials)):
+            if mat is None:
+                continue
+            mc = mat.copy()
+            mc.name = f"HVACClip_{hname}_{mi}"
+            nt = mc.node_tree
+            out_nd = next((nd for nd in nt.nodes if nd.type == "OUTPUT_MATERIAL"), None) if nt else None
+            if out_nd and out_nd.inputs["Surface"].is_linked:
+                src = out_nd.inputs["Surface"].links[0].from_socket
+                geom = nt.nodes.new("ShaderNodeNewGeometry")
+                sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+                nt.links.new(geom.outputs["Position"], sep.inputs["Vector"])
+                vz = nt.nodes.new("ShaderNodeValue")
+                vz.outputs[0].default_value = 12.0
+                hvac_clip_z_nodes.append(vz)
+                gt = nt.nodes.new("ShaderNodeMath")
+                gt.operation = "GREATER_THAN"
+                nt.links.new(sep.outputs["Z"], gt.inputs[0])
+                nt.links.new(vz.outputs[0], gt.inputs[1])
+                tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+                mx = nt.nodes.new("ShaderNodeMixShader")
+                nt.links.new(gt.outputs["Value"], mx.inputs["Fac"])
+                nt.links.new(src, mx.inputs[1])
+                nt.links.new(tr.outputs["BSDF"], mx.inputs[2])
+                nt.links.new(mx.outputs["Shader"], out_nd.inputs["Surface"])
+            hobj.data.materials[mi] = mc
     # Build emissive seam, airflow, ion, and architectural practical glow materials
     def make_emissive(name: str, rgba: tuple[float, float, float, float], strength: float) -> Any:
         m = bpy.data.materials.new(name)
@@ -760,8 +899,11 @@ def run_blender_worker(args: argparse.Namespace) -> None:
     mat_ion_blue = make_emissive("IonParticleCyan", (0.18, 0.86, 1.0, 1.0), 5.5)
     mat_hot_air = make_emissive("HotAirParticleAmber", (1.0, 0.42, 0.06, 1.0), 5.2)
     mat_cool_air = make_emissive("CoolAirParticleCyan", (0.16, 0.82, 1.0, 1.0), 4.8)
+    mat_ac_emerald = make_emissive("PowerPulse120VAC", (0.06, 0.90, 0.56, 1.0), 6.2)
+    mat_dc_amber = make_emissive("PowerPulse48VDC", (1.0, 0.65, 0.08, 1.0), 5.6)
+    mat_dhw_coral = make_emissive("DHWExchangeCoral", (1.0, 0.34, 0.12, 1.0), 5.8)
 
-    # Architectural interior practical point lights for 3-Level Home (Acts 4, 5, 6)
+    # Architectural interior practical point lights for 3-Level Home (Acts 4, 5, 6) & Act 2 Outlet
     def make_point_light(name: str, loc: tuple[float, float, float], energy: float, color: tuple[float, float, float], radius: float) -> Any:
         ld = bpy.data.lights.new(name=name, type="POINT")
         ld.energy = energy
@@ -783,11 +925,26 @@ def run_blender_worker(args: argparse.Namespace) -> None:
         (pellet_ctr[0], pellet_ctr[1] - 0.35, pellet_ctr[2]),
         420.0, (1.0, 0.34, 0.06), 0.25,
     )
+    dhw_glow_light = make_point_light(
+        "WaterHeaterGlowLight",
+        (dhw_ctr[0], dhw_ctr[1] - 0.48, dhw_ctr[2] + 0.10),
+        480.0, (1.0, 0.66, 0.38), 0.35,
+    )
+    cool_basement_light = make_point_light(
+        "CoolBasementLight",
+        (part_ctr[0], part_ctr[1] - 1.10, part_ctr[2] + 0.25),
+        420.0, (0.56, 0.86, 1.00), 0.65,
+    )
     interior_l1_light = make_point_light(
         "FirstFloorWarmLight", (0.0, 0.0, 1.45), 650.0, (1.0, 0.86, 0.68), 0.75,
     )
     interior_l2_light = make_point_light(
         "SecondFloorWarmLight", (0.0, 0.0, 4.10), 580.0, (1.0, 0.88, 0.72), 0.75,
+    )
+    catalog_outlet_light = make_point_light(
+        "CatalogOutletAccent",
+        (cat_outlet_ctr[0], cat_outlet_ctr[1] - 0.55, cat_outlet_ctr[2] + 0.12),
+        120.0, (0.45, 1.0, 0.76), 0.30,
     )
 
     # Determine which acts this worker renders to keep startup fast
@@ -830,8 +987,9 @@ def run_blender_worker(args: argparse.Namespace) -> None:
 
     ring1_coll = bpy.data.collections.new("Ring1Coll")
     ion_coll = bpy.data.collections.new("IonColl")
+    catalog_power_coll = bpy.data.collections.new("CatalogPowerColl")
     hvac_particles_coll = bpy.data.collections.new("HVACParticlesColl")
-    for subc in (ring1_coll, ion_coll, hvac_particles_coll):
+    for subc in (ring1_coll, ion_coll, catalog_power_coll, hvac_particles_coll):
         scene.collection.children.link(subc)
 
     def spawn_array_tile_in(coll: Any, tag: str, xy: tuple[float, float, float], meshes: list[Any]) -> Any:
@@ -855,8 +1013,10 @@ def run_blender_worker(args: argparse.Namespace) -> None:
     seam_ring.location = (0.0, 0.0, 0.001)
     rig_coll.objects.link(seam_ring)
 
-    # Act 2 Ion-flow & underfloor cooling airflow orbs
+    # Act 2 Ion-flow (single_tile) & 4-Type Catalog Blind-Mate AC/DC Power Bus orbs
     ion_particles: list[tuple[Any, float, float]] = []
+    cat_ac_orbs: list[Any] = []
+    cat_dc_orbs: list[Any] = []
     if 1 in worker_acts:
         for k in range(18):
             ang = (2.0 * math.pi * k) / 18.0
@@ -872,6 +1032,84 @@ def run_blender_worker(args: argparse.Namespace) -> None:
                 c.objects.unlink(sp)
             ion_coll.objects.link(sp)
             ion_particles.append((sp, rad, ang))
+
+        for k in range(16):
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=8, radius=0.024, location=(0.0, 0.0, 0.5))
+            sp = bpy.context.active_object
+            sp.name = f"CatACOrb_{k:02d}"
+            sp.data.materials.append(mat_ac_emerald)
+            for c in list(sp.users_collection):
+                c.objects.unlink(sp)
+            catalog_power_coll.objects.link(sp)
+            cat_ac_orbs.append(sp)
+        for k in range(16):
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=8, radius=0.022, location=(0.0, 0.0, 0.5))
+            sp = bpy.context.active_object
+            sp.name = f"CatDCOrb_{k:02d}"
+            sp.data.materials.append(mat_dc_amber)
+            for c in list(sp.users_collection):
+                c.objects.unlink(sp)
+            catalog_power_coll.objects.link(sp)
+            cat_dc_orbs.append(sp)
+
+    # Polyline helper for Act 2 glowing AC/DC power buses jumping cleanly over Single & Double Door lintels
+    def _sample_polyline(pts: list[tuple[float, float, float]], frac: float) -> tuple[float, float, float]:
+        if len(pts) < 2:
+            return pts[0] if pts else (0.0, 0.0, 0.0)
+        segs: list[float] = []
+        tot = 0.0
+        for i in range(len(pts) - 1):
+            d = math.dist(pts[i], pts[i + 1])
+            segs.append(d)
+            tot += d
+        target_d = max(0.0, min(1.0, frac)) * max(1e-5, tot)
+        acc = 0.0
+        for i, d in enumerate(segs):
+            if acc + d >= target_d or i == len(segs) - 1:
+                lt = (target_d - acc) / max(1e-5, d)
+                return lerp3(pts[i], pts[i + 1], lt)
+            acc += d
+        return pts[-1]
+
+    # Exact block_plug_connectors.stl emerald (120V AC) & amber (48V DC) lintel & outlet bus paths!
+    # Matches scad/modules/block_catalog.scad coordinates millimeter-for-millimeter:
+    #   Outlet block center: X=-1.740, Z=0.585; Single Door X=-0.870 (jambs -1.409/-0.331, lintel Z=2.371/2.327)
+    #   Double Door X=+0.870 (jambs -0.219/+1.959, lintel Z=2.442/2.398), Y_face=-0.136 m
+    cat_ac_route = [
+        (-1.768, -0.146, 0.585),   # Built-In Wall Outlet 120V AC duplex
+        (-1.768, -0.136, 0.657),   # Outlet upper AC feeder
+        (-1.409, -0.136, 0.307),   # Single Door left jamb AC tap
+        (-1.409, -0.136, 2.371),   # Single Door left jamb AC climb
+        (-0.331, -0.136, 2.371),   # Single Door lintel AC bridge
+        (-0.331, -0.136, 0.307),   # Single Door right jamb AC drop
+        (-0.219, -0.136, 0.307),   # Double Door left jamb AC blind-mate
+        (-0.219, -0.136, 2.442),   # Double Door left jamb AC climb
+        (+1.959, -0.136, 2.442),   # Double Door deep box-lintel AC bridge
+        (+1.959, -0.136, 0.307),   # Double Door right jamb AC drop
+    ]
+    cat_dc_route = [
+        (-1.712, -0.146, 0.585),   # Built-In Wall Outlet 100W USB-C PD DC
+        (-1.712, -0.136, 0.513),   # Outlet lower 48V DC feeder
+        (-1.387, -0.136, 0.163),   # Single Door left jamb 48V DC tap
+        (-1.387, -0.136, 2.327),   # Single Door left jamb 48V DC climb
+        (-0.353, -0.136, 2.327),   # Single Door lintel 48V DC bridge
+        (-0.353, -0.136, 0.163),   # Single Door right jamb 48V DC drop
+        (-0.197, -0.136, 0.163),   # Double Door left jamb 48V DC blind-mate
+        (-0.197, -0.136, 2.398),   # Double Door left jamb 48V DC climb
+        (+1.937, -0.136, 2.398),   # Double Door deep box-lintel 48V DC bridge
+        (+1.937, -0.136, 0.163),   # Double Door right jamb 48V DC drop
+    ]
+
+    # Check if Act 2 story_script transitions to single_tile on its final beat
+    act2_single_tile_u = 1.01
+    if len(timeline["acts"]) >= 2:
+        a2 = timeline["acts"][1]
+        a2_span = max(0.1, a2["end_s"] - a2["start_s"])
+        for b in timeline["beats"]:
+            if b.get("act_index") == 1 and (b.get("scene_state") or {}).get("mode") == "single_tile":
+                cand_u = (b["start_s"] - a2["start_s"]) / a2_span
+                if 0.65 <= cand_u <= 0.92:
+                    act2_single_tile_u = min(act2_single_tile_u, cand_u)
 
     # Act 3 Continuous Carbon-Fiber Filament Curve traced behind 3DCP nozzle
     tp_pts = timeline["toolpath_pts"]
@@ -892,9 +1130,10 @@ def run_blender_worker(args: argparse.Namespace) -> None:
             cf_curve_obj.data.materials.append(mat_cf_tow_glow)
             rig_coll.objects.link(cf_curve_obj)
 
-    # Act 5 Basement Hot-Air rising orbs & Subsoil Cooling intake orbs
+    # Act 5 Basement Hot-Air (Winter-Only), Subsoil Cooling (Summer), & On-Demand DHW orbs
     hot_air_orbs: list[Any] = []
     cool_air_orbs: list[Any] = []
+    dhw_orbs: list[Any] = []
     if 4 in worker_acts:
         for k in range(12):
             bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=8, radius=0.055, location=(0, 0, -1.5))
@@ -914,6 +1153,15 @@ def run_blender_worker(args: argparse.Namespace) -> None:
                 c.objects.unlink(sp)
             hvac_particles_coll.objects.link(sp)
             cool_air_orbs.append(sp)
+        for k in range(12):
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=8, radius=0.044, location=(0, 0, -1.5))
+            sp = bpy.context.active_object
+            sp.name = f"DHWLoopOrb_{k:02d}"
+            sp.data.materials.append(mat_dhw_coral)
+            for c in list(sp.users_collection):
+                c.objects.unlink(sp)
+            hvac_particles_coll.objects.link(sp)
+            dhw_orbs.append(sp)
 
     # Parent Mold Kit and Curb BMS cleanly for Act 6 foreground showcase
     mold_root = bpy.data.objects.new("MoldKitRoot", None)
@@ -1033,14 +1281,24 @@ def run_blender_worker(args: argparse.Namespace) -> None:
             top_light.data.use_shadow = False
             top_light.rotation_euler = (tgt - top_light.location).to_track_quat("-Z", "Y").to_euler()
 
-    def set_home_practicals(visible: bool, carbon_e: float = 1800.0, interior_e: float = 650.0) -> None:
+    def set_home_practicals(
+        visible: bool,
+        carbon_e: float = 1800.0,
+        interior_e: float = 650.0,
+        dhw_e: float = 520.0,
+        cool_e: float = 420.0,
+    ) -> None:
         set_obj_vis(carbon_glow_light, visible)
         set_obj_vis(pellet_glow_light, visible)
+        set_obj_vis(dhw_glow_light, visible)
+        set_obj_vis(cool_basement_light, visible)
         set_obj_vis(interior_l1_light, visible)
         set_obj_vis(interior_l2_light, visible)
         if visible:
             carbon_glow_light.data.energy = carbon_e
             pellet_glow_light.data.energy = carbon_e * 0.26
+            dhw_glow_light.data.energy = dhw_e
+            cool_basement_light.data.energy = cool_e
             interior_l1_light.data.energy = interior_e
             interior_l2_light.data.energy = interior_e * 0.88
 
@@ -1073,6 +1331,8 @@ def run_blender_worker(args: argparse.Namespace) -> None:
             nd.outputs[0].default_value = 10.0
         for nd in cutaway_amt_nodes:
             nd.outputs[0].default_value = 0.0
+        for nd in hvac_clip_z_nodes:
+            nd.outputs[0].default_value = 12.0
 
         set_group_vis(home_root, False)
         home_root.location = (0.0, 0.0, 0.0)
@@ -1081,6 +1341,13 @@ def run_blender_worker(args: argparse.Namespace) -> None:
             o.location = home_rest_locs[n]
             o.rotation_euler = (0.0, 0.0, 0.0)
 
+        set_group_vis(catalog_root, False)
+        catalog_root.location = (0.0, 0.0, 0.0)
+        catalog_root.rotation_euler = (0.0, 0.0, 0.0)
+        for n, o in catalog_objs.items():
+            o.location = cat_rest_locs[n]
+            o.rotation_euler = cat_rest_rots[n]
+
         set_obj_vis(pallet_obj, False)
         if pallet_obj:
             pallet_obj.location = (0.0, 0.0, 0.0)
@@ -1088,6 +1355,7 @@ def run_blender_worker(args: argparse.Namespace) -> None:
 
         set_coll_vis(ring1_coll, False)
         set_coll_vis(ion_coll, False)
+        set_coll_vis(catalog_power_coll, False)
         set_coll_vis(hvac_particles_coll, False)
         set_group_vis(mold_root, False)
         mold_root.location = (0.0, 0.0, 0.0)
@@ -1100,6 +1368,7 @@ def run_blender_worker(args: argparse.Namespace) -> None:
         set_obj_vis(cf_curve_obj, False)
         set_obj_vis(seam_ring, False)
         set_obj_vis(showcase_plinth, False)
+        set_obj_vis(catalog_outlet_light, False)
         set_home_practicals(False)
 
         if floor_obj:
@@ -1139,60 +1408,97 @@ def run_blender_worker(args: argparse.Namespace) -> None:
                 cam_target.location = (0.0, 0.0, 0.03 + lift * 0.55)
                 cam.data.lens = 38.0
 
-        # --- ACT 2: EXPLODED CUTAWAY OF SINGLE LEGO-INTERLOCK BLOCK + AIRFLOW DIVERTER ---
+        # --- ACT 2: V3 4 STANDARDIZED BLOCK TYPES PLUGGING TOGETHER + BUILT-IN OUTLET POWER BUS ---
         elif a_idx == 1:
-            set_group_vis(hero_root, True)
-            set_studio_scale(1.05)
-            if u < 0.34:
-                exp_f = smoothstep(u / 0.30)
-                cut_f = 0.0
-            elif u < 0.70:
-                p = smoothstep((u - 0.34) / 0.18)
-                exp_f = lerp(1.0, 0.46, p)
-                cut_f = p
-            else:
-                p = smoothstep((u - 0.70) / 0.30)
-                exp_f = lerp(0.46, 0.24, p)
-                cut_f = 1.0
+            if catalog_objs and u < act2_single_tile_u:
+                u_cat = u / max(0.01, min(1.0, act2_single_tile_u))
+                set_group_vis(catalog_root, True)
+                set_studio_scale(max(2.6, cat_span_xy * 1.15), target=(cat_ctr[0], cat_ctr[1], cat_ctr[2]))
 
-            for pname, obj in hero_objs.items():
-                base_loc = diverter_rest_loc if pname == "tile_airflow_diverter" else (0.0, 0.0, 0.0)
-                dz = explode_dz.get(pname, 0.0) * exp_f
-                obj.location = (base_loc[0], base_loc[1], base_loc[2] + dz)
+                # Smooth snap-together curve synced to a2_b1 (exploded) -> a2_b2 (closing) -> a2_b3 ("plug straight in")
+                if u_cat < 0.30:
+                    exp_f = lerp(1.0, 0.82, smoothstep(u_cat / 0.30))
+                elif u_cat < 0.68:
+                    exp_f = lerp(0.82, 0.0, smoothstep((u_cat - 0.30) / 0.38))
+                else:
+                    exp_f = 0.0
 
-            # Plumber quarter-turn rotary airflow diverter animation synced to a2_b3 (u >= 0.70)
-            if diverter_obj is not None and u >= 0.68:
-                rot_p = smoothstep((u - 0.68) / 0.26)
-                diverter_obj.rotation_euler = (0.0, 0.0, rot_p * math.radians(90.0))
-
-            for nd in cutaway_amt_nodes:
-                nd.outputs[0].default_value = cut_f
-
-            if exp_f > 0.15 and ion_particles:
-                set_coll_vis(ion_coll, True)
-                z_lo = 0.015 + explode_dz["tile_cf_anode"] * exp_f
-                z_hi = 0.040 + explode_dz["tile_cf_cathode"] * exp_f
-                for k, (sp, irad, iang) in enumerate(ion_particles):
-                    phase = (u * 3.5 + k * 0.17) % 1.0
-                    sp.location = (
-                        irad * math.cos(iang + u * 0.8),
-                        irad * math.sin(iang + u * 0.8),
-                        lerp(z_lo, z_hi, phase),
+                cat_explode_m = timeline["metrics"].get("cat_explode_m", {})
+                for cn, co in catalog_objs.items():
+                    rl = cat_rest_locs[cn]
+                    ev = cat_explode_m.get(cn, [0.0, 0.0, 0.0])
+                    co.location = (
+                        rl[0] + ev[0] * exp_f,
+                        rl[1] + ev[1] * exp_f,
+                        rl[2] + ev[2] * exp_f,
                     )
+                    co.rotation_euler = cat_rest_rots[cn]
 
-            ang = lerp(math.radians(-62.0), math.radians(-18.0), u)
-            rad = lerp(0.64, 0.54, smoothstep(u))
-            cz = lerp(0.32, 0.22, smoothstep(u)) + 0.08 * exp_f
-            cam.location = (rad * math.cos(ang), rad * math.sin(ang), cz)
-            cam_target.location = (0.0, 0.0, 0.032 + 0.095 * exp_f)
-            cam.data.lens = 48.0
+                # Glowing blind-mate 120V AC (emerald) & 48V DC (amber) power pulses lighting up Built-In Outlet!
+                if exp_f < 0.25 and (cat_ac_orbs or cat_dc_orbs):
+                    set_coll_vis(catalog_power_coll, True)
+                    set_obj_vis(catalog_outlet_light, True)
+                    pulse = 0.78 + 0.22 * math.sin(t_s * 6.0)
+                    catalog_outlet_light.data.energy = 140.0 * pulse * (1.0 - exp_f * 3.0)
+                    for k, sp in enumerate(cat_ac_orbs):
+                        ph = (u_cat * 2.8 + k / float(max(1, len(cat_ac_orbs)))) % 1.0
+                        sp.location = _sample_polyline(cat_ac_route, ph)
+                    for k, sp in enumerate(cat_dc_orbs):
+                        ph = (u_cat * 2.4 + 0.5 + k / float(max(1, len(cat_dc_orbs)))) % 1.0
+                        sp.location = _sample_polyline(cat_dc_route, ph)
+
+                # Frame all 4 standardized block types cleanly on left ~62%, leaving crisp margin before right HUD!
+                p = smoothstep(u_cat)
+                ang = lerp(math.radians(-104.0), math.radians(-80.0), p)
+                rad = lerp(max(cat_span_xy, cat_span_z) * 1.82, max(cat_span_xy, cat_span_z) * 1.58, p)
+                cz = lerp(cat_ctr[2] + 0.95, cat_ctr[2] + 0.52, p)
+                x_shift = cat_span_xy * 0.28
+                cam.location = (
+                    cat_ctr[0] + x_shift + rad * math.cos(ang),
+                    cat_ctr[1] + rad * math.sin(ang),
+                    cz,
+                )
+                cam_target.location = (cat_ctr[0] + x_shift, cat_ctr[1], cat_ctr[2] + 0.08)
+                cam.data.lens = 35.0
+            else:
+                # Cutaway HeroTile detail + plumber diverter (if final Act 2 beat switches to single_tile)
+                u_st = (u - act2_single_tile_u) / max(0.05, 1.0 - act2_single_tile_u) if catalog_objs else u
+                set_group_vis(hero_root, True)
+                set_studio_scale(1.05)
+                exp_f = lerp(0.55, 0.24, smoothstep(u_st))
+                cut_f = 1.0
+                for pname, obj in hero_objs.items():
+                    base_loc = diverter_rest_loc if pname == "tile_airflow_diverter" else (0.0, 0.0, 0.0)
+                    dz = explode_dz.get(pname, 0.0) * exp_f
+                    obj.location = (base_loc[0], base_loc[1], base_loc[2] + dz)
+                if diverter_obj is not None:
+                    diverter_obj.rotation_euler = (0.0, 0.0, smoothstep(u_st) * math.radians(90.0))
+                for nd in cutaway_amt_nodes:
+                    nd.outputs[0].default_value = cut_f
+                if ion_particles:
+                    set_coll_vis(ion_coll, True)
+                    z_lo = 0.015 + explode_dz["tile_cf_anode"] * exp_f
+                    z_hi = 0.040 + explode_dz["tile_cf_cathode"] * exp_f
+                    for k, (sp, irad, iang) in enumerate(ion_particles):
+                        phase = (u_st * 3.5 + k * 0.17) % 1.0
+                        sp.location = (
+                            irad * math.cos(iang + u_st * 0.8),
+                            irad * math.sin(iang + u_st * 0.8),
+                            lerp(z_lo, z_hi, phase),
+                        )
+                ang = lerp(math.radians(-52.0), math.radians(-18.0), u_st)
+                rad = lerp(0.60, 0.52, smoothstep(u_st))
+                cz = lerp(0.28, 0.22, smoothstep(u_st)) + 0.08 * exp_f
+                cam.location = (rad * math.cos(ang), rad * math.sin(ang), cz)
+                cam_target.location = (0.0, 0.0, 0.032 + 0.095 * exp_f)
+                cam.data.lens = 48.0
 
         # --- ACT 3: LIVE FACTORY 3DCP + CF CO-EXTRUSION (a3_b1..b2) -> SHIPPING PALLET (a3_b3) ---
         elif a_idx == 2:
-            if u < 0.71:
+            if u < 0.725:
                 set_group_vis(hero_root, True)
                 set_studio_scale(1.15)
-                p = u / 0.71
+                p = u / 0.725
                 idx_f = p * (len(tp_pts) - 1)
                 i0 = int(math.floor(idx_f))
                 i1 = min(len(tp_pts) - 1, i0 + 1)
@@ -1217,7 +1523,7 @@ def run_blender_worker(args: argparse.Namespace) -> None:
                 cam.data.lens = 42.0
             else:
                 # Transition to factory-stacked shipping pallet beside finished LEGO block (a3_b3)
-                p = smoothstep((u - 0.71) / 0.29)
+                p = smoothstep((u - 0.725) / 0.275)
                 set_group_vis(hero_root, True)
                 set_obj_vis(pallet_obj, True)
                 for nd in clip_z_nodes:
@@ -1264,18 +1570,19 @@ def run_blender_worker(args: argparse.Namespace) -> None:
             cam_target.location = (0.0, 0.0, lerp(1.90, 2.45, smoothstep((u - 0.60) / 0.40)))
             cam.data.lens = 33.0
 
-        # --- ACT 5: BASEMENT PUSH-IN — 1,200 °C CARBON THERMAL CORE + PELLET + HVAC ---
+        # --- ACT 5: PARTITIONED INSULATED BASEMENT THERMAL ROOM (CARBON + 80-GAL DHW + PELLET) ---
         elif a_idx == 4:
             set_group_vis(home_root, True)
             if floor_obj:
                 floor_obj.location = (0.0, 0.0, earth_z_min - 0.02)
 
-            # Smoothly peel First Floor & Second Floor upward so the entire Basement mechanical
-            # vault (Carbon Core + Pellet Burner + Hot-Air Plenum + Cooling Loop) opens unobstructed!
-            peel_p = smoothstep((u - 0.08) / 0.18)
+            # Smoothly peel First Floor, Second Floor & upper interior outlets upward so the
+            # partitioned Basement (Cool Main Basement | R-42 Wall + Type 3 Door | Carbon + DHW + Pellet)
+            # opens completely unobstructed!
+            peel_p = smoothstep((u - 0.06) / 0.16)
             upper_peel_names = (
                 "home_level_ground", "home_level_upper", "home_swap_block",
-                "home_solar_array", "home_wind_mast", "home_wind_rotor",
+                "home_outlet_blocks", "home_solar_array", "home_wind_mast", "home_wind_rotor",
             )
             for pname in upper_peel_names:
                 pobj = home_objs.get(pname)
@@ -1286,60 +1593,104 @@ def run_blender_worker(args: argparse.Namespace) -> None:
                         rl = home_rest_locs[pname]
                         pobj.location = (rl[0], rl[1], rl[2] + 9.5 * peel_p)
 
-            set_studio_scale(home_xy_span * 1.45, target=basement_target)
-            set_home_practicals(True, carbon_e=2800.0, interior_e=320.0)
+            # Clip upper-floor vertical HVAC risers cleanly at Basement ceiling slab (Z = +0.08 m) once peeled!
+            for nd in hvac_clip_z_nodes:
+                nd.outputs[0].default_value = lerp(12.0, 0.08, peel_p)
+
+            is_winter_phase = u >= 0.77
+            set_studio_scale(home_xy_span * 1.48, target=basement_target)
+            set_home_practicals(
+                True,
+                carbon_e=2800.0,
+                interior_e=260.0,
+                dhw_e=680.0,
+                cool_e=180.0 if is_winter_phase else 580.0,
+            )
             spin_wind_rotor(t_s, speed_rad_s=3.4)
 
-            # Animate warm amber hot-air orbs along exact hot-air plenum & riser centerlines!
             set_coll_vis(hvac_particles_coll, True)
+
+            # 1. Winter-Only Floor Heat orbs: STRICTLY HIDDEN in Summer (Floor Damper SEALED CLOSED!)
+            hot_cx = 0.5 * (hot_lo[0] + hot_hi[0]) if hot_hi[0] > hot_lo[0] else 0.0
+            hot_cy = 0.5 * (hot_lo[1] + hot_hi[1]) if hot_hi[1] > hot_lo[1] else 0.4
             for k, sp in enumerate(hot_air_orbs):
-                ph = (u * 2.4 + k / float(len(hot_air_orbs))) % 1.0
-                if k % 2 == 0:
-                    # Rising from Carbon Vault extraction plenum (0.12, 0.36, -1.16) -> diverter -> underfloor header
+                set_obj_vis(sp, is_winter_phase)
+                if is_winter_phase:
+                    ph = (u * 2.4 + k / float(max(1, len(hot_air_orbs)))) % 1.0
+                    if k % 2 == 0:
+                        if ph < 0.45:
+                            f = ph / 0.45
+                            sp.location = (
+                                lerp(carbon_ctr[0], hot_cx, f),
+                                lerp(carbon_ctr[1], part_ctr[1] + 0.25, f),
+                                lerp(carbon_ctr[2] + 0.35, -0.35, f),
+                            )
+                        else:
+                            f = (ph - 0.45) / 0.55
+                            sp.location = (lerp(-1.10, 1.10, f), part_ctr[1] + 0.15, -0.195)
+                    else:
+                        sp.location = (hot_cx, max(0.8, hot_hi[1] - 0.18), lerp(-0.48, 1.25, ph))
+
+            # 2. Year-Round On-Demand DHW Loop orbs: strictly inside Insulated Thermal Room -> 80-gal Tank!
+            for k, sp in enumerate(dhw_orbs):
+                set_obj_vis(sp, u >= 0.16)
+                if u >= 0.16:
+                    ph = (u * 2.8 + k / float(max(1, len(dhw_orbs)))) % 1.0
+                    if k % 3 == 0:
+                        # Carbon Core -> 80-gal Indirect Water Heater internal copper coil
+                        sp.location = lerp3(
+                            (carbon_ctr[0] + 0.35, carbon_ctr[1], carbon_ctr[2] + 0.10),
+                            (dhw_ctr[0] - 0.18, dhw_ctr[1], dhw_ctr[2]),
+                            ph,
+                        )
+                    elif k % 3 == 1:
+                        # Pellet Burner backup -> 80-gal Water Heater manifold
+                        sp.location = lerp3(
+                            (pellet_ctr[0] - 0.25, pellet_ctr[1], pellet_ctr[2] + 0.15),
+                            (dhw_ctr[0] + 0.18, dhw_ctr[1], dhw_ctr[2] + 0.15),
+                            ph,
+                        )
+                    else:
+                        # Insulated domestic hot water supply rising straight from 80-gal TMV to ceiling bulkhead (Z < 0)
+                        sp.location = (0.27, 1.30, lerp(-0.78, -0.06, ph))
+
+            # 3. Cool Subsoil orbs: active in cool Main Basement during Summer (zero floor heat leakage!)
+            cool_x0 = cool_lo[0] + 0.20 if cool_hi[0] > cool_lo[0] else -2.15
+            cool_y = min(part_ctr[1] - 0.30, 0.5 * (cool_lo[1] + cool_hi[1])) if cool_hi[1] > cool_lo[1] else -0.85
+            for k, sp in enumerate(cool_air_orbs):
+                set_obj_vis(sp, not is_winter_phase)
+                if not is_winter_phase:
+                    ph = (u * 2.2 + k / float(max(1, len(cool_air_orbs)))) % 1.0
                     if ph < 0.45:
                         f = ph / 0.45
-                        sp.location = (0.12, lerp(0.36, -0.24, f), lerp(-1.16, -0.48, f))
+                        sp.location = (cool_x0, cool_y, lerp(-1.75, -0.52, f))
                     else:
                         f = (ph - 0.45) / 0.55
-                        sp.location = (lerp(-1.10, 1.10, f), -0.24, -0.195)
-                else:
-                    # Rising up rear insulated hot-air supply trunk (-0.22, 1.78, -0.48 .. 1.35)
-                    sp.location = (-0.22, 1.78, lerp(-0.48, 1.35, ph))
+                        sp.location = (lerp(cool_x0, -0.46, f), cool_y, -0.52)
 
-            # Animate cool cyan subsoil orbs along exact cyan cooling duct centerlines!
-            for k, sp in enumerate(cool_air_orbs):
-                ph = (u * 2.2 + k / float(len(cool_air_orbs))) % 1.0
-                if ph < 0.45:
-                    # Rising from Basement earth-tube blower (-2.15, -0.68, -1.75 -> -0.52)
-                    f = ph / 0.45
-                    sp.location = (-2.15, -0.68, lerp(-1.75, -0.52, f))
-                else:
-                    # Flowing across ceiling header toward plumber cooling diverter (-2.15 -> -0.46, -0.68, -0.52)
-                    f = (ph - 0.45) / 0.55
-                    sp.location = (lerp(-2.15, -0.46, f), -0.68, -0.52)
-
-            # Camera smoothly pushes from angled overview down into the open Basement vault cutaway!
+            # Camera smoothly pushes into the open Partitioned Basement cutaway showing Cool Main Basement,
+            # R-42 Partition Wall + Type 3 Door, 1,200 °C Carbon Battery, 80-gal Water Heater & Pellet Burner!
             p = smoothstep(u)
-            ang = lerp(math.radians(-82.0), math.radians(-64.0), p)
-            rad = lerp(home_xy_span * 1.52, home_xy_span * 1.02, p)
-            cz = lerp(1.85, basement_target[2] + 2.35, p)
+            ang = lerp(math.radians(-86.0), math.radians(-68.0), p)
+            rad = lerp(home_xy_span * 1.56, home_xy_span * 1.12, p)
+            cz = lerp(2.25, basement_target[2] + 2.80, p)
             cam.location = (
                 basement_target[0] + rad * math.cos(ang),
                 basement_target[1] + rad * math.sin(ang),
                 cz,
             )
             cam_target.location = (
-                lerp(basement_target[0] + 0.65, basement_target[0] + 0.92, p),
-                basement_target[1],
-                lerp(-1.15, basement_target[2] + 0.10, p),
+                lerp(basement_target[0] + 0.72, basement_target[0] + 0.98, p),
+                lerp(basement_target[1] - 0.12, basement_target[1] + 0.08, p),
+                lerp(-1.10, basement_target[2] + 0.08, p),
             )
-            cam.data.lens = 35.0
+            cam.data.lens = 34.0
 
         # --- ACT 6: DESKTOP FDM MOLD TRIPTYCH (a6_b1) -> HERO DUSK 3-LEVEL HOME + PALLET + MOLD (a6_b2..b3) ---
         else:
-            if u < 0.42:
+            if u < 0.40:
                 # a6_b1: Crisp close-up of open-source Desktop-FDM Formwork Mold + Cutaway LEGO Block + BMS
-                p = smoothstep(u / 0.42)
+                p = smoothstep(u / 0.40)
                 set_studio_scale(1.65)
                 set_group_vis(hero_root, True)
                 hero_root.location = (0.0, 0.0, 0.012)
@@ -1405,7 +1756,7 @@ def run_blender_worker(args: argparse.Namespace) -> None:
                     hero_objs["tile_wear_cap"].location = (0.0, 0.0, 0.042)
 
                 # Frame full 3-Level Home + Grounded Pallet & Mold cleanly on left 62%, leaving right clear for CTA!
-                p = smoothstep((u - 0.42) / 0.58)
+                p = smoothstep((u - 0.40) / 0.60)
                 ang = lerp(math.radians(-88.0), math.radians(-70.0), p)
                 rad = lerp(home_xy_span * 2.75, home_xy_span * 2.52, p)
                 cam.location = (1.85 + rad * math.cos(ang), rad * math.sin(ang), lerp(3.4, 2.9, p))
@@ -1568,25 +1919,25 @@ class HUDCompositor:
 
         # Top-right live honest telemetry pill
         if a_idx == 0:
-            telem = "NO ON-SITE GANTRY  ·  PICKUP & SEMI READY  ·  FACTORY LEGO BLOCKS"
+            telem = "NO ON-SITE GANTRY  ·  PICKUP & SEMI READY  ·  4 STANDARDIZED BLOCKS"
             t_col = OI_AMBER
         elif a_idx == 1:
-            telem = f"LEGO INTERLOCK  ·  {m['n_stacks']}-STACK {m['nife_tile_v']:.1f} V  ·  PLUMBER AIRFLOW DIVERTER"
-            t_col = OI_CYAN
+            telem = "4 BLOCK TYPES  ·  BUILT-IN 120V/USB-C OUTLETS  ·  LINTEL POWER BRIDGES"
+            t_col = OI_GREEN
         elif a_idx == 2:
             telem = f"FACTORY 3DCP Ø{int(m['nozzle_mm'])} mm  ·  CONTINUOUS CF TOW  ·  PALLET FREIGHT"
             t_col = OI_AMBER
         elif a_idx == 3:
-            telem = "BASEMENT · FIRST FLOOR · SECOND FLOOR  ·  SINGLE-BLOCK SWAP-OUT"
+            telem = "BASEMENT · FIRST FLOOR · SECOND FLOOR  ·  DOORS, OUTLETS & SWAP-OUT"
             t_col = OI_GREEN
         elif a_idx == 4:
             telem = (
-                f"BASEMENT CARBON CORE: {m['carbon_peak_c']:,} °C ({m['carbon_kwh_th']:,.0f} kWh_th)  ·  "
-                f"PELLET + SUBSOIL COOLING"
+                f"R-{m['partition_r_value']} THERMAL ROOM  ·  {m['carbon_peak_c']:,} °C CARBON  ·  "
+                f"{m['dhw_tank_gal']}-GAL DHW  ·  {m['pellet_eff_pct']}% PELLET"
             )
             t_col = OI_CORAL
         else:
-            telem = "OPEN-SOURCE SCAD + FDM MOLD  ·  RESILIENT HOMES & BUNKERS"
+            telem = "OPEN-SOURCE 4-BLOCK STANDARD  ·  RESILIENT HOMES & BUNKERS"
             t_col = OI_CYAN
 
         tw_t = self._tw(d, telem, self.f_mono) + 28
@@ -1634,9 +1985,9 @@ class HUDCompositor:
                 )
                 rows = [
                     ("HEXCELL", self.f_hero, (*OI_AMBER, int(255 * fade)), -114),
-                    ("Factory-Printed Structural Battery LEGO Blocks", self.f_title, (248, 252, 255, int(255 * fade)), -44),
-                    ("No On-Site Gantry  ·  Pickup & Semi Ready  ·  Swap Any Block Without Demolition", self.f_sub, (*OI_CYAN, int(255 * fade)), 18),
-                    ("Basement, First & Second Floors  ·  1,200 °C Carbon Thermal Core  ·  Open-Source CAD", self.f_body, (218, 232, 246, int(245 * fade)), 66),
+                    ("Four Standardized Structural Battery LEGO Blocks", self.f_title, (248, 252, 255, int(255 * fade)), -44),
+                    ("Plug-Together Built-In Outlets  ·  Pickup & Semi Ready  ·  Zero Demolition Swap-Out", self.f_sub, (*OI_CYAN, int(255 * fade)), 18),
+                    ("Basement R-42 Thermal Room  ·  1,200 °C Carbon + 80-Gal DHW + 91% Pellet Backup", self.f_body, (218, 232, 246, int(245 * fade)), 66),
                 ]
                 for txt, fnt, col, dy in rows:
                     d.text(((W - self._tw(d, txt, fnt)) // 2, H // 2 + dy), txt, fill=col, font=fnt)
@@ -1660,37 +2011,54 @@ class HUDCompositor:
                     d.text((cx0 + 18, yy), sk + ":", fill=(186, 204, 226, 245), font=self.f_mono)
                     d.text((cx0 + 210, yy), sv, fill=(*sc, 255), font=self.f_mono)
 
-        # Act 2: Compact Layer Legend + Plumber Airflow Diverter Callout
-        if a_idx == 1 and u > 0.12:
-            lw = 460
+        # Act 2: V3 Four Standardized Plug-Together Block Types + Built-In Wall Outlet Power Bus
+        if a_idx == 1 and u > 0.08:
+            lw, lh_card = 564, 336
             lx0, ly0 = W - lw - 24, 82
             d.rounded_rectangle(
-                [lx0, ly0, lx0 + lw, ly0 + 308], radius=10,
-                fill=(8, 14, 24, 230), outline=(*OI_CYAN, 205), width=2,
+                [lx0, ly0, lx0 + lw, ly0 + lh_card], radius=12,
+                fill=(7, 13, 24, 232), outline=(*OI_GREEN, 225), width=2,
             )
-            d.text((lx0 + 18, ly0 + 12), "LEGO STRUCTURAL BATTERY BLOCK STACK", fill=(*OI_CYAN, 255), font=self.f_badge)
-            legend = [
-                ((178, 182, 176), "Portland Wear Cap + Vertical LEGO Bosses"),
-                ((196, 206, 218), "Ni-Oxide CF Cathode (+)"),
-                ((86, 96, 108),   "Alkaline Cement Electrolyte (5 mm)"),
-                ((58, 66, 82),    "Fe-Graphite CF Anode (−)"),
-                (OI_AMBER,        "Dielectric Ring & +Busbar / Swap Notch"),
-                (OI_CYAN,         "Poka-Yoke −Busbar & IP67 EPDM Seal"),
-                ((212, 166, 66),  "Plumber Airflow Diverter (Brass/SS)"),
-                ((138, 144, 150), "Underfloor & Block-Cooling Air Channels"),
+            d.text((lx0 + 18, ly0 + 14), "4 STANDARDIZED PLUG-TOGETHER BLOCK TYPES", fill=(*OI_AMBER, 255), font=self.f_badge)
+            d.line([lx0 + 18, ly0 + 40, lx0 + lw - 18, ly0 + 40], fill=(90, 120, 150, 145), width=1)
+            cat_rows = [
+                (OI_CYAN,        "TYPE 1 · FLOOR / ROOF DECK", "Underfloor plenums · EPDM seal · Plumber diverter"),
+                ((16, 185, 129), "TYPE 2 · WALL + BUILT-IN OUTLET", "120V NEMA duplex + 100W USB-C PD (≥12mm isolated)"),
+                (OI_AMBER,       "TYPE 3 · SINGLE DOOR FRAME", "914×2,080 mm · CF lintel + over-door power bridge"),
+                (OI_CORAL,       "TYPE 4 · DOUBLE DOOR FRAME", "1,828×2,080 mm · Deep CF box lintel + twin bridges"),
             ]
-            for li, (sw, ltxt) in enumerate(legend):
-                yy = ly0 + 44 + li * 31
-                d.rounded_rectangle(
-                    [lx0 + 18, yy + 3, lx0 + 34, yy + 19], radius=3,
-                    fill=(*sw, 255), outline=(230, 240, 250, 160), width=1,
+            for li, (sw, lhead, lsub) in enumerate(cat_rows):
+                yy = ly0 + 52 + li * 62
+                d.rounded_rectangle([lx0 + 18, yy + 3, lx0 + 27, yy + 46], radius=3, fill=(*sw, 255))
+                d.text((lx0 + 38, yy), lhead, fill=(*sw, 255), font=self.f_badge)
+                d.text((lx0 + 38, yy + 22), lsub, fill=(234, 243, 252, 248), font=self.f_mono)
+
+            d.line([lx0 + 18, ly0 + 300, lx0 + lw - 18, ly0 + 300], fill=(90, 120, 150, 130), width=1)
+            d.text(
+                (lx0 + 18, ly0 + 308),
+                "EMERALD: 120V AC QUICK-CONNECT   ·   AMBER: 48V SELV DC BUS",
+                fill=(*OI_GOLD, 255), font=self.f_mono,
+            )
+
+            if u >= 0.50:
+                msg = "BUILT-IN WALL OUTLET LIVE  ·  120V AC + 100W USB-C PD"
+                pw_s = self._tw(d, msg, self.f_badge) + 32
+                self._draw_pill(
+                    d, W - pw_s - 24, ly0 + lh_card + 12, msg,
+                    self.f_badge, (10, 38, 28, 236), (*OI_GREEN, 245), (225, 255, 240, 255), px=16, py=9, r=8,
                 )
-                d.text((lx0 + 44, yy + 2), ltxt, fill=(238, 245, 252, 252), font=self.f_mono)
+            else:
+                msg = "SNAP-TOGETHER BLIND-MATE PLUGS  ·  ZERO WALL CHASING"
+                pw_s = self._tw(d, msg, self.f_badge) + 32
+                self._draw_pill(
+                    d, W - pw_s - 24, ly0 + lh_card + 12, msg,
+                    self.f_badge, (14, 28, 46, 234), (*OI_CYAN, 235), (235, 248, 255, 255), px=16, py=9, r=8,
+                )
 
         # Act 3: Live Factory 3DCP Telemetry Bar (a3_b1..b2) -> Shipping Pallet Callout (a3_b3)
         if a_idx == 2:
-            if u < 0.71:
-                p = u / 0.71
+            if u < 0.725:
+                p = u / 0.725
                 n_lay = int(self.tl["n_toolpath_layers"])
                 cur_l = min(n_lay, max(1, int(p * n_lay) + 1))
                 cur_z = p * m["height_mm"]
@@ -1714,24 +2082,24 @@ class HUDCompositor:
 
         # Act 4: 3-Level Stacked Architecture Callout (EXACT floor names: Basement, First Floor, Second Floor!)
         if a_idx == 3:
-            cw, ch = 468, 212
+            cw, ch = 528, 224
             cx0, cy0 = W - cw - 24, 82
             d.rounded_rectangle(
                 [cx0, cy0, cx0 + cw, cy0 + ch], radius=12,
-                fill=(7, 13, 24, 228), outline=(*OI_GREEN, 220), width=2,
+                fill=(7, 13, 24, 230), outline=(*OI_GREEN, 225), width=2,
             )
-            d.text((cx0 + 18, cy0 + 14), "3-LEVEL STACKED LEGO ARCHITECTURE", fill=(*OI_GREEN, 255), font=self.f_badge)
+            d.text((cx0 + 18, cy0 + 14), "3-LEVEL STACKED LEGO HOME  ·  ALL 4 BLOCK TYPES", fill=(*OI_GREEN, 255), font=self.f_badge)
             d.line([cx0 + 18, cy0 + 40, cx0 + cw - 18, cy0 + 40], fill=(90, 120, 150, 140), width=1)
             floors = [
-                ("SECOND FLOOR", f"Solar PV ({m['solar_pv_kw']:.1f} kW) + Wind ({m['wind_turbine_kw']:.1f} kW)", OI_CYAN),
-                ("FIRST FLOOR",  "48 V LEGO Walls + Single-Block Swap-Out", OI_AMBER),
-                ("BASEMENT",     f"Earth Bunker + {m['carbon_peak_c']:,} °C Carbon Core & HVAC", OI_CORAL),
+                ("SECOND FLOOR", f"Solar ({m['solar_pv_kw']:.1f} kW) + Wind ({m['wind_turbine_kw']:.1f} kW) · Type 3 Single Door", OI_CYAN),
+                ("FIRST FLOOR",  "Type 4 Double Door · Built-In Outlets · Wall Swap-Out", OI_AMBER),
+                ("BASEMENT",     f"Cool Main Basement | R-{m['partition_r_value']} Thermal Room + {m['dhw_tank_gal']}-Gal DHW", OI_CORAL),
             ]
             for fi, (fl_lbl, fl_desc, fl_col) in enumerate(floors):
-                yy = cy0 + 52 + fi * 50
-                d.rounded_rectangle([cx0 + 18, yy + 3, cx0 + 26, yy + 38], radius=3, fill=(*fl_col, 255))
+                yy = cy0 + 52 + fi * 54
+                d.rounded_rectangle([cx0 + 18, yy + 3, cx0 + 26, yy + 40], radius=3, fill=(*fl_col, 255))
                 d.text((cx0 + 36, yy), fl_lbl, fill=(*fl_col, 255), font=self.f_badge)
-                d.text((cx0 + 36, yy + 20), fl_desc, fill=(236, 244, 252, 248), font=self.f_mono)
+                d.text((cx0 + 36, yy + 21), fl_desc, fill=(236, 244, 252, 248), font=self.f_mono)
 
             if 0.34 <= u <= 0.72:
                 if u < 0.56:
@@ -1742,77 +2110,98 @@ class HUDCompositor:
                         self.f_badge, (44, 18, 10, 236), (*OI_CORAL, 245), (255, 236, 220, 255), px=16, py=9, r=8,
                     )
                 else:
-                    msg = "NEW LEGO BLOCK LOCKED  ·  48 V WALL BUS RESTORED"
+                    msg = "NEW LEGO BLOCK LOCKED  ·  120V AC + 48V DC RESTORED"
                     pw_s = self._tw(d, msg, self.f_badge) + 32
                     self._draw_pill(
                         d, W - pw_s - 24, cy0 + ch + 14, msg,
                         self.f_badge, (10, 38, 28, 236), (*OI_GREEN, 245), (225, 255, 240, 255), px=16, py=9, r=8,
                     )
 
-        # Act 5: Honest Dual-Storage & Basement Thermal / Underfloor HVAC Card
-        if a_idx == 4 and u >= 0.16:
-            fade = min(1.0, (u - 0.16) / 0.14)
-            cw, ch = 670, 378
+        # Act 5: Partitioned Insulated Basement Thermal Room & Strict Demand-Only Gating Card
+        if a_idx == 4 and u >= 0.14:
+            fade = min(1.0, (u - 0.14) / 0.12)
+            is_winter_phase = u >= 0.77
+            cw, ch = 688, 412
             cx0, cy0 = W - cw - 24, 82
             d.rounded_rectangle(
                 [cx0, cy0, cx0 + cw, cy0 + ch], radius=14,
-                fill=(7, 13, 24, int(234 * fade)), outline=(*OI_CORAL, int(232 * fade)), width=2,
+                fill=(7, 13, 24, int(236 * fade)), outline=(*OI_CORAL, int(234 * fade)), width=2,
             )
             d.text(
                 (cx0 + 22, cy0 + 16),
-                "BASEMENT THERMAL CORE & HONEST DUAL STORAGE",
-                fill=(*OI_AMBER, int(255 * fade)), font=self.f_head,
+                f"PARTITIONED BASEMENT THERMAL ROOM (R-{m['partition_r_value']} WALL + TYPE 3 DOOR)",
+                fill=(*OI_AMBER, int(255 * fade)), font=self.f_badge,
             )
-            d.line([cx0 + 22, cy0 + 48, cx0 + cw - 22, cy0 + 48], fill=(90, 120, 150, int(145 * fade)), width=1)
+            d.line([cx0 + 22, cy0 + 44, cx0 + cw - 22, cy0 + 44], fill=(90, 120, 150, int(145 * fade)), width=1)
 
+            damper_val = (
+                f"OPEN IN WINTER · Radiant Floor Heat Active (<{m['damper_leakage_pct']:.1f}% seal)"
+                if is_winter_phase
+                else f"SEALED CLOSED (0% Floor Heat) · Cool {m['subsoil_temp_c']:.1f} °C Subsoil Active"
+            )
             rows = [
                 (
-                    "Structural Shell (Basement / First / Second Floor)",
-                    f"{m['shell_kwh_lo']:.1f}–{m['shell_kwh_hi']:.1f} kWh_e  ·  48 V Fireproof (0 Lithium)",
-                    OI_GREEN,
+                    "WINTER-ONLY FLOOR DAMPER (SEALED IN SUMMER)",
+                    damper_val,
+                    OI_AMBER if is_winter_phase else OI_CYAN,
                 ),
                 (
-                    "Basement Superheated Carbon Core",
-                    f"{m['carbon_kwh_th']:,.0f} kWh_th @ {m['carbon_peak_c']:,} °C  (≈ {m['carbon_days_winter']:.0f} d winter heat)",
-                    OI_CORAL,
-                ),
-                (
-                    "Solar + Wind + Pellet Backup",
-                    f"{m['solar_pv_kw']:.1f} kW PV · {m['wind_turbine_kw']:.1f} kW Wind · {m['pellet_kw_th']:.0f} kW Pellet ({m['pellet_eff_pct']}%)",
-                    OI_AMBER,
-                ),
-                (
-                    "Plumber Airflow Diverter (Underfloor + Blocks)",
-                    "Quarter-turn valve routes hot/cool air to floor & blocks",
+                    f"YEAR-ROUND ON-DEMAND {m['dhw_tank_gal']}-GAL WATER HEATER",
+                    f"{m['dhw_tank_l']} L Indirect · {m['dhw_tmv_output_f']} °F TMV · ~{m['dhw_recoveries']} recoveries/charge (0 floor leak)",
                     OI_GOLD,
                 ),
                 (
-                    "Earth-Coupled Subsoil Cooling Loop",
-                    f"{m['subsoil_temp_c']:.1f} °C Ground Tubes  ·  {m['cooling_kw']:.1f} kW Passive Summer Cool",
-                    OI_CYAN,
+                    f"{m['pellet_eff_pct']}% PELLET BACKUP ({m['pellet_kw_th']:.0f} kW_th SEALED DIRECT-VENT)",
+                    f"Backs up Carbon Core, On-Demand DHW & Winter Floors ({m['pellet_hopper_kg']} kg)",
+                    OI_CORAL,
+                ),
+                (
+                    f"{m['carbon_peak_c']:,} °C SUPERHEATED CARBON BATTERY ({m['carbon_kwh_th']:,.0f} kWh_th)",
+                    f"Isolated inside R-{m['partition_r_value']} vault (< {m['standby_loss_w']} W standby loss to Main Basement)",
+                    OI_AMBER,
+                ),
+                (
+                    "48V STRUCTURAL SHELL (BASEMENT / FIRST / SECOND FLOOR)",
+                    f"{m['shell_kwh_lo']:.1f}–{m['shell_kwh_hi']:.1f} kWh_e Fireproof Backup · {m['solar_pv_kw']:.1f} kW PV + {m['wind_turbine_kw']:.1f} kW Wind",
+                    OI_GREEN,
                 ),
             ]
             for ri, (k_txt, v_txt, v_col) in enumerate(rows):
-                ry = cy0 + 62 + ri * 60
-                d.text((cx0 + 22, ry), k_txt, fill=(196, 212, 232, int(248 * fade)), font=self.f_badge)
-                d.text((cx0 + 22, ry + 22), v_txt, fill=(*v_col, int(255 * fade)), font=self.f_mono_b)
+                ry = cy0 + 56 + ri * 68
+                d.rounded_rectangle([cx0 + 22, ry + 3, cx0 + 30, ry + 48], radius=3, fill=(*v_col, int(255 * fade)))
+                d.text((cx0 + 42, ry), k_txt, fill=(*v_col, int(255 * fade)), font=self.f_badge)
+                d.text((cx0 + 42, ry + 23), v_txt, fill=(232, 242, 252, int(248 * fade)), font=self.f_mono)
+
+            # Live mode badge right below card
+            mode_badge = (
+                "SEASON: WINTER HEAT  ·  FLOOR DAMPER OPEN + DHW ACTIVE"
+                if is_winter_phase
+                else "SEASON: SUMMER COOL  ·  FLOOR DAMPER SEALED · ON-DEMAND DHW ONLY"
+            )
+            mb_col = OI_AMBER if is_winter_phase else OI_CYAN
+            mb_bg = (42, 24, 10, int(236 * fade)) if is_winter_phase else (10, 30, 46, int(236 * fade))
+            pw_m = self._tw(d, mode_badge, self.f_badge) + 32
+            self._draw_pill(
+                d, W - pw_m - 24, cy0 + ch + 12, mode_badge,
+                self.f_badge, mb_bg, (*mb_col, int(242 * fade)), (248, 252, 255, int(255 * fade)), px=16, py=9, r=8,
+            )
 
         # Act 6: Open-Source Roadmap CTA Card (clean right-hand glass panel — zero overlap with rooftop!)
-        if a_idx == 5 and u >= 0.43:
-            fade = min(1.0, (u - 0.43) / 0.14)
-            cw, ch = 640, 396
+        if a_idx == 5 and u >= 0.41:
+            fade = min(1.0, (u - 0.41) / 0.12)
+            cw, ch = 648, 396
             cx0, cy0 = W - cw - 24, 82
             d.rounded_rectangle(
                 [cx0, cy0, cx0 + cw, cy0 + ch], radius=14,
                 fill=(6, 13, 24, int(234 * fade)), outline=(*OI_CYAN, int(235 * fade)), width=2,
             )
-            d.text((cx0 + 22, cy0 + 18), "STANDARDIZE THE BLOCK  ·  OPEN-SOURCE ROADMAP", fill=(*OI_AMBER, int(255 * fade)), font=self.f_head)
+            d.text((cx0 + 22, cy0 + 18), "STANDARDIZE FOUR BLOCKS  ·  OPEN-SOURCE ROADMAP", fill=(*OI_AMBER, int(255 * fade)), font=self.f_head)
             d.line([cx0 + 22, cy0 + 50, cx0 + cw - 22, cy0 + 50], fill=(90, 120, 150, int(145 * fade)), width=1)
             cta_steps = [
-                ("01  OPEN-SOURCE CAD & DIY FDM MOLD", "Cast swap-out structural battery LEGOs today", OI_WHITE),
-                ("02  FACTORY 3DCP & PALLET FREIGHT", "80 blocks/pickup · 1,920/semi — zero on-site gantry", OI_CYAN),
-                ("03  3-LEVEL RESILIENT ARCHITECTURE", "Basement 1,200 °C carbon core + First & Second Floor", OI_GREEN),
-                ("04  INTERACTIVE HEXCELL STUDIO", "Peel floors, toggle plumber diverter & simulate winter", OI_GOLD),
+                ("01  4 STANDARDIZED PLUG-TOGETHER BLOCKS", "Floor/Roof, Wall + Built-In Outlet, Single & Double Doors", OI_WHITE),
+                ("02  FACTORY 3DCP, PALLETS & DIY FDM MOLD", "80 blocks/pickup · 1,920/semi — zero on-site gantry", OI_CYAN),
+                ("03  R-42 BASEMENT THERMAL ROOM", "1,200 °C Carbon + 80-gal DHW + 91% Pellet · Winter-only floors", OI_GREEN),
+                ("04  INTERACTIVE HEXCELL V3 STUDIO", "Snap blocks, trace outlet power & test summer DHW live", OI_GOLD),
             ]
             for si, (st_h, st_b, st_c) in enumerate(cta_steps):
                 yy = cy0 + 66 + si * 78
@@ -2050,15 +2439,31 @@ def launch_parallel_blender_renders(
         p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         procs.append((wi, p))
 
+    import threading
+
     failed = False
+    tail_bufs: dict[int, list[str]] = {wi: [] for wi, _ in procs}
+
+    def _drain(wi: int, proc: subprocess.Popen[str]) -> None:
+        assert proc.stdout is not None
+        for line in proc.stdout:
+            s = line.rstrip("\r\n")
+            tail_bufs[wi].append(s)
+            if len(tail_bufs[wi]) > 40:
+                tail_bufs[wi].pop(0)
+            if "[Worker" in s or "Error" in s or "Traceback" in s:
+                print(s, flush=True)
+
+    threads = [threading.Thread(target=_drain, args=(wi, p), daemon=True) for wi, p in procs]
+    for th in threads:
+        th.start()
+    for th in threads:
+        th.join()
     for wi, p in procs:
-        out_txt, _ = p.communicate()
-        for line in out_txt.splitlines():
-            if "[Worker" in line or "Error" in line or "Traceback" in line:
-                print(line)
+        p.wait()
         if p.returncode != 0:
-            print(f"[ERROR] Blender worker {wi} exited with code {p.returncode}")
-            print(out_txt[-1500:])
+            print(f"[ERROR] Blender worker {wi} exited with code {p.returncode}", flush=True)
+            print("\n".join(tail_bufs[wi]), flush=True)
             failed = True
     if failed:
         raise RuntimeError("One or more Blender EEVEE workers failed!")
@@ -2334,7 +2739,7 @@ def parse_args() -> argparse.Namespace:
     ap = argparse.ArgumentParser(description="HexCell Linear 1080p 30fps Pitch Film Exporter")
     ap.add_argument("--verify", action="store_true", help="Verify MP4 and 6 QA stills only")
     ap.add_argument("--qa-only", action="store_true", help="Render only the 6 act QA stills + HUD")
-    ap.add_argument("--render-fps", type=int, default=10, choices=[10, 15, 30], help="Blender EEVEE native FPS")
+    ap.add_argument("--render-fps", type=int, default=10, choices=[5, 6, 10, 15, 30], help="Blender EEVEE native FPS")
     ap.add_argument("--workers", type=int, default=3, help="Parallel Blender 5.3 EEVEE worker count")
     ap.add_argument("--eevee-samples", type=int, default=6, help="EEVEE TAA render samples per frame")
     ap.add_argument("--res-pct", type=int, default=75, help="3D background scale percent before 1080p HUD composite")

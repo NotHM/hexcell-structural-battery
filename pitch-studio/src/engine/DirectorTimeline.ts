@@ -45,6 +45,10 @@ export const DEFAULT_SCENE_STATE: SceneState = {
   pellet_burner_active: true,
   season_mode: 'dual_flow',
   diverter_mode: 'heat_floor',
+  plug_explode: 0,
+  show_outlet_power: true,
+  dhw_demand_active: false,
+  thermal_room_xray: false,
 };
 
 const DETOUR_MODE_DEFAULT_CAMERAS: Record<SceneMode, CameraPose> = {
@@ -55,8 +59,9 @@ const DETOUR_MODE_DEFAULT_CAMERAS: Record<SceneMode, CameraPose> = {
   patio_calculator: { pos: [1.85, 1.35, 2.05], target: [0, 0.04, 0], fov: 40 },
   mold_kit: { pos: [0.44, 0.34, 0.48], target: [0, 0.04, 0], fov: 35 },
   shipping_pallet: { pos: [1.65, 1.05, 1.85], target: [0, 0.35, 0], fov: 35 },
-  lego_home_3level: { pos: [9.5, 4.5, 11.5], target: [0, 1.8, 0], fov: 38 },
-  basement_thermal_hvac: { pos: [5.2, -0.6, 5.8], target: [0, -1.35, 0], fov: 36 },
+  lego_home_3level: { pos: [13.2, 5.2, 16.0], target: [0, 1.65, 0], fov: 40 },
+  basement_thermal_hvac: { pos: [5.2, -0.55, 5.8], target: [0, -1.35, -0.3], fov: 37 },
+  block_catalog_plug: { pos: [3.8, 2.2, 4.8], target: [0.1, 1.15, 0], fov: 38 },
 };
 
 export function clamp(value: number, min: number, max: number): number {
@@ -163,6 +168,27 @@ export function normalizePatch(patch?: SceneStatePatch): Partial<SceneState> {
   const diverter = normalizeDiverterMode(patch.diverter_mode ?? patch.airflow_diverter);
   if (diverter !== undefined) out.diverter_mode = diverter;
 
+  // V3 4-Type Block Catalog & Insulated Thermal Room aliases
+  if (patch.plug_explode !== undefined) out.plug_explode = clamp(patch.plug_explode, 0, 1);
+  else if (patch.plugExplode !== undefined) out.plug_explode = clamp(patch.plugExplode, 0, 1);
+  else if (patch.catalog_explode !== undefined) out.plug_explode = clamp(patch.catalog_explode, 0, 1);
+
+  if (patch.show_outlet_power !== undefined) out.show_outlet_power = patch.show_outlet_power;
+  else if (patch.showOutletPower !== undefined) out.show_outlet_power = patch.showOutletPower;
+  else if (patch.outlet_power !== undefined) out.show_outlet_power = patch.outlet_power;
+  else if (patch.power_trace !== undefined) out.show_outlet_power = patch.power_trace;
+
+  if (patch.dhw_demand_active !== undefined) out.dhw_demand_active = patch.dhw_demand_active;
+  else if (patch.dhwDemandActive !== undefined) out.dhw_demand_active = patch.dhwDemandActive;
+  else if (patch.dhw_active !== undefined) out.dhw_demand_active = patch.dhw_active;
+  else if (patch.water_heater_demand !== undefined) out.dhw_demand_active = patch.water_heater_demand;
+  else if (patch.hot_water_demand !== undefined) out.dhw_demand_active = patch.hot_water_demand;
+
+  if (patch.thermal_room_xray !== undefined) out.thermal_room_xray = patch.thermal_room_xray;
+  else if (patch.thermalRoomXray !== undefined) out.thermal_room_xray = patch.thermalRoomXray;
+  else if (patch.partition_xray !== undefined) out.thermal_room_xray = patch.partition_xray;
+  else if (patch.thermal_xray !== undefined) out.thermal_room_xray = patch.thermal_xray;
+
   return out;
 }
 
@@ -190,6 +216,10 @@ export function mergeSceneState(base: SceneState, patch?: SceneStatePatch): Scen
     pellet_burner_active: p.pellet_burner_active ?? base.pellet_burner_active,
     season_mode: p.season_mode ?? base.season_mode,
     diverter_mode: p.diverter_mode ?? base.diverter_mode,
+    plug_explode: p.plug_explode ?? base.plug_explode,
+    show_outlet_power: p.show_outlet_power ?? base.show_outlet_power,
+    dhw_demand_active: p.dhw_demand_active ?? base.dhw_demand_active,
+    thermal_room_xray: p.thermal_room_xray ?? base.thermal_room_xray,
   };
 }
 
@@ -217,6 +247,10 @@ export function interpolateSceneState(from: SceneState, to: SceneState, rawT: nu
     pellet_burner_active: t < 0.4 ? from.pellet_burner_active : to.pellet_burner_active,
     season_mode: t < 0.4 ? from.season_mode : to.season_mode,
     diverter_mode: t < 0.4 ? from.diverter_mode : to.diverter_mode,
+    plug_explode: lerp(from.plug_explode, to.plug_explode, t),
+    show_outlet_power: t < 0.4 ? from.show_outlet_power : to.show_outlet_power,
+    dhw_demand_active: t < 0.4 ? from.dhw_demand_active : to.dhw_demand_active,
+    thermal_room_xray: t < 0.4 ? from.thermal_room_xray : to.thermal_room_xray,
   };
 }
 
@@ -656,21 +690,34 @@ export function evaluateMainTimeline(
   let baseState = currentBeat.sceneState;
 
   if (prevBeat) {
-    const gapStart = prevBeat.endS;
-    const blendStart = Math.min(gapStart, currentBeat.startS);
-    const blendDuration = Math.max(transitionWindow, currentBeat.startS - gapStart + 0.9);
-    const t = clamp((timeS - blendStart) / blendDuration, 0, 1);
+    const isActOrModeChange =
+      prevBeat.actId !== currentBeat.actId || prevBeat.sceneState.mode !== currentBeat.sceneState.mode;
 
-    // Compute previous beat's settled end state (including its word triggers)
-    const prevSettled = evaluateWordTriggers(
-      prevBeat.sceneState,
-      prevBeat.wordTriggers,
-      prevBeat.wordTimings,
-      prevBeat.durationS + 1,
-    ).state;
+    if (isActOrModeChange && timeS >= currentBeat.startS) {
+      // Switching into a new Act or 3D scene mode: immediately activate the new beat's mode,
+      // state, and target camera so chapter clicks / seeks frame the exact Act scene cleanly
+      // (Three.js CameraAndProjectorRig smoothly damps live camera motion between frames).
+      camera = currentBeat.camera;
+      baseState = currentBeat.sceneState;
+    } else {
+      const gapStart = prevBeat.endS;
+      const blendStart = Math.min(gapStart, currentBeat.startS);
+      const blendDuration = isActOrModeChange
+        ? Math.max(0.25, currentBeat.startS - gapStart)
+        : Math.max(transitionWindow, currentBeat.startS - gapStart + 0.9);
+      const t = clamp((timeS - blendStart) / blendDuration, 0, 1);
 
-    camera = interpolateCamera(prevBeat.camera, currentBeat.camera, t);
-    baseState = interpolateSceneState(prevSettled, currentBeat.sceneState, t);
+      // Compute previous beat's settled end state (including its word triggers)
+      const prevSettled = evaluateWordTriggers(
+        prevBeat.sceneState,
+        prevBeat.wordTriggers,
+        prevBeat.wordTimings,
+        prevBeat.durationS + 1,
+      ).state;
+
+      camera = interpolateCamera(prevBeat.camera, currentBeat.camera, t);
+      baseState = interpolateSceneState(prevSettled, currentBeat.sceneState, t);
+    }
   }
 
   // Continuous Act 3 print progress sweep across printing beats so nozzle never sits static
@@ -1053,6 +1100,10 @@ export class DirectorController {
       pellet_burner_active: this.userOverrides.pellet_burner_active ?? sceneState.pellet_burner_active,
       season_mode: (this.userOverrides.season_mode ?? sceneState.season_mode) as SeasonHvacMode,
       diverter_mode: (this.userOverrides.diverter_mode ?? sceneState.diverter_mode) as DiverterMode,
+      plug_explode: this.userOverrides.plug_explode ?? sceneState.plug_explode,
+      show_outlet_power: this.userOverrides.show_outlet_power ?? sceneState.show_outlet_power,
+      dhw_demand_active: this.userOverrides.dhw_demand_active ?? sceneState.dhw_demand_active,
+      thermal_room_xray: this.userOverrides.thermal_room_xray ?? sceneState.thermal_room_xray,
     };
 
     const activeHotspots = this.activeDetour ? [] : mainEval.activeAct?.hotspots ?? [];

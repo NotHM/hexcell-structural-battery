@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
-"""Blender 5.3 Headless SCAD-to-GLB PBR Asset Bridge for HexCell Structural Battery.
+"""Blender 5.3 Headless SCAD-to-GLB PBR Asset Bridge for HexCell Structural Battery (V3).
 
-Imports all 34 watertight binary STL parts exported by OpenSCAD (`scad/exports/parts/`):
+Imports all 44 watertight binary STL parts exported by OpenSCAD (`scad/exports/parts/`):
   - 19 core tile, interdigitated, 3DCP printhead, DIY mold, and curbside BMS STLs
-  - 1 new plumber-accessible airflow diverter valve STL (`tile_airflow_diverter.stl`)
-  - 13 new 3-level stacked LEGO home & underground thermal-core STLs
-  - 1 new standardized pickup/semi freight pallet STL (`shipping_pallet_stack.stl`)
+  - 1 plumber-accessible airflow diverter valve STL (`tile_airflow_diverter.stl`)
+  - 17 3-level stacked LEGO home, partitioned insulated Basement Thermal Room,
+    80-gal indirect water heater, thermal dampers, and built-in interior outlet STLs
+  - 1 standardized pickup/semi freight pallet STL (`shipping_pallet_stack.stl`)
+  - 6 standardized 4-Type Plug-Together Block Catalog STLs (Floor/Roof, Wall,
+    Built-In Outlet Wall, Single Door Frame, Double Door Frame, Blind-Mate Plugs)
 
 Scales 1 mm -> 0.001 m, welds vertices, builds seamless metric triplanar/box UVs,
 smooths normals cleanly by 35 degrees, generates tileable procedural PBR maps
-(albedo + ORM + tangent-space normal + incandescent carbon emission) packed directly
-into each material, exports 7 Draco-compressed glTF 2.0 `.glb` assets (Y-up meters,
-total size < 12 MB) into `pitch-studio/public/models/`, and saves a studio-lit
-`pitch-studio/blender/hexcell_scenes.blend` ready for 1080p AgX EEVEE rendering.
+(albedo + ORM + tangent-space normal + incandescent carbon emission + fibrous rockwool)
+packed directly into each material, exports 8 Draco-compressed glTF 2.0 `.glb` assets
+(Y-up meters, total size < 15 MB) into `pitch-studio/public/models/`, and saves a
+studio-lit `pitch-studio/blender/hexcell_scenes.blend` ready for 1080p AgX EEVEE rendering.
 
 Usage:
   /Applications/Blender.app/Contents/MacOS/Blender --background \
@@ -40,9 +43,9 @@ DEFAULT_METRICS_PATH = REPO_ROOT / "config" / "tile_metrics.json"
 
 MM_TO_M = 0.001
 SMOOTH_ANGLE_DEG = 35.0
-MAX_TOTAL_GLB_BYTES = 12 * 1024 * 1024  # Strict < 12 MB web bundle budget across all 7 GLBs
+MAX_TOTAL_GLB_BYTES = 15 * 1024 * 1024  # Strict < 15 MB web bundle budget across all 8 GLBs
 
-# Canonical 34 STL inputs exported by scad-lego
+# Canonical 44 STL inputs exported by scad-v3
 EXPECTED_STLS = [
     # Core 19 tile, printhead, DIY mold & BMS STLs
     "tile_base_concrete.stl",
@@ -66,7 +69,7 @@ EXPECTED_STLS = [
     "formwork_mold_jig.stl",
     # Plumber-accessible rotary airflow diverter valve
     "tile_airflow_diverter.stl",
-    # 3-Level Stacked LEGO Home & Underground Superheated Carbon Core + HVAC (13 STLs)
+    # 3-Level Stacked LEGO Home & Partitioned Basement Thermal Room (17 STLs)
     "home_earth_cutaway.stl",
     "home_level_underground.stl",
     "home_level_ground.stl",
@@ -80,11 +83,22 @@ EXPECTED_STLS = [
     "home_solar_array.stl",
     "home_wind_mast.stl",
     "home_wind_rotor.stl",
+    "home_thermal_room_partition.stl",
+    "home_water_heater.stl",
+    "home_thermal_dampers.stl",
+    "home_outlet_blocks.stl",
     # Standardized pickup / semi freight shipping pallet
     "shipping_pallet_stack.stl",
+    # V3 Standardized 4-Type Plug-Together Block Catalog + Built-In Outlet (6 STLs)
+    "block_type1_floor_roof.stl",
+    "block_type2_wall.stl",
+    "block_type2_wall_outlet.stl",
+    "block_type3_door_single.stl",
+    "block_type4_door_double.stl",
+    "block_plug_connectors.stl",
 ]
 
-# Canonical 7 GLB deliverables & EXACT required node names
+# Canonical 8 GLB deliverables & EXACT required node names
 GLB_CONTRACTS: dict[str, list[str]] = {
     "hex_tile_hero.glb": [
         "tile_base",
@@ -136,9 +150,22 @@ GLB_CONTRACTS: dict[str, list[str]] = {
         "home_solar_array",
         "home_wind_mast",
         "home_wind_rotor",
+        "home_thermal_room_partition",
+        "home_water_heater",
+        "home_thermal_dampers",
+        "home_outlet_blocks",
     ],
     "shipping_pallet.glb": [
         "shipping_pallet_stack",
+    ],
+    "block_catalog_plug.glb": [
+        "cat_floor_block",
+        "cat_wall_block",
+        "cat_outlet_block",
+        "cat_door_single",
+        "cat_door_double",
+        "cat_roof_block",
+        "cat_plug_connectors",
     ],
 }
 
@@ -198,20 +225,20 @@ def compute_glb_world_y_bounds(gltf: dict[str, Any]) -> tuple[float, float] | No
 def verify_glbs(
     models_dir: Path,
     blend_path: Path,
-    max_total_mb: float = 12.0,
+    max_total_mb: float = 15.0,
     require_draco: bool = True,
     metrics_path: Path = DEFAULT_METRICS_PATH,
 ) -> bool:
-    """Audit all 7 exported GLBs for existence, total size < 12 MB, node contracts, pivots, and Y-up bounds."""
+    """Audit all 8 exported GLBs for existence, total size < 15 MB, node contracts, pivots, and Y-up bounds."""
     ok = True
     total_bytes = 0
     metrics = load_tile_metrics(metrics_path)
     home_meta = metrics.get("home_3level", {})
     wind_hub_mm = home_meta.get("wind_hub_mm")
 
-    print("=" * 84)
-    print("HexCell 7-Asset GLB & Studio Blend Verification Report")
-    print("=" * 84)
+    print("=" * 88)
+    print("HexCell V3 8-Asset GLB & Studio Blend Verification Report")
+    print("=" * 88)
 
     for filename, required_nodes in GLB_CONTRACTS.items():
         glb_path = models_dir / filename
@@ -273,12 +300,21 @@ def verify_glbs(
                     notes.append(f"wind_rotor pivot mismatch err={err:.4f}m (got {act_t}, exp {exp_t})")
                 else:
                     notes.append(f"wind_hub=[{act_t[0]:.3f},{act_t[1]:.3f},{act_t[2]:.3f}]m")
+            notes.append("V3 thermal_room+dhw+outlets OK" if not missing else "")
         elif filename == "shipping_pallet.glb" and y_bounds is not None:
             if not (-0.05 <= y_bounds[0] <= 0.05 and 0.25 <= y_bounds[1] <= 2.2):
                 status = "FAIL"
                 ok = False
                 notes.append(f"unexpected shipping pallet Y bounds {yb_str}")
+        elif filename == "block_catalog_plug.glb" and y_bounds is not None:
+            if not (-0.25 <= y_bounds[0] <= 0.35 and 1.20 <= y_bounds[1] <= 4.50):
+                status = "FAIL"
+                ok = False
+                notes.append(f"unexpected block catalog Y bounds {yb_str}")
+            else:
+                notes.append("4-type catalog + outlet + plugs OK")
 
+        notes = [n for n in notes if n]
         note_s = f" | {'; '.join(notes)}" if notes else ""
         print(
             f"[{status}] {filename:28s} {sz / 1024:7.1f} KB | "
@@ -286,12 +322,23 @@ def verify_glbs(
             f"draco={'Y' if has_draco else 'N'} | {yb_str}{note_s}"
         )
 
+        # Print exact Y-up node translations for block_catalog_plug.glb to aid WebGL binding
+        if filename == "block_catalog_plug.glb" and not missing:
+            for rname in required_nodes:
+                nd = nodes_by_name.get(rname, {})
+                t = nd.get("translation", [0.0, 0.0, 0.0])
+                r = nd.get("rotation", [0.0, 0.0, 0.0, 1.0])
+                print(
+                    f"       -> {rname:22s} glTF t=[{t[0]:+.4f}, {t[1]:+.4f}, {t[2]:+.4f}]m "
+                    f"q=[{r[0]:+.3f},{r[1]:+.3f},{r[2]:+.3f},{r[3]:+.3f}]"
+                )
+
     total_mb = total_bytes / (1024 * 1024)
     if total_mb >= max_total_mb:
         print(f"[FAIL] Total GLB size {total_mb:.2f} MB exceeds {max_total_mb:.2f} MB budget!")
         ok = False
     else:
-        print(f"[PASS] Total GLB size (7 assets): {total_mb:.2f} MB / {max_total_mb:.2f} MB budget")
+        print(f"[PASS] Total GLB size (8 assets): {total_mb:.2f} MB / {max_total_mb:.2f} MB budget")
 
     if blend_path.is_file() and blend_path.stat().st_size > 10_000:
         print(f"[PASS] Studio Blend: {blend_path} ({blend_path.stat().st_size / (1024 * 1024):.2f} MB)")
@@ -299,7 +346,7 @@ def verify_glbs(
         print(f"[FAIL] Studio Blend missing or empty: {blend_path}")
         ok = False
 
-    print("=" * 84)
+    print("=" * 88)
     return ok
 
 
@@ -672,6 +719,33 @@ def _generate_wood_pallet_maps(
     return albedo, orm, normal
 
 
+def _generate_rockwool_maps(
+    size: int = 256,
+    seed: int = 1505,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Synthesize golden fibrous R-42 mineral rockwool thermal-break cutaway PBR maps."""
+    fib_a = _periodic_fbm(size, seed, beta=1.3, aniso_x=4.5, aniso_y=0.9, min_freq=4.0)
+    fib_b = _periodic_fbm(size, seed + 37, beta=1.2, aniso_x=0.8, aniso_y=4.2, min_freq=5.0)
+    tuft = _periodic_fbm(size, seed + 71, beta=1.9, min_freq=2.0, max_freq=18.0)
+
+    height = np.clip(0.42 * fib_a + 0.36 * fib_b + 0.22 * tuft, 0.0, 1.0)
+    c_deep = np.array(_hex_to_srgb_rgb("#9E7628"), dtype=np.float32)
+    c_gold = np.array(_hex_to_srgb_rgb("#D8A644"), dtype=np.float32)
+    c_hi = np.array(_hex_to_srgb_rgb("#ECC46E"), dtype=np.float32)
+
+    albedo = c_deep * (1.0 - height[:, :, None]) + c_gold * height[:, :, None]
+    albedo = 0.78 * albedo + 0.22 * c_hi * (0.5 + 0.5 * tuft[:, :, None])
+    albedo = np.clip(albedo, 0.0, 1.0)
+
+    ao = np.clip(0.62 + 0.38 * height, 0.48, 1.0)
+    rough = np.clip(0.88 + 0.10 * (1.0 - height), 0.80, 0.99)
+    metal = np.zeros((size, size), dtype=np.float32)
+
+    orm = np.stack([ao, rough, metal], axis=-1)
+    normal = _height_to_normal_rgb(height, strength=3.2)
+    return albedo, orm, normal
+
+
 # ---------------------------------------------------------------------------
 # Blender 5.3 Material, UV, STL Import & GLB Export Pipeline
 # ---------------------------------------------------------------------------
@@ -936,6 +1010,20 @@ def build_material_library(bpy: Any, tex_size: int = 512) -> dict[str, Any]:
             bpy, "HexCell_Pallet_Timber", a, o, n, tmp_dir, normal_strength=0.45
         )
 
+        # --- V3 Thermal Room & DHW Coil Textured PBR Materials (256px lean budget) ---
+        v3_tex = min(tex_size, 256)
+        # 17. Golden Fibrous R-42 Mineral Rockwool Thermal-Break Core
+        a, o, n = _generate_rockwool_maps(v3_tex, 1505)
+        mats["thermal_rockwool_gold"] = build_textured_pbr_material(
+            bpy, "HexCell_V3_ThermalRockwool_R42", a, o, n, tmp_dir, normal_strength=0.52
+        )
+
+        # 18. Brushed Warm Copper Indirect DHW Helical Heat-Exchanger Coil
+        a, o, n = _generate_brushed_metal_maps(v3_tex, 1606, "#DA7638", metallic=0.94, rough_range=(0.20, 0.34))
+        mats["dhw_copper_coil"] = build_textured_pbr_material(
+            bpy, "HexCell_V3_DHW_CopperCoil", a, o, n, tmp_dir, normal_strength=0.34
+        )
+
     # --- Solid Technical & Architectural Materials (Zero Extra Texture Footprint!) ---
     mats["isolation_rings"] = build_solid_pbr_material(
         bpy, "HexCell_Dielectric_Isolation", "#D97706", roughness=0.38, metallic=0.05, coat_weight=0.18
@@ -1015,6 +1103,39 @@ def build_material_library(bpy: Any, tex_size: int = 512) -> dict[str, Any]:
     )
     mats["pallet_steel_strap"] = build_solid_pbr_material(
         bpy, "HexCell_Pallet_SteelBanding", "#1B222C", roughness=0.38, metallic=0.68
+    )
+
+    # V3 Standardized Block Catalog, Built-In Outlet, Blind-Mate Plugs & Thermal Room Solids
+    mats["outlet_faceplate_white"] = build_solid_pbr_material(
+        bpy, "HexCell_V3_OutletFaceplate_White", "#EEF2F7", roughness=0.25, metallic=0.02, coat_weight=0.36
+    )
+    mats["outlet_bezel_nickel"] = build_solid_pbr_material(
+        bpy, "HexCell_V3_OutletBezel_BrushedNickel", "#CBD4DE", roughness=0.24, metallic=0.88, coat_weight=0.14
+    )
+    mats["outlet_slot_dark"] = build_solid_pbr_material(
+        bpy, "HexCell_V3_OutletRecess_Dark", "#151A22", roughness=0.65, metallic=0.10
+    )
+    mats["plug_ac_emerald"] = build_solid_pbr_material(
+        bpy, "HexCell_V3_Plug_120VAC_Emerald", "#10B981", roughness=0.26, metallic=0.12, coat_weight=0.28,
+        emission_hex="#10B981", emission_strength=0.85,
+    )
+    mats["outlet_led_emerald"] = build_solid_pbr_material(
+        bpy, "HexCell_V3_OutletLED_Emerald", "#10B981", roughness=0.18, metallic=0.0,
+        emission_hex="#10B981", emission_strength=2.8,
+    )
+    mats["plug_dc_amber"] = build_solid_pbr_material(
+        bpy, "HexCell_V3_Plug_48VDC_Amber", "#F59E0B", roughness=0.26, metallic=0.22, coat_weight=0.26,
+        emission_hex="#F59E0B", emission_strength=0.75,
+    )
+    mats["plug_dc_cyan"] = build_solid_pbr_material(
+        bpy, "HexCell_V3_Plug_48VDC_Cyan", "#38BDF8", roughness=0.26, metallic=0.22, coat_weight=0.26,
+        emission_hex="#38BDF8", emission_strength=0.75,
+    )
+    mats["damper_anodized_steel"] = build_solid_pbr_material(
+        bpy, "HexCell_V3_Damper_AnodizedSteel", "#2C3542", roughness=0.30, metallic=0.84, coat_weight=0.14
+    )
+    mats["dhw_expansion_slate"] = build_solid_pbr_material(
+        bpy, "HexCell_V3_DHW_ExpansionSlate", "#384759", roughness=0.36, metallic=0.46, coat_weight=0.18
     )
 
     return mats
@@ -1295,31 +1416,32 @@ def shade_carbon_vault_multimat(obj: Any, mat_steel: Any, mat_rockwool: Any) -> 
 def shade_pellet_burner_multimat(
     obj: Any, mat_charcoal: Any, mat_brass: Any, mat_steel: Any, mat_ember: Any
 ) -> None:
-    """Assign charcoal furnace body, brass door/flanges/lid, stainless flue stack, and crisp recessed firebox."""
+    """Assign charcoal furnace body, brass door/flanges/lid, stainless flue stack, and glowing V3 firebox."""
     mesh = obj.data
     mesh.materials.clear()
-    mesh.materials.append(mat_charcoal)
-    mesh.materials.append(mat_brass)
-    mesh.materials.append(mat_steel)
-    mesh.materials.append(mat_ember)
+    mesh.materials.append(mat_charcoal)  # 0
+    mesh.materials.append(mat_brass)     # 1
+    mesh.materials.append(mat_steel)     # 2
+    mesh.materials.append(mat_ember)     # 3
+    # Exact V3 coordinates (lego_home_3level.scad): fx=1.280, fy=0.460, hx=1.980, hy=0.360, z0=-2.412
     for poly in mesh.polygons:
         cx, cy, cz = _poly_centroid(mesh, poly)
-        # 1. Exact recessed front glowing firebox backplane (X=0.80..1.12, Y≈0.38, Z=-1.75..-1.51)
+        # 1. Recessed front glowing firebox backplane (fx=1.280, fy-0.32=0.140, z=-1.752..-1.512)
         if (
-            0.362 <= cy <= 0.398
-            and 0.805 <= cx <= 1.115
-            and -1.750 <= cz <= -1.515
-            and poly.normal.y < -0.75
+            0.120 <= cy <= 0.165
+            and 1.115 <= cx <= 1.445
+            and -1.755 <= cz <= -1.510
+            and poly.normal.y < -0.70
         ):
             poly.material_index = 3  # glowing biomass firebox viewing glass
-        # 2. Double-wall insulated stainless flue riser & rear exhaust (X≈0.96, Y>1.08, Z>-1.28)
-        elif 0.78 <= cx <= 1.14 and cy > 1.08 and cz > -1.28:
+        # 2. Double-wall insulated stainless flue riser & balanced-flue exhaust (fx=1.280, Y>0.82, Z>-1.22)
+        elif 1.15 <= cx <= 1.42 and cy > 0.80 and cz > -1.24:
             poly.material_index = 2  # brushed 316L stainless flue
-        # 3. Brushed brass accents: front firebox door frame, vault coupling flanges, hopper fill lid
+        # 3. Brushed brass accents: front firebox door frame, coupling flanges, hopper fill lid
         elif (
-            (cy < 0.352 and 0.75 <= cx <= 1.17 and -1.80 <= cz <= -1.46)
-            or (0.01 <= cx <= 0.63 and -1.48 <= cz <= -1.10)
-            or (cx > 1.30 and cz > -0.81)
+            (cy < 0.115 and 1.07 <= cx <= 1.49 and -1.80 <= cz <= -1.46)
+            or (0.62 <= cx <= 0.98 and -1.49 <= cz <= -1.16)
+            or (cx > 1.62 and cz > -0.81)
         ):
             poly.material_index = 1  # brushed brass trim
         else:
@@ -1406,6 +1528,500 @@ def shade_shipping_pallet_multimat(obj: Any, mat_timber: Any, mat_concrete: Any,
             poly.material_index = 0  # warm heat-treated timber pallet (strictly Z = 0..144 mm)
         else:
             poly.material_index = 1  # factory-printed HexCell structural concrete blocks
+
+
+# ---------------------------------------------------------------------------
+# V3 Multi-Material Shaders (4-Type Block Catalog, Built-In Outlets & Thermal Room)
+# ---------------------------------------------------------------------------
+
+def shade_catalog_floor_multimat(
+    obj: Any, mat_concrete: Any, mat_cf: Any, mat_brass: Any, mat_epdm: Any
+) -> None:
+    """Type 1 Floor/Roof Deck: structural concrete + exposed CF mesh ribs + plumber brass diverter + EPDM rim."""
+    mesh = obj.data
+    mesh.materials.clear()
+    mesh.materials.append(mat_concrete)  # 0
+    mesh.materials.append(mat_cf)        # 1
+    mesh.materials.append(mat_brass)     # 2
+    mesh.materials.append(mat_epdm)      # 3
+    (x0, y0, z0), (x1, y1, z1) = _mesh_xyz_bounds(mesh)
+    mx, my = 0.5 * (x0 + x1), 0.5 * (y0 + y1)
+    r_max = max(0.05, 0.5 * max(x1 - x0, y1 - y0))
+    span_z = max(1e-4, z1 - z0)
+    for poly in mesh.polygons:
+        cx, cy, cz = _poly_centroid(mesh, poly)
+        zn = (cz - z0) / span_z
+        r = math.hypot(cx - mx, cy - my)
+        # Central plumber quarter-turn diverter cap on top deck
+        if r < min(0.045, r_max * 0.24) and zn > 0.72:
+            poly.material_index = 2
+        # Underside tensile CF reinforcement & airflow rib zone
+        elif zn < 0.14 and poly.normal.z < -0.4:
+            poly.material_index = 1
+        # Perimeter EPDM seal groove along mid-edge
+        elif r > r_max * 0.94 and 0.40 <= zn <= 0.62 and abs(poly.normal.z) < 0.45:
+            poly.material_index = 3
+        else:
+            poly.material_index = 0
+
+
+def shade_catalog_wall_multimat(
+    obj: Any, mat_concrete: Any, mat_cf: Any, mat_concrete_dark: Any
+) -> None:
+    """Type 2 Structural Wall Block: architectural concrete + subtle CF reinforcement & vertical LEGO bosses."""
+    mesh = obj.data
+    mesh.materials.clear()
+    mesh.materials.append(mat_concrete)       # 0
+    mesh.materials.append(mat_cf)             # 1
+    mesh.materials.append(mat_concrete_dark)  # 2
+    (x0, y0, z0), (x1, y1, z1) = _mesh_xyz_bounds(mesh)
+    span_z = max(1e-4, z1 - z0)
+    span_y = max(1e-4, y1 - y0)
+    my = 0.5 * (y0 + y1)
+    for poly in mesh.polygons:
+        _, cy, cz = _poly_centroid(mesh, poly)
+        zn = (cz - z0) / span_z
+        # Top alignment bosses stand proud above main course top
+        if zn > 0.93:
+            poly.material_index = 2
+        # Exposed internal CF vertical spine / recess edges near core plane
+        elif abs(cy - my) < span_y * 0.12 and 0.12 < zn < 0.88 and abs(poly.normal.y) < 0.35:
+            poly.material_index = 1
+        else:
+            poly.material_index = 0
+
+
+def shade_catalog_outlet_multimat(
+    obj: Any,
+    mat_concrete: Any,
+    mat_faceplate: Any,
+    mat_nickel: Any,
+    mat_slot_dark: Any,
+    mat_led_emerald: Any,
+    mat_usb_cyan: Any,
+    mat_box_amber: Any,
+) -> None:
+    """Type 2 Built-In Outlet Wall Block: concrete + NEMA 5-15 white duplex + nickel USB-C PD + AC/DC LEDs."""
+    mesh = obj.data
+    mesh.materials.clear()
+    mesh.materials.append(mat_concrete)     # 0
+    mesh.materials.append(mat_faceplate)    # 1
+    mesh.materials.append(mat_nickel)       # 2
+    mesh.materials.append(mat_slot_dark)    # 3
+    mesh.materials.append(mat_led_emerald)  # 4
+    mesh.materials.append(mat_usb_cyan)     # 5
+    mesh.materials.append(mat_box_amber)    # 6
+
+    # Exact block_type2_wall_outlet local coords: y_face=-0.140, z_mid=0.175, box=0.114x0.114x0.072
+    for poly in mesh.polygons:
+        cx, cy, cz = _poly_centroid(mesh, poly)
+        dz = cz - 0.175
+        # 1. Proud color-coded LED lenses at y=-0.149, z=0.206, x=-0.028 (emerald AC) / +0.028 (cyan USB-C)
+        if cy <= -0.1465 and 0.027 <= dz <= 0.036:
+            if -0.034 <= cx <= -0.022:
+                poly.material_index = 4  # emerald 120V AC GFCI ready LED
+            elif 0.022 <= cx <= 0.034:
+                poly.material_index = 5  # cyan 100W USB-C PD DC LED
+            else:
+                poly.material_index = 1
+        # 2. Removable beveled NEMA dual-gang faceplate & proud receptacles (y <= -0.1365)
+        elif cy <= -0.1365 and abs(cx) <= 0.068 and abs(dz) <= 0.068:
+            # Right gang: Dual 100W USB-C PD brushed-nickel module bezel (x=+0.010..+0.046)
+            if 0.010 <= cx <= 0.046 and abs(dz) <= 0.038 and cy <= -0.1415:
+                poly.material_index = 3 if (abs(abs(dz) - 0.015) < 0.004 and abs(cx - 0.028) < 0.008 and poly.normal.y > -0.5) else 2
+            # Left gang: 120V 15A NEMA 5-15 duplex slots dark recess vs crisp matte white face
+            elif -0.046 <= cx <= -0.010 and abs(dz) <= 0.038 and cy <= -0.1415:
+                poly.material_index = 3 if abs(poly.normal.y) < 0.45 and cy > -0.149 else 1
+            else:
+                poly.material_index = 1  # matte architectural white faceplate
+        # 3. Recessed molded FR-polycarbonate dual-gang box & internal dielectric AC/DC divider
+        elif -0.1365 < cy <= -0.065 and abs(cx) <= 0.061 and abs(dz) <= 0.061:
+            poly.material_index = 6
+        else:
+            poly.material_index = 0
+
+
+def shade_catalog_door_multimat(
+    obj: Any, mat_concrete: Any, mat_cf: Any, mat_epdm: Any, mat_steel: Any, is_double: bool = False
+) -> None:
+    """Type 3 Single / Type 4 Double Door Frame: concrete jambs + exposed CF lintel ribs + EPDM threshold."""
+    mesh = obj.data
+    mesh.materials.clear()
+    mesh.materials.append(mat_concrete)  # 0
+    mesh.materials.append(mat_cf)        # 1
+    mesh.materials.append(mat_epdm)      # 2
+    mesh.materials.append(mat_steel)     # 3
+    # Exact block_catalog.scad lintel CF ribs & threshold EPDM coordinates:
+    #   Single door: z_open_top=2.120, 3 CF ribs Z=2.146..2.242, Y=-0.142..-0.118; EPDM Z=0.030..0.042
+    #   Double door: z_open_top=2.115, 5 CF ribs Z=2.140..2.446, Y=-0.143..-0.117; EPDM Z=0.025..0.037
+    cf_z_lo = 2.136 if is_double else 2.142
+    cf_z_hi = 2.452 if is_double else 2.250
+    epdm_z_hi = 0.041 if is_double else 0.046
+    clear_half_x = 0.925 if is_double else 0.466
+
+    for poly in mesh.polygons:
+        cx, cy, cz = _poly_centroid(mesh, poly)
+        # Exposed continuous-CF tension lintel chords on front face
+        if cy <= -0.116 and cf_z_lo <= cz <= cf_z_hi and abs(cx) < (clear_half_x + 0.19):
+            poly.material_index = 1
+        # Thermal-break EPDM weather-sealed threshold strip
+        elif cz <= epdm_z_hi and -0.047 <= cy <= 0.012 and abs(cx) <= clear_half_x and poly.normal.z > 0.35:
+            poly.material_index = 2
+        else:
+            poly.material_index = 0
+
+
+def shade_catalog_connectors_multimat(
+    obj: Any,
+    mat_ac_emerald: Any,
+    mat_dc_amber: Any,
+    mat_dc_cyan: Any,
+    mat_steel: Any,
+    mat_sleeve: Any,
+) -> None:
+    """Exact coordinate shader for block_plug_connectors.stl: emerald 120V AC vs amber/cyan 48V DC."""
+    mesh = obj.data
+    mesh.materials.clear()
+    mesh.materials.append(mat_ac_emerald)  # 0
+    mesh.materials.append(mat_dc_amber)    # 1
+    mesh.materials.append(mat_dc_cyan)     # 2
+    mesh.materials.append(mat_steel)       # 3
+    mesh.materials.append(mat_sleeve)      # 4
+
+    for poly in mesh.polygons:
+        cx, cy, cz = _poly_centroid(mesh, poly)
+        # 1. Top Roof-Deck vertical tap plugs (X ≈ +0.870, Z > 2.49)
+        if cz > 2.49:
+            poly.material_index = 0 if cx > 0.870 else 1
+        # 2. Built-In Outlet vertical feeder risers (X in [-1.79,-1.69], Y < -0.01, Z in [0.49, 0.68])
+        elif -1.80 <= cx <= -1.68 and cy < -0.015 and 0.49 <= cz <= 0.68:
+            poly.material_index = 0 if cx < -1.740 else 2  # left emerald AC, right cyan USB-C DC
+        # 3. Vertical floor-to-wall & wall-to-outlet plugs (X in [-1.82,-1.66], Z near 0.06 or 0.41)
+        elif -1.82 <= cx <= -1.66 and (cz < 0.115 or 0.36 <= cz <= 0.465):
+            poly.material_index = 0 if cx > -1.740 else 1
+        # 4. Single Door Jamb-Lintel-Jamb Dual Bridge (X in [-1.43, -0.31], Y < -0.095)
+        elif -1.43 <= cx <= -0.31 and cy < -0.095:
+            # Upper lintel AC rail sits at Z=2.371 vs DC at Z=2.327; outer jamb AC at |x+0.870| > 0.528
+            if cz > 2.349 or abs(cx + 0.870) > 0.528:
+                poly.material_index = 0  # emerald 120V AC bridge
+            else:
+                poly.material_index = 1  # amber 48V DC bridge
+        # 5. Double Door Twin-Jamb & Box-Lintel Dual Bridge (X in [-0.25, +2.02], Y < -0.095)
+        elif -0.25 <= cx <= 2.02 and cy < -0.095:
+            # Upper lintel AC rail sits at Z=2.442 vs DC at Z=2.398; outer jamb AC at |x-0.870| > 1.078
+            if cz > 2.420 or abs(cx - 0.870) > 1.078:
+                poly.material_index = 0  # emerald 120V AC bridge
+            else:
+                poly.material_index = 1  # amber 48V DC bridge
+        # 6. Horizontal wall/outlet busbars, mating blind-mate plugs & side door jumpers
+        else:
+            # Course 1: DC Z=0.163, AC Z=0.307; Course 2: DC Z=0.513, AC Z=0.657
+            if (0.240 <= cz <= 0.375) or (cz >= 0.585):
+                poly.material_index = 0  # emerald 120V AC busbar & plug
+            else:
+                poly.material_index = 1  # amber 48V DC busbar & plug
+
+
+def shade_thermal_partition_multimat(
+    obj: Any,
+    mat_concrete: Any,
+    mat_rockwool: Any,
+    mat_door_steel: Any,
+    mat_stainless: Any,
+    mat_epdm: Any,
+) -> None:
+    """Exact shader for home_thermal_room_partition.stl: concrete + golden R-42 rockwool + Type 3 door."""
+    mesh = obj.data
+    mesh.materials.clear()
+    mesh.materials.append(mat_concrete)    # 0
+    mesh.materials.append(mat_rockwool)    # 1
+    mesh.materials.append(mat_door_steel)  # 2
+    mesh.materials.append(mat_stainless)   # 3
+    mesh.materials.append(mat_epdm)        # 4
+
+    # Exact lego_home_3level.scad coords: y_part=-0.560, wt=0.220, dx_door=+0.420, z_cut=-1.380, z_hdr=-0.195
+    for poly in mesh.polygons:
+        cx, cy, cz = _poly_centroid(mesh, poly)
+        dy = abs(cy - (-0.560))
+        # 1. Golden R-42 rockwool thermal-break reveal ledges (horizontal at z=-1.394 & vertical reveals x=-0.24/+1.08)
+        if dy <= 0.055 and (
+            (-1.425 <= cz <= -1.355 and (cx < -0.225 or cx > 1.065))
+            or ((abs(cx - (-0.240)) <= 0.020 or abs(cx - 1.080) <= 0.020) and -1.40 <= cz <= -0.18)
+        ):
+            poly.material_index = 1  # golden fibrous R-42 mineral rockwool core!
+        # 2. Embedded Type 3 Insulated Service Door casing, CF lintel chords & thermal threshold (dx_door=+0.420)
+        elif -0.18 <= cx <= 1.02 and (
+            dy >= 0.1105
+            or cz <= -2.395
+            or (abs(cx - (-0.073)) <= 0.042 and cz < -0.32)
+            or (abs(cx - 0.913) <= 0.042 and cz < -0.32)
+            or (-0.30 <= cz <= -0.15 and dy >= 0.105)
+        ):
+            poly.material_index = 2  # anodized Type 3 insulated thermal service door casing & CF lintel
+        else:
+            poly.material_index = 0  # structural insulated bunker concrete
+
+
+def shade_water_heater_multimat(
+    obj: Any,
+    mat_stainless: Any,
+    mat_copper: Any,
+    mat_brass: Any,
+    mat_slate: Any,
+    mat_cool_cyan: Any,
+    mat_hot_coral: Any,
+) -> None:
+    """Exact shader for home_water_heater.stl: brushed stainless jacket + copper coil + brass TMV + DHW risers."""
+    mesh = obj.data
+    mesh.materials.clear()
+    mesh.materials.append(mat_stainless)  # 0
+    mesh.materials.append(mat_copper)     # 1
+    mesh.materials.append(mat_brass)      # 2
+    mesh.materials.append(mat_slate)      # 3
+    mesh.materials.append(mat_cool_cyan)  # 4
+    mesh.materials.append(mat_hot_coral)  # 5
+
+    # Exact lego_home_3level.scad coords: wx=+0.380, wy=+1.340, z_b=-2.360, z_t=-0.780, td=0.610
+    wx, wy = 0.380, 1.340
+    for poly in mesh.polygons:
+        cx, cy, cz = _poly_centroid(mesh, poly)
+        r_tank = math.hypot(cx - wx, cy - wy)
+        # 1. Rear potable thermal expansion tank (Y > 1.645)
+        if cy > 1.645:
+            poly.material_index = 3  # slate thermal expansion tank
+        # 2. Insulated Ceiling Bulkhead DHW Supply & Cold Feed Risers (Z > -0.575)
+        elif cz > -0.575:
+            poly.material_index = 5 if cx < wx else 4  # hot coral supply (X=0.27) vs cold cyan feed (X=0.49)
+        # 3. Top 120°F Brass TMV Mixing Valve, nipples & side T&P safety discharge pipe
+        elif (-0.75 <= cz <= -0.575 and r_tank < 0.28) or cx > (wx + 0.302):
+            poly.material_index = 2  # brushed brass TMV valve & T&P relief
+        # 4. Internal cutaway helical copper heat-exchanger coil & front stubs (r < 0.250 inside cavity)
+        elif -2.23 <= cz <= -0.92 and (r_tank < 0.248 or (abs(cx - wx) < 0.04 and cy < wy - 0.16 and (-2.12 <= cz <= -2.04 or -1.52 <= cz <= -1.44))):
+            poly.material_index = 1  # warm brushed copper internal helical coil
+        else:
+            poly.material_index = 0  # brushed 316L stainless 80-gal indirect tank jacket
+
+
+def shade_thermal_dampers_multimat(
+    obj: Any,
+    mat_damper_steel: Any,
+    mat_copper_loop: Any,
+    mat_amber_blade: Any,
+    mat_pump_dark: Any,
+) -> None:
+    """Exact shader for home_thermal_dampers.stl: Winter-Only Floor Damper + On-Demand Copper DHW Loop."""
+    mesh = obj.data
+    mesh.materials.clear()
+    mesh.materials.append(mat_damper_steel)  # 0
+    mesh.materials.append(mat_copper_loop)   # 1
+    mesh.materials.append(mat_amber_blade)   # 2
+    mesh.materials.append(mat_pump_dark)     # 3
+
+    for poly in mesh.polygons:
+        cx, cy, cz = _poly_centroid(mesh, poly)
+        # 1. Winter-Only Floor Heat Isolation Damper at ceiling bulkhead (Z > -0.38)
+        if cz > -0.38:
+            # Highlight the motorized spring-return actuator & twin sealed blades in high-contrast amber
+            if (0.235 <= cx <= 0.340 and cy < -0.55) or (0.005 <= cx <= 0.235 and -0.60 <= cy <= -0.52 and -0.245 <= cz <= -0.125):
+                poly.material_index = 2  # high-contrast amber Winter-Only damper blades & actuator
+            else:
+                poly.material_index = 0  # heavy anodized steel damper frame
+        # 2. Insulated Copper Hydronic DHW Supply/Return Loop & ECM Circulator Pump (X >= 0.345, Y >= 0.625, Z <= -1.43)
+        elif cx >= 0.345 and cy >= 0.625 and cz <= -1.42:
+            if cx >= 0.430 and -1.61 <= cz <= -1.43:
+                poly.material_index = 3  # ECM brushless circulator motor housing
+            else:
+                poly.material_index = 1  # insulated copper DHW heat-exchange loop & volute
+        else:
+            poly.material_index = 0  # insulated DHW air-to-water coil cabinet & collars
+
+
+def shade_home_outlets_multimat(
+    obj: Any,
+    mat_faceplate: Any,
+    mat_nickel: Any,
+    mat_led_emerald: Any,
+    mat_usb_amber: Any,
+    mat_concrete: Any,
+) -> None:
+    """Exact shader for home_outlet_blocks.stl: white/nickel NEMA faceplates + emerald AC & amber DC strips."""
+    mesh = obj.data
+    mesh.materials.clear()
+    mesh.materials.append(mat_faceplate)    # 0
+    mesh.materials.append(mat_nickel)       # 1
+    mesh.materials.append(mat_led_emerald)  # 2
+    mesh.materials.append(mat_usb_amber)    # 3
+    mesh.materials.append(mat_concrete)     # 4
+
+    # Units sit at Z centers: First Floor 0.640 (Face 1) / 0.620 (Face 3); Second Floor 3.320 (Face 1) / 3.300 (Face 2)
+    # Local offsets inside each unit:
+    #   - 120V AC emerald bus strip: dz = +0.072 (±0.011 m)
+    #   - 48V DC amber bus strip:    dz = -0.072 (±0.011 m)
+    #   - NEMA faceplate:            |dz| <= 0.075 m, protruding furthest inward toward origin!
+    for poly in mesh.polygons:
+        cx, cy, cz = _poly_centroid(mesh, poly)
+        if cz < 2.0:
+            zc = 0.620 if cx < -1.5 else 0.640
+        else:
+            zc = 3.300 if cx > 1.0 else 3.320
+        dz = cz - zc
+        r_xy = math.hypot(cx, cy)
+        # Busbar strips sit at dz = +0.072 (AC emerald) and dz = -0.072 (DC amber) along full 620 mm block width
+        if 0.060 <= dz <= 0.084 and r_xy < 2.515:
+            poly.material_index = 2  # glowing emerald 120V AC busbar trace
+        elif -0.084 <= dz <= -0.060 and r_xy < 2.515:
+            poly.material_index = 3  # glowing amber 48V DC busbar trace
+        elif abs(dz) <= 0.076 and poly.area < 0.008:
+            poly.material_index = 0 if abs(poly.normal.z) < 0.5 else 1  # white NEMA faceplate & nickel trim
+        else:
+            poly.material_index = 4  # architectural wall block surround
+
+
+def build_tiled_catalog_deck(
+    bpy: Any,
+    bmesh: Any,
+    base_tile_obj: Any,
+    new_name: str,
+    tile_offsets_mm: list[list[float]],
+) -> Any:
+    """Replicate a shaded Type 1 hex block across all tile_offsets_mm into ONE single merged mesh."""
+    if not tile_offsets_mm:
+        mesh_copy = base_tile_obj.data.copy()
+        mesh_copy.name = f"{new_name}_mesh"
+        obj = bpy.data.objects.new(new_name, mesh_copy)
+        bpy.context.scene.collection.objects.link(obj)
+        return obj
+
+    src_mesh = base_tile_obj.data
+    bm_out = bmesh.new()
+    uv_out = bm_out.loops.layers.uv.verify()
+
+    bm_src = bmesh.new()
+    bm_src.from_mesh(src_mesh)
+    uv_src = bm_src.loops.layers.uv.verify()
+    bm_src.verts.ensure_lookup_table()
+    bm_src.faces.ensure_lookup_table()
+
+    src_verts = [(v.co.x, v.co.y, v.co.z) for v in bm_src.verts]
+    src_faces = [
+        (
+            [l.vert.index for l in f.loops],
+            [tuple(l[uv_src].uv) for l in f.loops],
+            f.material_index,
+            f.smooth,
+        )
+        for f in bm_src.faces
+    ]
+    bm_src.free()
+
+    for off in tile_offsets_mm:
+        ox = float(off[0]) * MM_TO_M
+        oy = float(off[1]) * MM_TO_M
+        oz = float(off[2]) * MM_TO_M if len(off) >= 3 else 0.0
+        new_vs = [bm_out.verts.new((vx + ox, vy + oy, vz + oz)) for (vx, vy, vz) in src_verts]
+        for v_idxs, uvs, mat_idx, is_sm in src_faces:
+            try:
+                nf = bm_out.faces.new([new_vs[i] for i in v_idxs])
+                nf.material_index = mat_idx
+                nf.smooth = is_sm
+                for lp, uv_val in zip(nf.loops, uvs):
+                    lp[uv_out].uv = uv_val
+            except ValueError:
+                pass
+
+    bm_out.normal_update()
+    out_mesh = bpy.data.meshes.new(f"{new_name}_mesh")
+    bm_out.to_mesh(out_mesh)
+    bm_out.free()
+
+    for mat in src_mesh.materials:
+        out_mesh.materials.append(mat)
+
+    obj = bpy.data.objects.new(new_name, out_mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    print(f"  [CatalogDeck] {new_name:18s}: tiled {len(tile_offsets_mm)} hex blocks -> {len(out_mesh.polygons)} polys")
+    return obj
+
+
+# ---------------------------------------------------------------------------
+# V3 Block Catalog Layout Transform Helper
+# ---------------------------------------------------------------------------
+
+DEFAULT_CATALOG_LAYOUT_MM: dict[str, dict[str, Any]] = {
+    "cat_floor_block":    {"pos_mm": [0.0, 0.0, 0.0],       "rot_deg": [0.0, 0.0, 0.0]},
+    "cat_wall_block":     {"pos_mm": [-870.0, 0.0, 60.0],   "rot_deg": [0.0, 0.0, 0.0]},
+    "cat_outlet_block":   {"pos_mm": [-870.0, 0.0, 410.0],  "rot_deg": [0.0, 0.0, 0.0]},
+    "cat_door_single":    {"pos_mm": [0.0, 0.0, 60.0],      "rot_deg": [0.0, 0.0, 0.0]},
+    "cat_door_double":    {"pos_mm": [1740.0, 0.0, 60.0],   "rot_deg": [0.0, 0.0, 0.0]},
+    "cat_roof_block":     {"pos_mm": [0.0, 0.0, 2535.0],    "rot_deg": [0.0, 0.0, 0.0]},
+    "cat_plug_connectors": {"pos_mm": [0.0, 0.0, 0.0],      "rot_deg": [0.0, 0.0, 0.0]},
+}
+
+
+def _extract_catalog_layout_entry(metrics: dict[str, Any], node_name: str) -> dict[str, Any]:
+    """Read catalog placement transform from tile_metrics.json (supporting both V3 layout keys)."""
+    sources = [
+        metrics.get("block_catalog_layout_mm"),
+        (metrics.get("block_catalog") or {}).get("plug_assembly_transforms_mm"),
+        (metrics.get("block_catalog") or {}).get("layout_mm"),
+    ]
+    raw_entry: Any = None
+    for src in sources:
+        if isinstance(src, dict) and node_name in src:
+            raw_entry = src[node_name]
+            break
+
+    default_e = DEFAULT_CATALOG_LAYOUT_MM.get(node_name, {"pos_mm": [0.0, 0.0, 0.0], "rot_deg": [0.0, 0.0, 0.0]})
+    if isinstance(raw_entry, list) and len(raw_entry) >= 3:
+        return {"pos_mm": [float(raw_entry[0]), float(raw_entry[1]), float(raw_entry[2])], "rot_deg": [0.0, 0.0, 0.0]}
+    if isinstance(raw_entry, dict):
+        pos = (
+            raw_entry.get("pos_mm")
+            or raw_entry.get("position_mm")
+            or raw_entry.get("translate_mm")
+            or raw_entry.get("translation_mm")
+            or raw_entry.get("snapped_mm")
+            or raw_entry.get("home_mm")
+            or default_e["pos_mm"]
+        )
+        rot = raw_entry.get("rot_deg") or raw_entry.get("rotation_deg") or [0.0, 0.0, float(raw_entry.get("rot_z_deg", 0.0))]
+        if isinstance(rot, (int, float)):
+            rot = [0.0, 0.0, float(rot)]
+        return {
+            "pos_mm": [float(pos[0]), float(pos[1]), float(pos[2])],
+            "rot_deg": [float(rot[0]), float(rot[1]), float(rot[2])],
+            "already_world": bool(raw_entry.get("already_world", False)),
+            "tile_offsets_mm": raw_entry.get("tile_offsets_mm") or [],
+        }
+    return dict(default_e)
+
+
+def _place_catalog_object(mathutils: Any, obj: Any, layout_entry: dict[str, Any], node_name: str) -> None:
+    """Position a catalog STL object cleanly in assembly coordinates with clean pivot for WebGL/Blender explode."""
+    pos_m = tuple(float(v) * MM_TO_M for v in layout_entry["pos_mm"])
+    rot_rad = tuple(math.radians(float(v)) for v in layout_entry.get("rot_deg", [0.0, 0.0, 0.0]))
+    (x0, y0, z0), (x1, y1, z1) = _mesh_xyz_bounds(obj.data)
+    b_ctr = (0.5 * (x0 + x1), 0.5 * (y0 + y1), 0.5 * (z0 + z1))
+
+    # If the STL vertices are already placed at the target assembly location (distance < 0.25m from pos_m
+    # while pos_m itself is non-zero), recenter vertices to local pivot and set obj.location = pos_m!
+    pos_norm = math.sqrt(pos_m[0] ** 2 + pos_m[1] ** 2 + pos_m[2] ** 2)
+    ctr_norm = math.sqrt(b_ctr[0] ** 2 + b_ctr[1] ** 2 + b_ctr[2] ** 2)
+    already_world = bool(layout_entry.get("already_world", False))
+    if not already_world and pos_norm > 0.25 and ctr_norm > 0.25 and math.dist(b_ctr, pos_m) < 0.35:
+        already_world = True
+
+    if already_world:
+        _recenter_object_pivot(mathutils, obj, pos_m)
+    else:
+        obj.location = pos_m
+        obj.rotation_euler = rot_rad
+
+    print(
+        f"  [Catalog] {node_name:22s} loc_scad=[{obj.location.x:+.3f},{obj.location.y:+.3f},{obj.location.z:+.3f}]m "
+        f"rot_deg={tuple(round(math.degrees(r), 1) for r in obj.rotation_euler)} "
+        f"bounds_local=[({x0:.2f},{y0:.2f},{z0:.2f})..({x1:.2f},{y1:.2f},{z1:.2f})]"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -1570,10 +2186,10 @@ def run_build(
     blend_path: Path,
     tex_size: int = 512,
     use_draco: bool = True,
-    max_total_mb: float = 12.0,
+    max_total_mb: float = 15.0,
     metrics_path: Path = DEFAULT_METRICS_PATH,
 ) -> bool:
-    """Import all 34 STLs, build PBR materials, export 7 GLBs, and save studio .blend."""
+    """Import all 44 STLs, build PBR materials, export 8 GLBs, and save studio .blend."""
     import bmesh
     import bpy
     import mathutils
@@ -1813,6 +2429,59 @@ def run_build(
         f"local spans X={l1[0]-l0[0]:.3f}m Y={l1[1]-l0[1]:.3f}m Z={l1[2]-l0[2]:.3f}m"
     )
 
+    # --- 4b. V3 Partitioned Basement Thermal Room, 80-gal Water Heater, Dampers & Interior Outlets ---
+    home_thermal_room_partition = import_stl_part(
+        bpy, bmesh, scad_dir / "home_thermal_room_partition.stl", "home_thermal_room_partition",
+        mats["home_bunker_concrete"], uv_scale=1.6, max_tris=24000,
+    )
+    shade_thermal_partition_multimat(
+        home_thermal_room_partition,
+        mats["home_bunker_concrete"],
+        mats["thermal_rockwool_gold"],
+        mats["home_vault_steel"],
+        mats["stainless_316l"],
+        mats["epdm_gasket"],
+    )
+
+    home_water_heater = import_stl_part(
+        bpy, bmesh, scad_dir / "home_water_heater.stl", "home_water_heater",
+        mats["stainless_316l"], uv_scale=2.2, max_tris=24000,
+    )
+    shade_water_heater_multimat(
+        home_water_heater,
+        mats["stainless_316l"],
+        mats["dhw_copper_coil"],
+        mats["plumber_brass"],
+        mats["dhw_expansion_slate"],
+        mats["home_hvac_cool_cyan"],
+        mats["home_hvac_hot_copper"],
+    )
+
+    home_thermal_dampers = import_stl_part(
+        bpy, bmesh, scad_dir / "home_thermal_dampers.stl", "home_thermal_dampers",
+        mats["damper_anodized_steel"], uv_scale=2.2, max_tris=22000,
+    )
+    shade_thermal_dampers_multimat(
+        home_thermal_dampers,
+        mats["damper_anodized_steel"],
+        mats["home_hvac_hot_copper"],
+        mats["home_swap_amber"],
+        mats["curb_electronics"],
+    )
+
+    home_outlet_blocks = import_stl_part(
+        bpy, bmesh, scad_dir / "home_outlet_blocks.stl", "home_outlet_blocks",
+        mats["outlet_faceplate_white"], uv_scale=4.0, max_tris=22000,
+    )
+    shade_home_outlets_multimat(
+        home_outlet_blocks,
+        mats["outlet_faceplate_white"],
+        mats["outlet_bezel_nickel"],
+        mats["outlet_led_emerald"],
+        mats["plug_dc_amber"],
+        mats["home_lego_concrete"],
+    )
+
     # --- 5. Standardized Pickup / Semi Freight Shipping Pallet ---
     shipping_pallet_stack = import_stl_part(
         bpy, bmesh, scad_dir / "shipping_pallet_stack.stl", "shipping_pallet_stack",
@@ -1821,6 +2490,97 @@ def run_build(
     shade_shipping_pallet_multimat(
         shipping_pallet_stack, mats["pallet_timber"], mats["home_lego_concrete"], mats["pallet_steel_strap"]
     )
+
+    # --- 6. V3 Standardized 4-Type Plug-Together Block Catalog + Built-In Outlet (7 canonical nodes) ---
+    # Lightly decimate single Type 1 hex block (~1,600 tris) before tiling 37 floor / 20 roof hexes cleanly!
+    cat_type1_unit = import_stl_part(
+        bpy, bmesh, scad_dir / "block_type1_floor_roof.stl", "_cat_type1_unit",
+        mats["home_lego_concrete"], uv_scale=3.2, max_tris=1800,
+    )
+    shade_catalog_floor_multimat(
+        cat_type1_unit, mats["home_lego_concrete"], mats["cf_anode"], mats["plumber_brass"], mats["epdm_gasket"]
+    )
+    floor_entry = _extract_catalog_layout_entry(metrics, "cat_floor_block")
+    roof_entry = _extract_catalog_layout_entry(metrics, "cat_roof_block")
+    cat_floor_block = build_tiled_catalog_deck(
+        bpy, bmesh, cat_type1_unit, "cat_floor_block", floor_entry.get("tile_offsets_mm", [])
+    )
+    _place_catalog_object(mathutils, cat_floor_block, floor_entry, "cat_floor_block")
+
+    cat_roof_block = build_tiled_catalog_deck(
+        bpy, bmesh, cat_type1_unit, "cat_roof_block", roof_entry.get("tile_offsets_mm", [])
+    )
+    _place_catalog_object(mathutils, cat_roof_block, roof_entry, "cat_roof_block")
+    bpy.data.objects.remove(cat_type1_unit, do_unlink=True)
+
+    cat_wall_block = import_stl_part(
+        bpy, bmesh, scad_dir / "block_type2_wall.stl", "cat_wall_block",
+        mats["home_lego_concrete"], uv_scale=2.4, max_tris=22000,
+    )
+    shade_catalog_wall_multimat(
+        cat_wall_block, mats["home_lego_concrete"], mats["cf_anode"], mats["concrete_base"]
+    )
+
+    cat_outlet_block = import_stl_part(
+        bpy, bmesh, scad_dir / "block_type2_wall_outlet.stl", "cat_outlet_block",
+        mats["home_lego_concrete"], uv_scale=2.4, max_tris=26000,
+    )
+    shade_catalog_outlet_multimat(
+        cat_outlet_block,
+        mats["home_lego_concrete"],
+        mats["outlet_faceplate_white"],
+        mats["outlet_bezel_nickel"],
+        mats["outlet_slot_dark"],
+        mats["outlet_led_emerald"],
+        mats["plug_dc_cyan"],
+        mats["isolation_rings"],
+    )
+
+    cat_door_single = import_stl_part(
+        bpy, bmesh, scad_dir / "block_type3_door_single.stl", "cat_door_single",
+        mats["home_lego_concrete"], uv_scale=1.6, max_tris=24000,
+    )
+    shade_catalog_door_multimat(
+        cat_door_single, mats["home_lego_concrete"], mats["cf_anode"], mats["epdm_gasket"], mats["stainless_316l"],
+        is_double=False,
+    )
+
+    cat_door_double = import_stl_part(
+        bpy, bmesh, scad_dir / "block_type4_door_double.stl", "cat_door_double",
+        mats["home_lego_concrete"], uv_scale=1.5, max_tris=26000,
+    )
+    shade_catalog_door_multimat(
+        cat_door_double, mats["home_lego_concrete"], mats["cf_anode"], mats["epdm_gasket"], mats["stainless_316l"],
+        is_double=True,
+    )
+
+    cat_plug_connectors = import_stl_part(
+        bpy, bmesh, scad_dir / "block_plug_connectors.stl", "cat_plug_connectors",
+        mats["plug_ac_emerald"], uv_scale=4.0, max_tris=24000,
+    )
+    shade_catalog_connectors_multimat(
+        cat_plug_connectors,
+        mats["plug_ac_emerald"],
+        mats["plug_dc_amber"],
+        mats["plug_dc_cyan"],
+        mats["stainless_316l"],
+        mats["bridge_tpu"],
+    )
+
+    catalog_objs = [
+        cat_floor_block,
+        cat_wall_block,
+        cat_outlet_block,
+        cat_door_single,
+        cat_door_double,
+        cat_roof_block,
+        cat_plug_connectors,
+    ]
+    for cobj in catalog_objs:
+        if cobj.name in ("cat_floor_block", "cat_roof_block"):
+            continue
+        entry = _extract_catalog_layout_entry(metrics, cobj.name)
+        _place_catalog_object(mathutils, cobj, entry, cobj.name)
 
     # --- Organize Collections Cleanly for hexcell_scenes.blend ---
     hero_objs = [
@@ -1863,6 +2623,10 @@ def run_build(
         home_solar_array,
         home_wind_mast,
         home_wind_rotor,
+        home_thermal_room_partition,
+        home_water_heater,
+        home_thermal_dampers,
+        home_outlet_blocks,
     ]
 
     for o in hero_objs:
@@ -1878,9 +2642,11 @@ def run_build(
     for o in home_objs:
         _move_to_collection(bpy, o, "LegoHome3Level", hide=True)
     _move_to_collection(bpy, shipping_pallet_stack, "ShippingPallet", hide=True)
+    for o in catalog_objs:
+        _move_to_collection(bpy, o, "BlockCatalogPlug", hide=True)
 
-    # --- Export All 7 Canonical Draco-Compressed GLBs ---
-    print(f"[Bridge] Exporting 7 Draco-compressed glTF 2.0 Y-up GLBs to {models_dir}...")
+    # --- Export All 8 Canonical Draco-Compressed GLBs ---
+    print(f"[Bridge] Exporting 8 Draco-compressed glTF 2.0 Y-up GLBs to {models_dir}...")
     export_glb_asset(bpy, hero_objs, models_dir / "hex_tile_hero.glb", use_draco=use_draco)
     export_glb_asset(bpy, interdig_objs, models_dir / "hex_tile_interdigitated.glb", use_draco=use_draco)
     export_glb_asset(bpy, [nozzle_head], models_dir / "printer_nozzle_head.glb", use_draco=use_draco)
@@ -1888,6 +2654,7 @@ def run_build(
     export_glb_asset(bpy, [curb_housing, curb_electronics], models_dir / "curb_bms_tile.glb", use_draco=use_draco)
     export_glb_asset(bpy, home_objs, models_dir / "lego_home_3level.glb", use_draco=use_draco)
     export_glb_asset(bpy, [shipping_pallet_stack], models_dir / "shipping_pallet.glb", use_draco=use_draco)
+    export_glb_asset(bpy, catalog_objs, models_dir / "block_catalog_plug.glb", use_draco=use_draco)
 
     # Configure studio AgX EEVEE rig and save self-contained .blend
     print(f"[Bridge] Building studio EEVEE rig & saving {blend_path}...")
@@ -1908,11 +2675,11 @@ def parse_args() -> argparse.Namespace:
         argv = []
     else:
         argv = sys.argv[1:]
-    ap = argparse.ArgumentParser(description="HexCell SCAD-to-GLB 7-Asset PBR Pipeline (Blender 5.3)")
-    ap.add_argument("--verify", action="store_true", help="Verify exported 7 GLBs & .blend only")
+    ap = argparse.ArgumentParser(description="HexCell V3 SCAD-to-GLB 8-Asset PBR Pipeline (Blender 5.3)")
+    ap.add_argument("--verify", action="store_true", help="Verify exported 8 GLBs & .blend only")
     ap.add_argument("--no-draco", action="store_true", help="Disable Draco compression (debug)")
     ap.add_argument("--tex-size", type=int, default=512, help="Procedural PBR map resolution (default 512)")
-    ap.add_argument("--max-total-mb", type=float, default=12.0, help="Total GLB bundle size cap in MB")
+    ap.add_argument("--max-total-mb", type=float, default=15.0, help="Total GLB bundle size cap in MB")
     ap.add_argument("--scad-dir", type=Path, default=DEFAULT_SCAD_PARTS_DIR)
     ap.add_argument("--out-models", type=Path, default=DEFAULT_MODELS_DIR)
     ap.add_argument("--out-blend", type=Path, default=DEFAULT_BLEND_PATH)

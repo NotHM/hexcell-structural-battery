@@ -15,6 +15,7 @@ use <modules/formwork_mold.scad>
 use <modules/printer_gantry_prop.scad>
 use <modules/lego_home_3level.scad>
 use <modules/shipping_pallet.scad>
+use <modules/block_catalog.scad>
 
 // ---------- Internal Per-Part Cutaway & Print-Clip Mask Helper ----------
 // Supports per-layer z_offset during progressive 3DCP print reveal so concrete walls,
@@ -358,4 +359,27 @@ module hexcell_basement_thermal_hvac() {
 // ---------- Public API 7: Pickup / Semi Standardized Freight Shipping Pallet ----------
 module hexcell_shipping_pallet(n_layers = PALLET_STACK_LAYERS) {
     shipping_pallet_assembled(n_layers = n_layers);
+}
+
+// ---------- Public API 8 (V3): 4-Type Standardized Structural Battery Block Catalog ----------
+module hexcell_block_catalog_4types() {
+    block_catalog_4types_lineup();
+}
+
+// ---------- Public API 9 (V3): Interactive Plug-Together Block Assembly Showcase ----------
+module hexcell_block_plug_together(plug_explode = 0.0, show_power_bus = true) {
+    block_catalog_plug_assembly(
+        plug_explode   = plug_explode,
+        show_power_bus = show_power_bus
+    );
+}
+
+// ---------- Public API 10 (V3): Built-In Household Outlet Wall Block Closeup ----------
+module hexcell_wall_outlet_closeup(show_plugs = true) {
+    block_type2_wall_outlet(show_plugs = show_plugs);
+}
+
+// ---------- Public API 11 (V3): Partitioned Insulated Basement Thermal Room Closeup ----------
+module hexcell_basement_thermal_room() {
+    basement_thermal_room_assembly();
 }

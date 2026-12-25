@@ -53,6 +53,915 @@
       "cost_per_tile_usd": 16.5
     }
   },
+  "block_catalog": {
+    "ac_dc_clearance_mm": 24,
+    "type1_floor_roof": {
+      "label": "Type 1: Floor & Roof Deck Block",
+      "width_mm": 300,
+      "depth_mm": 300,
+      "height_mm": 60,
+      "mass_kg": 9.56,
+      "wh_nife": 5.52,
+      "wh_ec3": 8.82,
+      "max_load_kn": 1183.3,
+      "connectors": "Vertical LEGO bosses + blind-mate 48V DC & 120V AC feed + 4.5 mm plenum + quarter-turn diverter"
+    },
+    "type2_wall": {
+      "label": "Type 2: Structural Battery Wall Block",
+      "width_mm": 580,
+      "depth_mm": 280,
+      "height_mm": 350,
+      "mass_kg": 84.26,
+      "wh_nife": 23.19,
+      "wh_ec3": 37.11,
+      "max_load_kn": 1678.57,
+      "ac_dc_clearance_mm": 24,
+      "connectors": "Top/bottom LEGO bosses + side dovetail shear keys + dual isolated 48V SELV DC & 120V AC blind-mate plugs"
+    },
+    "type2_wall_outlet": {
+      "label": "Type 2-O: Built-In Household Outlet Wall Block",
+      "width_mm": 580,
+      "depth_mm": 280,
+      "height_mm": 350,
+      "outlet_box_mm": [
+        114,
+        114,
+        72
+      ],
+      "ac_dc_clearance_mm": 24,
+      "mass_kg": 82.87,
+      "wh_nife": 20.74,
+      "wh_ec3": 33.19,
+      "max_load_kn": 1577.85,
+      "outlets": [
+        "120V 15A GFCI NEMA 5-15 Duplex AC",
+        "Dual 100W USB-C PD (48V SELV DC)"
+      ],
+      "connectors": "Dual isolated blind-mate 48V SELV DC + double-insulated 120V AC quick-connect chase"
+    },
+    "type3_door_single": {
+      "label": "Type 3: Single Door Frame Block Assembly",
+      "clear_width_mm": 914,
+      "clear_height_mm": 2080,
+      "outer_width_mm": 1160,
+      "depth_mm": 280,
+      "outer_height_mm": 2475,
+      "lintel_height_mm": 265,
+      "mass_kg": 434.24,
+      "wh_nife": 77.54,
+      "wh_ec3": 124.07,
+      "max_load_kn": 816.64,
+      "connectors": "Side dovetail wall keys + jamb-lintel-jamb 48V DC & 120V AC electrical jumper bridge"
+    },
+    "type4_door_double": {
+      "label": "Type 4: Double Door Frame Block Assembly",
+      "clear_width_mm": 1828,
+      "clear_height_mm": 2080,
+      "outer_width_mm": 2320,
+      "depth_mm": 280,
+      "outer_height_mm": 2475,
+      "lintel_height_mm": 360,
+      "mass_kg": 932.88,
+      "wh_nife": 154.79,
+      "wh_ec3": 247.67,
+      "max_load_kn": 1591.4,
+      "connectors": "Deep CF box-beam lintel + twin jamb-lintel-jamb 48V DC & 120V AC electrical jumper bridges"
+    },
+    "plug_assembly_transforms_mm": {
+      "cat_floor_block": {
+        "stl": "block_type1_floor_roof.stl",
+        "position_mm": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation_deg": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "explode_mm": [
+          0.0,
+          0.0,
+          -240.0
+        ],
+        "tile_offsets_mm": [
+          [
+            -1836.8,
+            -151.5,
+            0
+          ],
+          [
+            -1836.8,
+            151.5,
+            0
+          ],
+          [
+            -1574.4,
+            -303.0,
+            0
+          ],
+          [
+            -1574.4,
+            0.0,
+            0
+          ],
+          [
+            -1574.4,
+            303.0,
+            0
+          ],
+          [
+            -1312.0,
+            -151.5,
+            0
+          ],
+          [
+            -1312.0,
+            151.5,
+            0
+          ],
+          [
+            -1049.6,
+            -303.0,
+            0
+          ],
+          [
+            -1049.6,
+            0.0,
+            0
+          ],
+          [
+            -1049.6,
+            303.0,
+            0
+          ],
+          [
+            -787.2,
+            -151.5,
+            0
+          ],
+          [
+            -787.2,
+            151.5,
+            0
+          ],
+          [
+            -524.8,
+            -303.0,
+            0
+          ],
+          [
+            -524.8,
+            0.0,
+            0
+          ],
+          [
+            -524.8,
+            303.0,
+            0
+          ],
+          [
+            -262.4,
+            -151.5,
+            0
+          ],
+          [
+            -262.4,
+            151.5,
+            0
+          ],
+          [
+            0.0,
+            -303.0,
+            0
+          ],
+          [
+            0.0,
+            0.0,
+            0
+          ],
+          [
+            0.0,
+            303.0,
+            0
+          ],
+          [
+            262.4,
+            -151.5,
+            0
+          ],
+          [
+            262.4,
+            151.5,
+            0
+          ],
+          [
+            524.8,
+            -303.0,
+            0
+          ],
+          [
+            524.8,
+            0.0,
+            0
+          ],
+          [
+            524.8,
+            303.0,
+            0
+          ],
+          [
+            787.2,
+            -151.5,
+            0
+          ],
+          [
+            787.2,
+            151.5,
+            0
+          ],
+          [
+            1049.6,
+            -303.0,
+            0
+          ],
+          [
+            1049.6,
+            0.0,
+            0
+          ],
+          [
+            1049.6,
+            303.0,
+            0
+          ],
+          [
+            1312.0,
+            -151.5,
+            0
+          ],
+          [
+            1312.0,
+            151.5,
+            0
+          ],
+          [
+            1574.4,
+            -303.0,
+            0
+          ],
+          [
+            1574.4,
+            0.0,
+            0
+          ],
+          [
+            1574.4,
+            303.0,
+            0
+          ],
+          [
+            1836.8,
+            -151.5,
+            0
+          ],
+          [
+            1836.8,
+            151.5,
+            0
+          ]
+        ]
+      },
+      "cat_wall_block": {
+        "stl": "block_type2_wall.stl",
+        "position_mm": [
+          -1740.0,
+          0.0,
+          60.0
+        ],
+        "rotation_deg": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "explode_mm": [
+          -380.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cat_outlet_block": {
+        "stl": "block_type2_wall_outlet.stl",
+        "position_mm": [
+          -1740.0,
+          0.0,
+          410.0
+        ],
+        "rotation_deg": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "explode_mm": [
+          -380.0,
+          0.0,
+          240.0
+        ]
+      },
+      "cat_door_single": {
+        "stl": "block_type3_door_single.stl",
+        "position_mm": [
+          -870.0,
+          0.0,
+          60.0
+        ],
+        "rotation_deg": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "explode_mm": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cat_door_double": {
+        "stl": "block_type4_door_double.stl",
+        "position_mm": [
+          870.0,
+          0.0,
+          60.0
+        ],
+        "rotation_deg": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "explode_mm": [
+          420.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cat_roof_block": {
+        "stl": "block_type1_floor_roof.stl",
+        "position_mm": [
+          0.0,
+          0.0,
+          2535.0
+        ],
+        "rotation_deg": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "explode_mm": [
+          0.0,
+          0.0,
+          280.0
+        ],
+        "tile_offsets_mm": [
+          [
+            -1312.0,
+            -151.5,
+            0
+          ],
+          [
+            -1312.0,
+            151.5,
+            0
+          ],
+          [
+            -1049.6,
+            0.0,
+            0
+          ],
+          [
+            -787.2,
+            -151.5,
+            0
+          ],
+          [
+            -787.2,
+            151.5,
+            0
+          ],
+          [
+            -524.8,
+            0.0,
+            0
+          ],
+          [
+            -262.4,
+            -151.5,
+            0
+          ],
+          [
+            -262.4,
+            151.5,
+            0
+          ],
+          [
+            0.0,
+            0.0,
+            0
+          ],
+          [
+            262.4,
+            -151.5,
+            0
+          ],
+          [
+            262.4,
+            151.5,
+            0
+          ],
+          [
+            524.8,
+            0.0,
+            0
+          ],
+          [
+            787.2,
+            -151.5,
+            0
+          ],
+          [
+            787.2,
+            151.5,
+            0
+          ],
+          [
+            1049.6,
+            0.0,
+            0
+          ],
+          [
+            1312.0,
+            -151.5,
+            0
+          ],
+          [
+            1312.0,
+            151.5,
+            0
+          ],
+          [
+            1574.4,
+            0.0,
+            0
+          ],
+          [
+            1836.8,
+            -151.5,
+            0
+          ],
+          [
+            1836.8,
+            151.5,
+            0
+          ]
+        ]
+      },
+      "cat_plug_connectors": {
+        "stl": "block_plug_connectors.stl",
+        "position_mm": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation_deg": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "explode_mm": [
+          0.0,
+          -140.0,
+          0.0
+        ]
+      }
+    }
+  },
+  "block_catalog_layout_mm": {
+    "cat_floor_block": {
+      "stl": "block_type1_floor_roof.stl",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "explode_mm": [
+        0.0,
+        0.0,
+        -240.0
+      ],
+      "tile_offsets_mm": [
+        [
+          -1836.8,
+          -151.5,
+          0
+        ],
+        [
+          -1836.8,
+          151.5,
+          0
+        ],
+        [
+          -1574.4,
+          -303.0,
+          0
+        ],
+        [
+          -1574.4,
+          0.0,
+          0
+        ],
+        [
+          -1574.4,
+          303.0,
+          0
+        ],
+        [
+          -1312.0,
+          -151.5,
+          0
+        ],
+        [
+          -1312.0,
+          151.5,
+          0
+        ],
+        [
+          -1049.6,
+          -303.0,
+          0
+        ],
+        [
+          -1049.6,
+          0.0,
+          0
+        ],
+        [
+          -1049.6,
+          303.0,
+          0
+        ],
+        [
+          -787.2,
+          -151.5,
+          0
+        ],
+        [
+          -787.2,
+          151.5,
+          0
+        ],
+        [
+          -524.8,
+          -303.0,
+          0
+        ],
+        [
+          -524.8,
+          0.0,
+          0
+        ],
+        [
+          -524.8,
+          303.0,
+          0
+        ],
+        [
+          -262.4,
+          -151.5,
+          0
+        ],
+        [
+          -262.4,
+          151.5,
+          0
+        ],
+        [
+          0.0,
+          -303.0,
+          0
+        ],
+        [
+          0.0,
+          0.0,
+          0
+        ],
+        [
+          0.0,
+          303.0,
+          0
+        ],
+        [
+          262.4,
+          -151.5,
+          0
+        ],
+        [
+          262.4,
+          151.5,
+          0
+        ],
+        [
+          524.8,
+          -303.0,
+          0
+        ],
+        [
+          524.8,
+          0.0,
+          0
+        ],
+        [
+          524.8,
+          303.0,
+          0
+        ],
+        [
+          787.2,
+          -151.5,
+          0
+        ],
+        [
+          787.2,
+          151.5,
+          0
+        ],
+        [
+          1049.6,
+          -303.0,
+          0
+        ],
+        [
+          1049.6,
+          0.0,
+          0
+        ],
+        [
+          1049.6,
+          303.0,
+          0
+        ],
+        [
+          1312.0,
+          -151.5,
+          0
+        ],
+        [
+          1312.0,
+          151.5,
+          0
+        ],
+        [
+          1574.4,
+          -303.0,
+          0
+        ],
+        [
+          1574.4,
+          0.0,
+          0
+        ],
+        [
+          1574.4,
+          303.0,
+          0
+        ],
+        [
+          1836.8,
+          -151.5,
+          0
+        ],
+        [
+          1836.8,
+          151.5,
+          0
+        ]
+      ]
+    },
+    "cat_wall_block": {
+      "stl": "block_type2_wall.stl",
+      "position_mm": [
+        -1740.0,
+        0.0,
+        60.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "explode_mm": [
+        -380.0,
+        0.0,
+        0.0
+      ]
+    },
+    "cat_outlet_block": {
+      "stl": "block_type2_wall_outlet.stl",
+      "position_mm": [
+        -1740.0,
+        0.0,
+        410.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "explode_mm": [
+        -380.0,
+        0.0,
+        240.0
+      ]
+    },
+    "cat_door_single": {
+      "stl": "block_type3_door_single.stl",
+      "position_mm": [
+        -870.0,
+        0.0,
+        60.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "explode_mm": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "cat_door_double": {
+      "stl": "block_type4_door_double.stl",
+      "position_mm": [
+        870.0,
+        0.0,
+        60.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "explode_mm": [
+        420.0,
+        0.0,
+        0.0
+      ]
+    },
+    "cat_roof_block": {
+      "stl": "block_type1_floor_roof.stl",
+      "position_mm": [
+        0.0,
+        0.0,
+        2535.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "explode_mm": [
+        0.0,
+        0.0,
+        280.0
+      ],
+      "tile_offsets_mm": [
+        [
+          -1312.0,
+          -151.5,
+          0
+        ],
+        [
+          -1312.0,
+          151.5,
+          0
+        ],
+        [
+          -1049.6,
+          0.0,
+          0
+        ],
+        [
+          -787.2,
+          -151.5,
+          0
+        ],
+        [
+          -787.2,
+          151.5,
+          0
+        ],
+        [
+          -524.8,
+          0.0,
+          0
+        ],
+        [
+          -262.4,
+          -151.5,
+          0
+        ],
+        [
+          -262.4,
+          151.5,
+          0
+        ],
+        [
+          0.0,
+          0.0,
+          0
+        ],
+        [
+          262.4,
+          -151.5,
+          0
+        ],
+        [
+          262.4,
+          151.5,
+          0
+        ],
+        [
+          524.8,
+          0.0,
+          0
+        ],
+        [
+          787.2,
+          -151.5,
+          0
+        ],
+        [
+          787.2,
+          151.5,
+          0
+        ],
+        [
+          1049.6,
+          0.0,
+          0
+        ],
+        [
+          1312.0,
+          -151.5,
+          0
+        ],
+        [
+          1312.0,
+          151.5,
+          0
+        ],
+        [
+          1574.4,
+          0.0,
+          0
+        ],
+        [
+          1836.8,
+          -151.5,
+          0
+        ],
+        [
+          1836.8,
+          151.5,
+          0
+        ]
+      ]
+    },
+    "cat_plug_connectors": {
+      "stl": "block_plug_connectors.stl",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "explode_mm": [
+        0.0,
+        -140.0,
+        0.0
+      ]
+    }
+  },
   "home_3level": {
     "levels": [
       -1,
@@ -86,6 +995,28 @@
       "capacity_kwh_th": 1182.22,
       "daily_winter_load_kwh_th": 70,
       "days_winter_autonomy": 16.89
+    },
+    "thermal_room": {
+      "partition_wall_t_mm": 220,
+      "partition_y_mm": -560,
+      "partition_r_value": 42,
+      "partition_door_type": "block_type3_door_single",
+      "standby_loss_w": 98,
+      "dhw_tank_gal": 80,
+      "dhw_tank_l": 300,
+      "dhw_tank_diameter_mm": 610,
+      "dhw_tank_height_mm": 1580,
+      "dhw_setpoint_f": 135,
+      "dhw_tmv_output_f": 120,
+      "dhw_recovery_kwh_th": 13.8,
+      "dhw_recoveries_per_carbon_charge": 85,
+      "winter_floor_damper_leakage_pct": 0.4,
+      "summer_floor_heat_kw": 0.0,
+      "pellet_co_heat_targets": [
+        "carbon_core",
+        "dhw_on_demand",
+        "winter_floor_plenum"
+      ]
     },
     "charging_sources": {
       "solar_pv_kw": 8.4,

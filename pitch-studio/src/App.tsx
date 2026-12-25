@@ -6,6 +6,7 @@ import {
 } from './data/fallbackData';
 import type {
   AudioManifest,
+  CatalogBlockNodeId,
   LayerInspectInfo,
   ProjectedHotspot,
   StoryScript,
@@ -49,6 +50,8 @@ export const App: React.FC = () => {
   const [snapshot, setSnapshot] = useState<DirectorSnapshot>(() => controller.getSnapshot());
   const [projectedHotspots, setProjectedHotspots] = useState<ProjectedHotspot[]>([]);
   const [hoveredLayer, setHoveredLayer] = useState<LayerInspectInfo | null>(null);
+  const [selectedCatalogBlock, setSelectedCatalogBlock] =
+    useState<CatalogBlockNodeId | null>('cat_outlet_block');
 
   const [captionsEnabled, setCaptionsEnabled] = useState(true);
   const [muted, setMuted] = useState(false);
@@ -130,6 +133,12 @@ export const App: React.FC = () => {
         setCalculatorOpen(true);
         setSimulatorTab('home');
         controller.setUserOverride({ mode: 'lego_home_3level' });
+      } else if (modeParam === 'catalog') {
+        controller.setUserOverride({
+          mode: 'block_catalog_plug',
+          plug_explode: 0.45,
+          show_outlet_power: true,
+        });
       }
       if (sandboxParam === '1') {
         setDrawerOpen(true);
@@ -154,6 +163,8 @@ export const App: React.FC = () => {
       setSimulatorTab: (tab: SimulatorTab) => setSimulatorTab(tab),
       setCalculatorOpen: (open: boolean) => setCalculatorOpen(open),
       setDrawerOpen: (open: boolean) => setDrawerOpen(open),
+      setSelectedCatalogBlock: (nodeId: CatalogBlockNodeId | null) =>
+        setSelectedCatalogBlock(nodeId),
     };
   }, [controller]);
 
@@ -361,6 +372,7 @@ export const App: React.FC = () => {
   }, [controller]);
 
   const isAct5 =
+    snapshot.activeAct?.id === 'act5_thermal_room' ||
     snapshot.activeAct?.id === 'act5_carbon_thermal' ||
     snapshot.activeAct?.id === 'act5_honest_physics' ||
     snapshot.activeAct?.index === 4;
@@ -369,7 +381,9 @@ export const App: React.FC = () => {
     (calculatorOpen || snapshot.effectiveSceneState.mode === 'patio_calculator' || isAct5);
   const leftDrawerOpen =
     !snapshot.isEnded &&
-    (drawerOpen || snapshot.effectiveSceneState.mode === 'shipping_pallet');
+    (drawerOpen ||
+      snapshot.effectiveSceneState.mode === 'shipping_pallet' ||
+      snapshot.effectiveSceneState.mode === 'block_catalog_plug');
 
   return (
     <main
@@ -387,6 +401,8 @@ export const App: React.FC = () => {
         toolpath={toolpath}
         thicknessMm={thicknessMm}
         hotspots={snapshot.activeHotspots}
+        selectedCatalogBlock={selectedCatalogBlock}
+        onSelectCatalogBlock={setSelectedCatalogBlock}
         onUserCameraStart={handleUserCameraStart}
         onHoverLayer={setHoveredLayer}
         onProjectHotspots={setProjectedHotspots}
@@ -400,6 +416,7 @@ export const App: React.FC = () => {
         toolpath={toolpath}
         projectedHotspots={projectedHotspots}
         hoveredLayer={hoveredLayer}
+        selectedCatalogBlock={selectedCatalogBlock}
         captionsEnabled={captionsEnabled}
         muted={muted}
         isFullscreen={isFullscreen}
@@ -408,6 +425,7 @@ export const App: React.FC = () => {
         simulatorTab={simulatorTab}
         audienceMode={audienceMode}
         thicknessMm={thicknessMm}
+        onSelectCatalogBlock={setSelectedCatalogBlock}
         onTogglePlay={handleTogglePlay}
         onSeek={handleSeek}
         onSkip={handleSkip}

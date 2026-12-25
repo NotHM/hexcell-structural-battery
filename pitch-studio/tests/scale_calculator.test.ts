@@ -4,6 +4,7 @@ import { describe, expect, test } from 'bun:test';
 import {
   computeHomeSystemMetrics,
   computeScaleMetrics,
+  computeThermalRoomMetrics,
   resolveHomeMetrics,
 } from '../src/engine/ScaleCalculator';
 import { FALLBACK_TILE_METRICS, FALLBACK_TOOLPATH } from '../src/data/fallbackData';
@@ -26,7 +27,7 @@ function loadRealToolpathOrFallback(): Toolpath3DCP {
   return FALLBACK_TOOLPATH;
 }
 
-describe('ScaleCalculator, 3-Level LEGO Home Thermal Physics & 3DCP Toolpath', () => {
+describe('ScaleCalculator, 3-Level LEGO Home Thermal Room Physics & 3DCP Toolpath', () => {
   test('matches tile_metrics.json exact baseline physics within 0.1% at default 60 mm', () => {
     const metrics = loadRealMetricsOrFallback();
     const areaM2 = 100;
@@ -45,7 +46,6 @@ describe('ScaleCalculator, 3-Level LEGO Home Thermal Physics & 3DCP Toolpath', (
     expect(Math.abs(res.concreteVolumeM3 - expectedConcreteM3) / expectedConcreteM3).toBeLessThan(0.001);
     expect(Math.abs(res.totalMassTonnes - expectedMassTonnes) / expectedMassTonnes).toBeLessThan(0.001);
 
-    // Honest Chalmers Ni-Fe 100 m² patio storage stays grounded in 4-12 kWh range
     expect(res.totalEnergyKwh).toBeGreaterThanOrEqual(4.0);
     expect(res.totalEnergyKwh).toBeLessThanOrEqual(12.5);
   });
@@ -133,17 +133,13 @@ describe('ScaleCalculator, 3-Level LEGO Home Thermal Physics & 3DCP Toolpath', (
       metrics,
     );
 
-    // Exact sensible heat law verification
     const expectedNominal =
       (nominal.carbonMassKg * nominal.carbonCpKjKgK * (nominal.carbonTempC - nominal.minUsableTempC)) /
       3600;
     expect(nominal.carbonCoreKwhTh).toBeCloseTo(expectedNominal, 3);
 
-    // Monotonic scaling with core temperature
     expect(nominal.carbonCoreKwhTh).toBeGreaterThan(low.carbonCoreKwhTh);
     expect(high.carbonCoreKwhTh).toBeGreaterThan(nominal.carbonCoreKwhTh);
-
-    // Realistic superheated carbon core magnitude (~800..1600 kWh_th at ~1200 °C)
     expect(nominal.carbonCoreKwhTh).toBeGreaterThan(800);
     expect(nominal.carbonCoreKwhTh).toBeLessThan(1800);
     expect(nominal.winterAutonomyDaysCoreOnly).toBeGreaterThan(8);
@@ -184,13 +180,71 @@ describe('ScaleCalculator, 3-Level LEGO Home Thermal Physics & 3DCP Toolpath', (
       4,
     );
 
-    // MIT ec³ shell stores more kWh_e than Chalmers Ni-Fe shell
     expect(withPellet.structuralShellKwhE).toBeGreaterThan(coreOnly.structuralShellKwhE);
-
-    // Plumber diverter cool_floor_blocks enables active block & floor cooling
     expect(coreOnly.blockCoolingActive).toBe(false);
     expect(withPellet.blockCoolingActive).toBe(true);
     expect(withPellet.subsoilCoolingKw).toBeGreaterThan(coreOnly.subsoilCoolingKw);
+  });
+
+  test('V3 Thermal Room enforces strict ZERO summer floor heat while running year-round 80-gal DHW & < 120 W R-42 loss', () => {
+    const metrics = loadRealMetricsOrFallback();
+
+    // 1. Summer Cool + On-Demand Water Heater ACTIVE at 1200 °C
+    const summerDhw = computeThermalRoomMetrics(
+      {
+        carbonTempC: 1200,
+        seasonMode: 'summer_cool',
+        dhwDemandActive: true,
+        pelletBackupActive: false,
+      },
+      metrics,
+    );
+
+    expect(summerDhw.partitionRValue).toBeGreaterThanOrEqual(40);
+    expect(summerDhw.standbyLossW).toBeLessThan(120);
+    expect(summerDhw.dhwTankGal).toBe(80);
+    expect(summerDhw.dhwRecoveriesAvailable).toBeGreaterThanOrEqual(75);
+    expect(summerDhw.winterFloorDamperOpen).toBe(false);
+    expect(summerDhw.winterFloorDamperLabel).toContain('SEALED CLOSED');
+    expect(summerDhw.floorHeatOutputKw).toBe(0);
+    expect(summerDhw.floorHeatGatedZeroInSummer).toBe(true);
+    expect(summerDhw.dhwHeatSource).toBe('carbon_core');
+    expect(summerDhw.dhwHeatTransferKw).toBeGreaterThan(10);
+    expect(summerDhw.pelletAutoAssistActive).toBe(false);
+
+    // 2. Summer Cool + Depleted Carbon Core (< 300 °C) + DHW ACTIVE -> Automatic Pellet Burner Assist, STILL 0 kW floor heat!
+    const summerPelletAssist = computeThermalRoomMetrics(
+      {
+        carbonTempC: 260,
+        seasonMode: 'summer_cool',
+        dhwDemandActive: true,
+        pelletBackupActive: false,
+      },
+      metrics,
+    );
+
+    expect(summerPelletAssist.pelletAutoAssistActive).toBe(true);
+    expect(summerPelletAssist.dhwHeatSource).toBe('pellet_burner');
+    expect(summerPelletAssist.dhwHeatTransferKw).toBeGreaterThan(10);
+    expect(summerPelletAssist.winterFloorDamperOpen).toBe(false);
+    expect(summerPelletAssist.floorHeatOutputKw).toBe(0);
+
+    // 3. Winter Heat + DHW Standby -> Winter Floor Damper OPEN & radiant floor heat flows
+    const winterFloor = computeThermalRoomMetrics(
+      {
+        carbonTempC: 1200,
+        seasonMode: 'winter_heat',
+        dhwDemandActive: false,
+        pelletBackupActive: true,
+      },
+      metrics,
+    );
+
+    expect(winterFloor.winterFloorDamperOpen).toBe(true);
+    expect(winterFloor.winterFloorDamperLabel).toContain('OPEN');
+    expect(winterFloor.floorHeatOutputKw).toBeGreaterThan(4);
+    expect(winterFloor.dhwHeatSource).toBe('standby');
+    expect(winterFloor.dhwHeatTransferKw).toBe(0);
   });
 
   test('validates factory-printed pickup truck and 53-ft semi flatbed logistics payloads', () => {
@@ -208,11 +262,8 @@ describe('ScaleCalculator, 3-Level LEGO Home Thermal Physics & 3DCP Toolpath', (
       metrics,
     );
 
-    // Half-ton pickup payload must stay realistic (<= 1,000 kg)
     expect(res.pickupBedBlocks).toBeGreaterThanOrEqual(40);
     expect(res.pickupPayloadKg).toBeLessThanOrEqual(1050);
-
-    // 53-ft semi flatbed payload must stay within legal 22-tonne freight envelope
     expect(res.semiTruckBlocks).toBeGreaterThanOrEqual(1200);
     expect(res.semiPayloadKg).toBeLessThanOrEqual(22000);
     expect(res.pickupTripsForHome).toBeGreaterThan(res.semiLoadsForHome);

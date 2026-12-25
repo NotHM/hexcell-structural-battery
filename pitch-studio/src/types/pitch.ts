@@ -9,13 +9,23 @@ export type SceneMode =
   | 'mold_kit'
   | 'shipping_pallet'
   | 'lego_home_3level'
-  | 'basement_thermal_hvac';
+  | 'basement_thermal_hvac'
+  | 'block_catalog_plug';
 
 export type SeasonHvacMode = 'winter_heat' | 'summer_cool' | 'dual_flow';
 
 export type DiverterMode = 'heat_floor' | 'cool_floor_blocks' | 'bypass';
 
 export type SpeakerId = 'narrator' | 'engineer' | 'skeptic' | string;
+
+export type CatalogBlockNodeId =
+  | 'cat_floor_block'
+  | 'cat_wall_block'
+  | 'cat_outlet_block'
+  | 'cat_door_single'
+  | 'cat_door_double'
+  | 'cat_roof_block'
+  | 'cat_plug_connectors';
 
 export interface VoiceProfile {
   engine: string;
@@ -55,6 +65,11 @@ export interface SceneState {
   pellet_burner_active: boolean;
   season_mode: SeasonHvacMode;
   diverter_mode: DiverterMode;
+  // V3 4-Type Plug-Together Block Catalog & Insulated Thermal Room state
+  plug_explode: number;
+  show_outlet_power: boolean;
+  dhw_demand_active: boolean;
+  thermal_room_xray: boolean;
 }
 
 export type SceneStatePatch = Partial<SceneState> & {
@@ -78,6 +93,19 @@ export type SceneStatePatch = Partial<SceneState> & {
   show_upper?: boolean;
   show_ground?: boolean;
   show_underground?: boolean;
+  // V3 aliases
+  plugExplode?: number;
+  catalog_explode?: number;
+  outlet_power?: boolean;
+  showOutletPower?: boolean;
+  power_trace?: boolean;
+  dhw_active?: boolean;
+  dhwDemandActive?: boolean;
+  water_heater_demand?: boolean;
+  hot_water_demand?: boolean;
+  partition_xray?: boolean;
+  thermalRoomXray?: boolean;
+  thermal_xray?: boolean;
 };
 
 export interface WordTrigger {
@@ -239,6 +267,76 @@ export interface HomeCoolingLoopMetrics {
   cooling_capacity_kw: number;
 }
 
+export interface HomeThermalRoomMetrics {
+  partition_r_value?: number;
+  R_value_imperial?: number;
+  partition_thickness_mm?: number;
+  partition_wall_t_mm?: number;
+  partition_door_type?: string;
+  standby_loss_w?: number;
+  dhw_tank_gal?: number;
+  dhw_tank_l?: number;
+  dhw_tank_diameter_mm?: number;
+  dhw_tank_height_mm?: number;
+  dhw_setpoint_f?: number;
+  dhw_tmv_output_f?: number;
+  dhw_recovery_kwh_th?: number;
+  dhw_recoveries_per_carbon_charge?: number;
+  winter_floor_damper_leakage_pct?: number;
+  summer_floor_heat_kw?: number;
+  pellet_co_heat_targets?: string[];
+  partition_y_mm?: number;
+}
+
+export interface BlockCatalogNodeTransform {
+  stl?: string;
+  pos_mm?: [number, number, number];
+  position_mm?: [number, number, number];
+  snapped_pos_mm?: [number, number, number];
+  explode_mm?: [number, number, number];
+  explode_vec_mm?: [number, number, number];
+  explode_offset_mm?: [number, number, number];
+  rot_deg?: [number, number, number];
+  rotation_deg?: [number, number, number];
+  tile_offsets_mm?: Array<[number, number, number]>;
+}
+
+export interface BlockCatalogEntry {
+  type_id?: string;
+  label?: string;
+  width_mm?: number;
+  outer_width_mm?: number;
+  depth_mm?: number;
+  height_mm?: number;
+  outer_height_mm?: number;
+  clear_w_mm?: number;
+  clear_width_mm?: number;
+  clear_h_mm?: number;
+  clear_height_mm?: number;
+  lintel_h_mm?: number;
+  lintel_height_mm?: number;
+  mass_kg?: number;
+  wh_per_block?: number;
+  wh_nife?: number;
+  wh_ec3?: number;
+  max_load_kn?: number;
+  ac_dc_clearance_mm?: number;
+  connector_spec?: string;
+  connectors?: string;
+  outlets?: string[];
+}
+
+export interface BlockCatalogMetrics {
+  ac_dc_clearance_mm?: number;
+  outlet_ac_dc_clearance_mm?: number;
+  type1_floor_roof?: BlockCatalogEntry;
+  type2_wall?: BlockCatalogEntry;
+  type2_wall_outlet?: BlockCatalogEntry;
+  type3_door_single?: BlockCatalogEntry;
+  type4_door_double?: BlockCatalogEntry;
+  plug_assembly_transforms_mm?: Record<string, BlockCatalogNodeTransform>;
+}
+
 export interface Home3LevelMetrics {
   levels?: number[];
   level_names?: string[];
@@ -261,6 +359,7 @@ export interface Home3LevelMetrics {
   carbon_thermal_core: HomeCarbonThermalMetrics;
   charging_sources: HomeChargingSourcesMetrics;
   cooling_loop: HomeCoolingLoopMetrics;
+  thermal_room?: HomeThermalRoomMetrics;
   wind_hub_mm?: [number, number, number];
   wind_rotor_axis_scad?: [number, number, number];
   wind_rotor_axis_gltf?: [number, number, number];
@@ -284,6 +383,8 @@ export interface TileMetrics {
   max_load_kn: number;
   presets: Record<ChemistryId, ChemistryPresetMetrics> & Record<string, ChemistryPresetMetrics>;
   home_3level?: Home3LevelMetrics;
+  block_catalog?: BlockCatalogMetrics;
+  block_catalog_layout_mm?: Record<string, BlockCatalogNodeTransform>;
 }
 
 export interface ToolpathLayer {
@@ -339,4 +440,9 @@ export interface UserOverrides {
   pellet_burner_active?: boolean;
   season_mode?: SeasonHvacMode;
   diverter_mode?: DiverterMode;
+  // V3 overrides
+  plug_explode?: number;
+  show_outlet_power?: boolean;
+  dhw_demand_active?: boolean;
+  thermal_room_xray?: boolean;
 }

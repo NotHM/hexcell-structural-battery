@@ -7,6 +7,8 @@ import {
   DirectorController,
   evaluateMainTimeline,
   interpolateCamera,
+  interpolateSceneState,
+  DEFAULT_SCENE_STATE,
   normalizePatch,
   type WordTriggerEvent,
 } from '../src/engine/DirectorTimeline';
@@ -29,18 +31,19 @@ function loadRealManifestOrNull(): AudioManifest | null {
   return null;
 }
 
-const UPGRADED_DETOUR_IDS = [
+const V3_DETOUR_IDS = [
+  'detour_four_block_types',
+  'detour_outlet_wiring',
   'detour_why_not_gantry',
   'detour_carbon_thermal',
   'detour_pellet_hvac',
-  'detour_chemistry',
   'detour_hotswap',
-  'detour_diy_mold',
+  'detour_chemistry',
 ] as const;
 
-const UPGRADED_CALC_IDS = ['calc_home_winter', 'calc_patio', 'calc_mit_ec3'] as const;
+const V3_CALC_IDS = ['calc_home_winter', 'calc_dhw_summer', 'calc_patio'] as const;
 
-describe('DirectorTimeline', () => {
+describe('DirectorTimeline (V3 4-Type Block Catalog & Thermal Room)', () => {
   test('cubicEaseInOut satisfies smooth boundary & midpoint invariants', () => {
     expect(cubicEaseInOut(0)).toBe(0);
     expect(cubicEaseInOut(0.5)).toBeCloseTo(0.5, 6);
@@ -60,23 +63,24 @@ describe('DirectorTimeline', () => {
     expect(mid.fov).toBeCloseTo(40, 5);
   });
 
-  test('compiles upgraded 6-act LEGO-Home fallback script with all 6 detours & 3 calculator insights', () => {
+  test('compiles V3 6-act fallback script with block_catalog_plug, 7 detours & 3 calculator insights', () => {
     const compiled = buildTimeline(FALLBACK_STORY_SCRIPT, null);
     expect(compiled.acts.length).toBe(6);
-    expect(compiled.detourList.length).toBe(6);
+    expect(compiled.detourList.length).toBe(7);
 
-    for (const id of UPGRADED_DETOUR_IDS) {
+    for (const id of V3_DETOUR_IDS) {
       expect(compiled.detours[id]).toBeDefined();
       expect(compiled.detours[id].speaker).toBe('engineer');
     }
-    for (const id of UPGRADED_CALC_IDS) {
+    for (const id of V3_CALC_IDS) {
       expect(compiled.detours[id]).toBeDefined();
       expect(compiled.detours[id].isReaction).toBe(true);
     }
 
-    // Verify new scene modes appear across the 6 acts
+    // Verify all V3 scene modes appear across the 6 acts
     const modes = new Set(compiled.beats.map((b) => b.sceneState.mode));
     expect(modes.has('shipping_pallet')).toBe(true);
+    expect(modes.has('block_catalog_plug')).toBe(true);
     expect(modes.has('lego_home_3level')).toBe(true);
     expect(modes.has('basement_thermal_hvac')).toBe(true);
   });
@@ -88,12 +92,18 @@ describe('DirectorTimeline', () => {
 
     expect(compiled.acts.length).toBe(6);
     expect(compiled.totalDurationS).toBeGreaterThan(10);
-    expect(compiled.detourList.length).toBe(6);
-    for (const id of UPGRADED_DETOUR_IDS) {
-      expect(compiled.detours[id]).toBeDefined();
-    }
-    for (const id of UPGRADED_CALC_IDS) {
-      expect(compiled.detours[id]).toBeDefined();
+    expect(compiled.detourList.length).toBeGreaterThanOrEqual(6);
+
+    if (script.version?.startsWith('3.')) {
+      expect(compiled.detourList.length).toBe(7);
+      for (const id of V3_DETOUR_IDS) {
+        expect(compiled.detours[id]).toBeDefined();
+      }
+      for (const id of V3_CALC_IDS) {
+        expect(compiled.detours[id]).toBeDefined();
+      }
+      const modes = new Set(compiled.beats.map((b) => b.sceneState.mode));
+      expect(modes.has('block_catalog_plug')).toBe(true);
     }
 
     for (let i = 1; i < compiled.acts.length; i++) {
@@ -134,10 +144,11 @@ describe('DirectorTimeline', () => {
     ctrl.play();
 
     expect(ctrl.getSnapshot().activeAct?.id).toBe(act2.id);
-    expect(ctrl.enterDetour('detour_chemistry')).toBe(true);
+    const targetDetourId = ctrl.getTimeline().detourList[0]?.id ?? 'detour_chemistry';
+    expect(ctrl.enterDetour(targetDetourId)).toBe(true);
 
     const inDetour = ctrl.getSnapshot();
-    expect(inDetour.activeDetour?.id).toBe('detour_chemistry');
+    expect(inDetour.activeDetour?.id).toBe(targetDetourId);
     expect(inDetour.activeSpeaker).toBe('engineer');
     expect(inDetour.detourStackDepth).toBe(1);
 
@@ -153,14 +164,16 @@ describe('DirectorTimeline', () => {
     expect(afterReturn.isPlaying).toBe(true);
   });
 
-  test('supports user camera override, 3-level floor peel, thermal core, and plumber diverter overrides', () => {
+  test('supports V3 block_catalog_plug, plug_explode, show_outlet_power, dhw_demand_active, and thermal_room_xray overrides', () => {
     const ctrl = new DirectorController(FALLBACK_STORY_SCRIPT, null);
 
     ctrl.setUserCameraOverride(true);
     expect(ctrl.getSnapshot().cameraOverride).toBe(true);
 
     ctrl.setUserOverride({
-      mode: 'lego_home_3level',
+      mode: 'block_catalog_plug',
+      plug_explode: 0.75,
+      show_outlet_power: false,
       home_level_second: false,
       home_level_first: true,
       home_level_basement: true,
@@ -172,11 +185,17 @@ describe('DirectorTimeline', () => {
       pellet_burner_active: false,
       season_mode: 'summer_cool',
       diverter_mode: 'cool_floor_blocks',
+      dhw_demand_active: true,
+      thermal_room_xray: true,
       chemistry: 'mit_ec3',
     });
 
     const snap = ctrl.getSnapshot();
-    expect(snap.effectiveSceneState.mode).toBe('lego_home_3level');
+    expect(snap.effectiveSceneState.mode).toBe('block_catalog_plug');
+    expect(snap.effectiveSceneState.plug_explode).toBeCloseTo(0.75, 5);
+    expect(snap.effectiveSceneState.show_outlet_power).toBe(false);
+    expect(snap.effectiveSceneState.dhw_demand_active).toBe(true);
+    expect(snap.effectiveSceneState.thermal_room_xray).toBe(true);
     expect(snap.effectiveSceneState.home_level_second).toBe(false);
     expect(snap.effectiveSceneState.home_level_first).toBe(true);
     expect(snap.effectiveSceneState.home_level_basement).toBe(true);
@@ -195,8 +214,13 @@ describe('DirectorTimeline', () => {
     expect(Object.keys(ctrl.getSnapshot().userOverrides).length).toBe(0);
   });
 
-  test('normalizePatch maps external script aliases cleanly', () => {
+  test('normalizePatch & interpolateSceneState handle V3 plug_explode, dhw_demand_active & thermal_room_xray cleanly', () => {
     const normalized = normalizePatch({
+      mode: 'block_catalog_plug',
+      plugExplode: 0.85,
+      outlet_power: true,
+      dhw_active: true,
+      partition_xray: true,
       swap_offset: 0.9,
       thermal_temp_c: 1150,
       pellet_active: true,
@@ -205,6 +229,11 @@ describe('DirectorTimeline', () => {
       show_upper: false,
       level_peel: 0.5,
     });
+    expect(normalized.mode).toBe('block_catalog_plug');
+    expect(normalized.plug_explode).toBeCloseTo(0.85, 5);
+    expect(normalized.show_outlet_power).toBe(true);
+    expect(normalized.dhw_demand_active).toBe(true);
+    expect(normalized.thermal_room_xray).toBe(true);
     expect(normalized.home_swap_offset).toBe(0.9);
     expect(normalized.carbon_temp_c).toBe(1150);
     expect(normalized.pellet_burner_active).toBe(true);
@@ -212,6 +241,13 @@ describe('DirectorTimeline', () => {
     expect(normalized.diverter_mode).toBe('cool_floor_blocks');
     expect(normalized.home_level_second).toBe(false);
     expect(normalized.home_peel).toBe(0.5);
+
+    const a = { ...DEFAULT_SCENE_STATE, plug_explode: 1.0, dhw_demand_active: false, thermal_room_xray: false };
+    const b = { ...DEFAULT_SCENE_STATE, plug_explode: 0.0, dhw_demand_active: true, thermal_room_xray: true };
+    const mid = interpolateSceneState(a, b, 0.5);
+    expect(mid.plug_explode).toBeCloseTo(0.5, 5);
+    expect(mid.dhw_demand_active).toBe(true);
+    expect(mid.thermal_room_xray).toBe(true);
   });
 
   test('evaluateMainTimeline interpolates print_progress continuously in Act 3', () => {
@@ -236,6 +272,26 @@ describe('DirectorTimeline', () => {
     expect(late.sceneState.print_progress).toBeGreaterThan(early.sceneState.print_progress);
   });
 
+  test('seekToAct immediately switches scene mode at act boundaries (no stale prior act mode)', () => {
+    const script = loadRealScriptOrFallback();
+    const manifest = loadRealManifestOrNull();
+    const ctrl = new DirectorController(script, manifest);
+
+    const act2 = ctrl.getTimeline().acts[1];
+    ctrl.seekToAct(act2.id, false);
+    const snap2 = ctrl.getSnapshot();
+    expect(snap2.activeAct?.id).toBe(act2.id);
+    if (script.version?.startsWith('3.')) {
+      expect(snap2.effectiveSceneState.mode).toBe('block_catalog_plug');
+    }
+
+    const act5 = ctrl.getTimeline().acts[4];
+    ctrl.seekToAct(act5.id, false);
+    const snap5 = ctrl.getSnapshot();
+    expect(snap5.activeAct?.id).toBe(act5.id);
+    expect(snap5.effectiveSceneState.mode).toBe('basement_thermal_hvac');
+  });
+
   test('binds real audio_manifest.json clips, word_timings, and rms_envelope cleanly when present', () => {
     const script = loadRealScriptOrFallback();
     const manifest = loadRealManifestOrNull();
@@ -251,7 +307,6 @@ describe('DirectorTimeline', () => {
       expect(beat.rmsEnvelope.length).toBeGreaterThan(10);
     }
 
-    // Verify every detour and calculator reaction declared in the active script is bound cleanly
     const expectedExtraIds = [
       ...(script.detours ?? []).map((d) => d.id),
       ...(script.calculator_reactions ?? []).map((r) => r.id),

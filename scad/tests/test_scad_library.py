@@ -755,3 +755,257 @@ class TestHome3LevelThermodynamicsAndLogistics:
             + "\n  - ".join(errors)
             + f"\nInfo: {info}"
         )
+
+
+# ---------------------------------------------------------------------------
+# 11. V3 4-Type Plug-Together Block Catalog, Door Span Scaling & Outlet Safety
+# ---------------------------------------------------------------------------
+
+class TestV3BlockCatalogAndDoorScaling:
+    def test_type1_floor_roof_block_dimensions(self, loaded_parts: dict) -> None:
+        assert "block_type1_floor_roof.stl" in loaded_parts, "Missing block_type1_floor_roof.stl"
+        t1, _ = loaded_parts["block_type1_floor_roof.stl"]
+        xy_min = min(t1.extents_mm[0], t1.extents_mm[1])
+        xy_max = max(t1.extents_mm[0], t1.extents_mm[1])
+        dz = t1.extents_mm[2]
+        assert 285.0 <= xy_min <= 365.0 and 315.0 <= xy_max <= 415.0, (
+            f"block_type1_floor_roof.stl XY={t1.extents_mm[:2]} outside ~300 mm hex module"
+        )
+        assert 55.0 <= dz <= 115.0, (
+            f"block_type1_floor_roof.stl height {dz:.1f} mm outside expected [55, 115] mm"
+        )
+
+    def test_type2_wall_and_outlet_block_dimensions_and_distinctness(
+        self, loaded_parts: dict
+    ) -> None:
+        for req in ("block_type2_wall.stl", "block_type2_wall_outlet.stl"):
+            assert req in loaded_parts, f"Missing {req}"
+        t2, _ = loaded_parts["block_type2_wall.stl"]
+        t2o, _ = loaded_parts["block_type2_wall_outlet.stl"]
+
+        t2_w = max(t2.extents_mm[0], t2.extents_mm[1])
+        t2_t = min(t2.extents_mm[0], t2.extents_mm[1])
+        t2_h = t2.extents_mm[2]
+        assert 550.0 <= t2_w <= 660.0 and 255.0 <= t2_t <= 340.0 and 330.0 <= t2_h <= 415.0, (
+            f"block_type2_wall.stl (W={t2_w:.1f}, T={t2_t:.1f}, H={t2_h:.1f} mm) "
+            f"does not match canonical ~580×280×350 mm wall module"
+        )
+
+        t2o_w = max(t2o.extents_mm[0], t2o.extents_mm[1])
+        t2o_t = min(t2o.extents_mm[0], t2o.extents_mm[1])
+        t2o_h = t2o.extents_mm[2]
+        assert 550.0 <= t2o_w <= 660.0 and 255.0 <= t2o_t <= 355.0 and 330.0 <= t2o_h <= 415.0, (
+            f"block_type2_wall_outlet.stl (W={t2o_w:.1f}, T={t2o_t:.1f}, H={t2o_h:.1f} mm) "
+            f"does not match canonical ~580×280×350 mm wall module"
+        )
+        assert not (
+            abs(t2o.volume_mm3 - t2.volume_mm3) < 1_000.0 and t2o.triangles == t2.triangles
+        ), "block_type2_wall_outlet.stl must contain distinct recessed outlet receptacle geometry"
+
+    def test_type3_single_door_frame_opening_914x2080(self, loaded_parts: dict) -> None:
+        assert "block_type3_door_single.stl" in loaded_parts, "Missing block_type3_door_single.stl"
+        _, mesh = loaded_parts["block_type3_door_single.stl"]
+        d3 = vs.measure_door_frame_opening(mesh)
+        assert 840.0 <= d3["clear_w_mm"] <= 980.0, (
+            f"Type 3 single door clear width {d3['clear_w_mm']:.1f} mm != ~914 mm (details={d3})"
+        )
+        assert 1960.0 <= d3["clear_h_mm"] <= 2180.0, (
+            f"Type 3 single door clear height {d3['clear_h_mm']:.1f} mm != ~2080 mm (details={d3})"
+        )
+        assert 255.0 <= d3["outer_t_mm"] <= 345.0, (
+            f"Type 3 single door thickness {d3['outer_t_mm']:.1f} mm != ~280 mm"
+        )
+        assert d3["lintel_h_mm"] >= 140.0, (
+            f"Type 3 single door lintel height {d3['lintel_h_mm']:.1f} mm too shallow"
+        )
+
+    def test_type4_double_door_frame_opening_1828x2080(self, loaded_parts: dict) -> None:
+        assert "block_type4_door_double.stl" in loaded_parts, "Missing block_type4_door_double.stl"
+        _, mesh = loaded_parts["block_type4_door_double.stl"]
+        d4 = vs.measure_door_frame_opening(mesh)
+        assert 1740.0 <= d4["clear_w_mm"] <= 1920.0, (
+            f"Type 4 double door clear width {d4['clear_w_mm']:.1f} mm != ~1828 mm (details={d4})"
+        )
+        assert 1960.0 <= d4["clear_h_mm"] <= 2180.0, (
+            f"Type 4 double door clear height {d4['clear_h_mm']:.1f} mm != ~2080 mm (details={d4})"
+        )
+        assert 255.0 <= d4["outer_t_mm"] <= 345.0, (
+            f"Type 4 double door thickness {d4['outer_t_mm']:.1f} mm != ~280 mm"
+        )
+
+    def test_double_door_lintel_strictly_exceeds_single_door_lintel(
+        self, loaded_parts: dict
+    ) -> None:
+        for req in ("block_type3_door_single.stl", "block_type4_door_double.stl"):
+            assert req in loaded_parts, f"Missing {req}"
+        d3 = vs.measure_door_frame_opening(loaded_parts["block_type3_door_single.stl"][1])
+        d4 = vs.measure_door_frame_opening(loaded_parts["block_type4_door_double.stl"][1])
+        assert d4["clear_w_mm"] >= 1.75 * d3["clear_w_mm"], (
+            f"Double door clear span {d4['clear_w_mm']:.1f} mm < 1.75x single {d3['clear_w_mm']:.1f} mm"
+        )
+        assert d4["lintel_h_mm"] > d3["lintel_h_mm"] + 5.0, (
+            f"DOOR SPAN SCALING FAIL: double_lintel_h ({d4['lintel_h_mm']:.1f} mm) must strictly "
+            f"exceed single_lintel_h ({d3['lintel_h_mm']:.1f} mm)!"
+        )
+
+    def test_block_catalog_plug_assembled_and_connectors_envelope(
+        self, loaded_parts: dict, loaded_assemblies: dict
+    ) -> None:
+        assert "block_plug_connectors.stl" in loaded_parts, "Missing block_plug_connectors.stl"
+        assert "block_catalog_plug_assembled.stl" in loaded_assemblies, (
+            "Missing block_catalog_plug_assembled.stl"
+        )
+        plugs, _ = loaded_parts["block_plug_connectors.stl"]
+        cat_asm, _ = loaded_assemblies["block_catalog_plug_assembled.stl"]
+        assert plugs.volume_mm3 >= 10_000.0, (
+            f"block_plug_connectors.stl volume {plugs.volume_mm3:.1f} mm³ unrealistically small"
+        )
+        assert cat_asm.extents_mm[2] >= 2200.0, (
+            f"block_catalog_plug_assembled.stl height {cat_asm.extents_mm[2]:.1f} mm < 2200 mm"
+        )
+        assert max(cat_asm.extents_mm[0], cat_asm.extents_mm[1]) >= 2400.0, (
+            f"block_catalog_plug_assembled.stl XY span {cat_asm.extents_mm[:2]} too small"
+        )
+
+    def test_block_catalog_metrics_and_ac_dc_separation(self, tile_metrics_data: dict) -> None:
+        ok, errors, info = vs.validate_v3_block_catalog_metrics(tile_metrics_data)
+        assert ok, (
+            "tile_metrics.json['block_catalog'] audit failed:\n  - "
+            + "\n  - ".join(errors)
+            + f"\nInfo: {info}"
+        )
+        assert (info.get("ac_dc_clearance_mm") or 0.0) >= vs.MIN_OUTLET_AC_DC_CLEARANCE_MM, (
+            f"AC/DC dielectric clearance {info.get('ac_dc_clearance_mm')} mm < 12.0 mm!"
+        )
+
+
+# ---------------------------------------------------------------------------
+# 12. V3 Basement Insulated Thermal Room Containment, Zero-Clash & Metrics
+# ---------------------------------------------------------------------------
+
+class TestV3BasementThermalRoomAudit:
+    @pytest.mark.parametrize("filename", vs.THERMAL_ROOM_BASEMENT_STLS)
+    def test_thermal_room_stl_strictly_in_basement_z_lt_0(
+        self, filename: str, loaded_parts: dict
+    ) -> None:
+        assert filename in loaded_parts, f"Missing {filename}"
+        assert "home_level_underground.stl" in loaded_parts, "Missing home_level_underground.stl"
+        audit, _ = loaded_parts[filename]
+        ug, _ = loaded_parts["home_level_underground.stl"]
+        assert audit.bbox_max[2] < 0.0, (
+            f"{filename} protrudes to/above Z=0 (z_max={audit.bbox_max[2]:.1f} mm); "
+            f"must reside strictly in Basement (Z < 0)"
+        )
+        assert audit.bbox_min[2] >= ug.bbox_min[2] - 50.0, (
+            f"{filename} z_min={audit.bbox_min[2]:.1f} mm drops below Basement slab ({ug.bbox_min[2]:.1f} mm)"
+        )
+        for ax_i, ax_lbl in ((0, "X"), (1, "Y")):
+            assert (
+                audit.bbox_min[ax_i] >= ug.bbox_min[ax_i] - 80.0
+                and audit.bbox_max[ax_i] <= ug.bbox_max[ax_i] + 80.0
+            ), (
+                f"{filename} protrudes outside Basement {ax_lbl} bounds: "
+                f"[{audit.bbox_min[ax_i]:.1f}, {audit.bbox_max[ax_i]:.1f}] vs "
+                f"[{ug.bbox_min[ax_i]:.1f}, {ug.bbox_max[ax_i]:.1f}]"
+            )
+
+    def test_water_heater_and_thermal_equipment_behind_partition(
+        self, loaded_parts: dict
+    ) -> None:
+        for req in (
+            "home_thermal_room_partition.stl",
+            "home_water_heater.stl",
+            "home_carbon_vault.stl",
+            "home_carbon_blocks.stl",
+            "home_pellet_burner.stl",
+        ):
+            assert req in loaded_parts, f"Missing {req}"
+        part, _ = loaded_parts["home_thermal_room_partition.stl"]
+        wh, _ = loaded_parts["home_water_heater.stl"]
+        vault, _ = loaded_parts["home_carbon_vault.stl"]
+        blocks, _ = loaded_parts["home_carbon_blocks.stl"]
+        pellet, _ = loaded_parts["home_pellet_burner.stl"]
+
+        part_y_span = part.bbox_max[1] - part.bbox_min[1]
+        assert part.extents_mm[0] >= 2400.0 and part.extents_mm[2] >= 1200.0, (
+            f"home_thermal_room_partition.stl extents {part.extents_mm} too small to divide Basement"
+        )
+        assert part_y_span >= 175.0, (
+            f"home_thermal_room_partition.stl thickness {part_y_span:.1f} mm < 175 mm"
+        )
+        assert wh.extents_mm[0] >= 480.0 and wh.extents_mm[1] >= 480.0 and wh.extents_mm[2] >= 1200.0, (
+            f"home_water_heater.stl extents {wh.extents_mm} too small for 80-gal indirect tank"
+        )
+
+        partition_inner_y = (part.bbox_max[1] - 50.0) if part_y_span <= 550.0 else (part.bbox_min[1] + 150.0)
+        for eq_name, eq in [
+            ("home_water_heater.stl", wh),
+            ("home_carbon_vault.stl", vault),
+            ("home_carbon_blocks.stl", blocks),
+            ("home_pellet_burner.stl", pellet),
+        ]:
+            assert eq.bbox_min[1] >= partition_inner_y, (
+                f"{eq_name} (y_min={eq.bbox_min[1]:.1f} mm) is NOT cleanly behind "
+                f"home_thermal_room_partition.stl (inner face Y={partition_inner_y:.1f} mm)"
+            )
+
+    @pytest.mark.parametrize(
+        "label,mesh_a_name,mesh_b_name",
+        [
+            ("thermal_vault_vs_water_heater", "home_carbon_vault.stl", "home_water_heater.stl"),
+            ("thermal_water_heater_vs_pellet", "home_water_heater.stl", "home_pellet_burner.stl"),
+            ("thermal_vault_vs_pellet", "home_carbon_vault.stl", "home_pellet_burner.stl"),
+            ("thermal_water_heater_vs_partition", "home_water_heater.stl", "home_thermal_room_partition.stl"),
+        ],
+    )
+    def test_thermal_room_equipment_zero_solid_collision(
+        self, label: str, mesh_a_name: str, mesh_b_name: str, loaded_parts: dict
+    ) -> None:
+        assert mesh_a_name in loaded_parts, f"Missing {mesh_a_name}"
+        assert mesh_b_name in loaded_parts, f"Missing {mesh_b_name}"
+        _, mesh_a = loaded_parts[mesh_a_name]
+        _, mesh_b = loaded_parts[mesh_b_name]
+        res = vs.compute_exact_mesh_clearance(
+            mesh_a,
+            mesh_b,
+            pair_name=label,
+            mesh_a_name=mesh_a_name,
+            mesh_b_name=mesh_b_name,
+            threshold_mm=vs.MIN_THERMAL_EQUIP_CLEARANCE_MM,
+            max_edge_step_mm=15.0,
+            n_surface_samples=35_000,
+        )
+        assert not res.penetration_detected, (
+            f"THERMAL ROOM COLLISION: {mesh_a_name} penetrates {mesh_b_name} "
+            f"(near {res.closest_point_a})!"
+        )
+        assert res.min_distance_mm >= vs.MIN_THERMAL_EQUIP_CLEARANCE_MM, (
+            f"THERMAL ROOM CLEARANCE FAIL ({label}): min_dist={res.min_distance_mm:.2f} mm "
+            f"< {vs.MIN_THERMAL_EQUIP_CLEARANCE_MM:.1f} mm between {res.closest_point_a} "
+            f"and {res.closest_point_b}"
+        )
+
+    def test_thermal_dampers_and_interior_outlet_blocks_elevation(
+        self, loaded_parts: dict
+    ) -> None:
+        for req in ("home_thermal_dampers.stl", "home_outlet_blocks.stl"):
+            assert req in loaded_parts, f"Missing {req}"
+        dampers, _ = loaded_parts["home_thermal_dampers.stl"]
+        outlets, _ = loaded_parts["home_outlet_blocks.stl"]
+        assert dampers.bbox_min[2] < -200.0, (
+            f"home_thermal_dampers.stl z_min={dampers.bbox_min[2]:.1f} mm must originate inside Basement Thermal Room"
+        )
+        assert outlets.bbox_min[2] >= 100.0 and outlets.bbox_max[2] <= 5500.0, (
+            f"home_outlet_blocks.stl Z=[{outlets.bbox_min[2]:.1f}, {outlets.bbox_max[2]:.1f}] mm "
+            f"outside First/Second Floor wall elevations [100, 5500] mm"
+        )
+
+    def test_thermal_room_metrics_insulation_dhw_and_damper_sanity(
+        self, tile_metrics_data: dict
+    ) -> None:
+        ok, errors, info = vs.validate_v3_thermal_room_metrics(tile_metrics_data)
+        assert ok, (
+            "tile_metrics.json['home_3level']['thermal_room'] audit failed:\n  - "
+            + "\n  - ".join(errors)
+            + f"\nInfo: {info}"
+        )

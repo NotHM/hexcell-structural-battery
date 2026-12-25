@@ -3,13 +3,17 @@ import {
   BatteryCharging,
   Boxes,
   DollarSign,
+  Droplets,
+  Eye,
   Flame,
   Home,
   Layers,
+  Lock,
   ShieldCheck,
   Snowflake,
   Sun,
   Truck,
+  Unlock,
   Volume2,
   Wind,
   Wrench,
@@ -26,6 +30,7 @@ import type {
 import {
   computeHomeSystemMetrics,
   computeScaleMetrics,
+  computeThermalRoomMetrics,
 } from '../engine/ScaleCalculator';
 
 export type SimulatorTab = 'home' | 'patio';
@@ -37,13 +42,15 @@ export interface ScaleCalculatorOverlayProps {
   areaM2: number;
   thicknessMm: number;
   chemistry: ChemistryId;
-  // 3-Level LEGO Home inputs
+  // 3-Level LEGO Home + V3 Insulated Thermal Room inputs
   solarPvKw: number;
   windTurbineKw: number;
   carbonTempC: number;
   pelletBackupActive: boolean;
   seasonMode: SeasonHvacMode;
   diverterMode: DiverterMode;
+  dhwDemandActive: boolean;
+  thermalRoomXray: boolean;
   // Shared
   metrics: TileMetrics;
   availableDetourIds: string[];
@@ -80,6 +87,8 @@ export const ScaleCalculatorOverlay: React.FC<ScaleCalculatorOverlayProps> = ({
   pelletBackupActive,
   seasonMode,
   diverterMode,
+  dhwDemandActive,
+  thermalRoomXray,
   metrics,
   availableDetourIds,
   onChangeArea,
@@ -102,19 +111,30 @@ export const ScaleCalculatorOverlay: React.FC<ScaleCalculatorOverlayProps> = ({
     },
     metrics,
   );
+  const thermalRoom = computeThermalRoomMetrics(
+    {
+      carbonTempC,
+      seasonMode,
+      dhwDemandActive,
+      pelletBackupActive,
+    },
+    metrics,
+  );
 
   const powerwallBarPct = Math.min(100, patioResult.powerwallUnits * 50);
 
   const hasDetour = (id: string) => availableDetourIds.includes(id);
 
   const homeInsight =
-    chemistry === 'mit_ec3' && hasDetour('calc_mit_ec3')
-      ? { id: 'calc_mit_ec3', label: 'Hear Engineer on MIT ec³ Shell' }
-      : hasDetour('calc_home_winter')
-        ? { id: 'calc_home_winter', label: 'Hear Basement Thermal Autonomy' }
-        : hasDetour('detour_carbon_thermal')
-          ? { id: 'detour_carbon_thermal', label: 'Hear 1,200 °C Carbon Physics' }
-          : null;
+    seasonMode === 'summer_cool' && dhwDemandActive && hasDetour('calc_dhw_summer')
+      ? { id: 'calc_dhw_summer', label: 'Hear Summer DHW & Sealed Damper' }
+      : chemistry === 'mit_ec3' && hasDetour('calc_mit_ec3')
+        ? { id: 'calc_mit_ec3', label: 'Hear Engineer on MIT ec³ Shell' }
+        : hasDetour('calc_home_winter')
+          ? { id: 'calc_home_winter', label: 'Hear Basement Thermal Autonomy' }
+          : hasDetour('detour_carbon_thermal')
+            ? { id: 'detour_carbon_thermal', label: 'Hear R-42 Thermal Room Physics' }
+            : null;
 
   const patioInsight =
     chemistry === 'mit_ec3' && hasDetour('calc_mit_ec3')
@@ -128,10 +148,10 @@ export const ScaleCalculatorOverlay: React.FC<ScaleCalculatorOverlayProps> = ({
   return (
     <aside
       data-testid="scale-calculator-overlay"
-      className="pointer-events-auto w-[340px] max-w-[calc(100vw-2rem)] max-h-full overflow-y-auto rounded-2xl border border-slate-700/80 bg-studio-900/90 backdrop-blur-xl shadow-2xl shadow-black/60 text-slate-100"
+      className="pointer-events-auto w-[348px] max-w-[calc(100vw-2rem)] max-h-full overflow-y-auto rounded-2xl border border-slate-700/80 bg-studio-900/90 backdrop-blur-xl shadow-2xl shadow-black/60 text-slate-100"
     >
-      {/* Header + 2-Tab Switcher (compact so full Tab 1 fits at 1280x720 with zero scroll) */}
-      <div className="px-3 py-1.5 border-b border-slate-800/80 bg-gradient-to-r from-sky-500/10 via-transparent to-amber-500/10 space-y-1.5">
+      {/* Header + 2-Tab Switcher (compact so full Tab 1 fits cleanly at 1280x720) */}
+      <div className="px-3 py-1.5 border-b border-slate-800/80 bg-gradient-to-r from-sky-500/10 via-transparent to-amber-500/10 space-y-1">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-sky-400 truncate">
             {activeTab === 'home' ? (
@@ -187,138 +207,215 @@ export const ScaleCalculatorOverlay: React.FC<ScaleCalculatorOverlayProps> = ({
       </div>
 
       {activeTab === 'home' ? (
-        <div className="p-2.5 space-y-1.5">
+        <div className="p-2 space-y-1">
           {/* Hero Thermal + Shell Dual-Storage KPI Grid */}
           <div className="grid grid-cols-2 gap-1.5">
-            <div className="rounded-xl border border-amber-500/35 bg-studio-950/85 px-2 py-1.5">
-              <div className="flex items-center justify-between text-[9px] uppercase tracking-wider text-amber-300">
+            <div className="rounded-lg border border-amber-500/35 bg-studio-950/85 px-2 py-1">
+              <div className="flex items-center justify-between text-[9px] uppercase tracking-wider text-amber-300 leading-none">
                 <span className="flex items-center gap-1">
-                  <Flame className="w-3 h-3" /> Carbon Core
+                  <Flame className="w-2.5 h-2.5" /> Carbon Core
                 </span>
                 <span className="font-mono">{Math.round(homeResult.carbonTempC)} °C</span>
               </div>
               <div className="mt-0.5 flex items-baseline gap-1">
-                <span className="text-base font-bold font-mono text-white leading-none">
+                <span className="text-sm font-bold font-mono text-white leading-none">
                   {Math.round(homeResult.carbonCoreKwhTh).toLocaleString()}
                 </span>
-                <span className="text-[10px] font-semibold text-amber-400">kWh_th</span>
-              </div>
-              <div className="text-[9px] text-slate-400 font-mono leading-tight mt-0.5">
-                {homeResult.winterAutonomyDaysTotal.toFixed(1)}d winter autonomy
+                <span className="text-[9px] font-semibold text-amber-400">kWh_th</span>
+                <span className="ml-auto text-[9px] text-slate-400 font-mono">
+                  {homeResult.winterAutonomyDaysTotal.toFixed(1)}d
+                </span>
               </div>
             </div>
 
-            <div className="rounded-xl border border-sky-500/35 bg-studio-950/85 px-2 py-1.5">
-              <div className="flex items-center justify-between text-[9px] uppercase tracking-wider text-sky-300">
+            <div className="rounded-lg border border-sky-500/35 bg-studio-950/85 px-2 py-1">
+              <div className="flex items-center justify-between text-[9px] uppercase tracking-wider text-sky-300 leading-none">
                 <span className="flex items-center gap-1">
-                  <Zap className="w-3 h-3" /> 48V Shell
+                  <Zap className="w-2.5 h-2.5" /> 48V Shell
                 </span>
                 <span className="font-mono">{homeResult.totalBlocks.toLocaleString()} blk</span>
               </div>
               <div className="mt-0.5 flex items-baseline gap-1">
-                <span className="text-base font-bold font-mono text-white leading-none">
+                <span className="text-sm font-bold font-mono text-white leading-none">
                   {homeResult.structuralShellKwhE.toFixed(1)}
                 </span>
-                <span className="text-[10px] font-semibold text-emerald-400">kWh_e</span>
-              </div>
-              <div className="text-[9px] text-slate-400 font-mono leading-tight mt-0.5">
-                Subsoil Cool: {homeResult.subsoilCoolingKw.toFixed(1)} kW
+                <span className="text-[9px] font-semibold text-emerald-400">kWh_e</span>
+                <span className="ml-auto text-[9px] text-slate-400 font-mono">
+                  {homeResult.subsoilCoolingKw.toFixed(1)} kW
+                </span>
               </div>
             </div>
           </div>
 
-          {/* Sliders: Solar PV, Wind Turbine, Carbon Core Temp */}
-          <div className="space-y-1">
-            <div>
-              <div className="flex items-center justify-between text-[10px] leading-tight">
-                <span className="text-slate-300 font-medium flex items-center gap-1">
-                  <Sun className="w-3 h-3 text-amber-400" /> Second Floor Solar PV
+          {/* V3 Partitioned Insulated Basement Thermal Room & Strict Demand-Only Gating Card */}
+          <div
+            data-testid="thermal-room-status-card"
+            className="rounded-lg border border-slate-700/80 bg-studio-950/85 px-2 py-1 space-y-1"
+          >
+            {/* Live Winter-Only Floor Damper Status Badge */}
+            <div className="flex items-center justify-between gap-1.5">
+              <span className="text-[9px] uppercase tracking-wider text-slate-300 font-semibold whitespace-nowrap">
+                Winter Floor Damper
+              </span>
+              <span
+                data-testid="winter-floor-damper-badge"
+                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border font-mono text-[9px] font-semibold whitespace-nowrap ${
+                  thermalRoom.winterFloorDamperOpen
+                    ? 'border-amber-400/60 bg-amber-500/20 text-amber-200'
+                    : 'border-sky-400/60 bg-sky-500/20 text-sky-200'
+                }`}
+              >
+                {thermalRoom.winterFloorDamperOpen ? (
+                  <Unlock className="w-2.5 h-2.5 shrink-0" />
+                ) : (
+                  <Lock className="w-2.5 h-2.5 shrink-0" />
+                )}
+                {thermalRoom.winterFloorDamperLabel}
+              </span>
+            </div>
+
+            {/* On-Demand Water Heater (DHW) & Thermal Room Partition X-Ray Toggles */}
+            <div className="grid grid-cols-2 gap-1 text-[10px]">
+              <button
+                type="button"
+                data-testid="dhw-demand-toggle"
+                onClick={() => onSetOverride({ dhw_demand_active: !dhwDemandActive })}
+                className={`flex items-center justify-center gap-1 py-0.5 px-1.5 rounded-md border font-semibold transition leading-tight ${
+                  dhwDemandActive
+                    ? 'border-rose-400/70 bg-rose-500/20 text-rose-200'
+                    : 'border-slate-700 bg-studio-900/85 text-slate-300 hover:text-white'
+                }`}
+              >
+                <Droplets className="w-3 h-3 shrink-0" />
+                <span className="truncate">
+                  {dhwDemandActive ? '80g DHW: ACTIVE' : 'Water Heater: OFF'}
                 </span>
-                <span className="font-mono font-semibold text-amber-300">{solarPvKw.toFixed(1)} kW</span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="thermal-room-xray-toggle"
+                onClick={() => onSetOverride({ thermal_room_xray: !thermalRoomXray })}
+                className={`flex items-center justify-center gap-1 py-0.5 px-1.5 rounded-md border font-semibold transition leading-tight ${
+                  thermalRoomXray
+                    ? 'border-sky-400/70 bg-sky-500/20 text-sky-200'
+                    : 'border-slate-700 bg-studio-900/85 text-slate-300 hover:text-white'
+                }`}
+              >
+                <Eye className="w-3 h-3 shrink-0" />
+                <span className="truncate">
+                  {thermalRoomXray ? 'R-42 X-Ray: ON' : 'R-42 Wall: SOLID'}
+                </span>
+              </button>
+            </div>
+
+            {/* Compact R-42 Standby Loss, Floor Output & DHW Source Telemetry */}
+            <div className="flex items-center justify-between text-[9px] font-mono text-slate-400 leading-none">
+              <span>R-{thermalRoom.partitionRValue}: {Math.round(thermalRoom.standbyLossW)} W</span>
+              <span className={thermalRoom.floorHeatOutputKw === 0 ? 'text-sky-300' : 'text-amber-300'}>
+                Floor: {thermalRoom.floorHeatOutputKw.toFixed(1)} kW
+              </span>
+              <span className={dhwDemandActive ? 'text-rose-300' : 'text-slate-500'}>
+                {!dhwDemandActive
+                  ? `${thermalRoom.dhwRecoveriesAvailable}× 80g`
+                  : thermalRoom.dhwHeatSource === 'pellet_burner'
+                    ? 'DHW: Pellet'
+                    : 'DHW: Carbon'}
+              </span>
+            </div>
+          </div>
+
+          {/* Compact 2-Col Solar PV + Wind Sliders & Full-Width Carbon Core Temp Slider */}
+          <div className="space-y-0.5">
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <div className="flex items-center justify-between text-[9px] leading-none mb-0.5">
+                  <span className="text-slate-300 font-medium flex items-center gap-0.5 truncate">
+                    <Sun className="w-2.5 h-2.5 text-amber-400 shrink-0" /> Solar PV
+                  </span>
+                  <span className="font-mono font-semibold text-amber-300">{solarPvKw.toFixed(1)} kW</span>
+                </div>
+                <input
+                  type="range"
+                  min={2}
+                  max={16}
+                  step={0.2}
+                  value={solarPvKw}
+                  onChange={(e) => onSetOverride({ solar_pv_kw: Number(e.target.value) })}
+                  aria-label="Rooftop Solar PV kW"
+                  className="w-full accent-amber-400 h-1 bg-slate-800 rounded-lg cursor-pointer block"
+                />
               </div>
-              <input
-                type="range"
-                min={2}
-                max={16}
-                step={0.2}
-                value={solarPvKw}
-                onChange={(e) => onSetOverride({ solar_pv_kw: Number(e.target.value) })}
-                aria-label="Rooftop Solar PV kW"
-                className="w-full accent-amber-400 h-1 bg-slate-800 rounded-lg cursor-pointer"
-              />
+
+              <div>
+                <div className="flex items-center justify-between text-[9px] leading-none mb-0.5">
+                  <span className="text-slate-300 font-medium flex items-center gap-0.5 truncate">
+                    <Wind className="w-2.5 h-2.5 text-sky-400 shrink-0" /> Wind
+                  </span>
+                  <span className="font-mono font-semibold text-sky-300">{windTurbineKw.toFixed(1)} kW</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={5}
+                  step={0.1}
+                  value={windTurbineKw}
+                  onChange={(e) => onSetOverride({ wind_turbine_kw: Number(e.target.value) })}
+                  aria-label="Rooftop Wind Turbine kW"
+                  className="w-full accent-sky-400 h-1 bg-slate-800 rounded-lg cursor-pointer block"
+                />
+              </div>
             </div>
 
             <div>
-              <div className="flex items-center justify-between text-[10px] leading-tight">
+              <div className="flex items-center justify-between text-[9px] leading-none mb-0.5">
                 <span className="text-slate-300 font-medium flex items-center gap-1">
-                  <Wind className="w-3 h-3 text-sky-400" /> Rooftop Wind Turbine
-                </span>
-                <span className="font-mono font-semibold text-sky-300">{windTurbineKw.toFixed(1)} kW</span>
-              </div>
-              <input
-                type="range"
-                min={0}
-                max={5}
-                step={0.1}
-                value={windTurbineKw}
-                onChange={(e) => onSetOverride({ wind_turbine_kw: Number(e.target.value) })}
-                aria-label="Rooftop Wind Turbine kW"
-                className="w-full accent-sky-400 h-1 bg-slate-800 rounded-lg cursor-pointer"
-              />
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between text-[10px] leading-tight">
-                <span className="text-slate-300 font-medium flex items-center gap-1">
-                  <Flame className="w-3 h-3 text-orange-400" /> Basement Carbon Core Temp
+                  <Flame className="w-2.5 h-2.5 text-orange-400" /> Basement Carbon Core Temp
                 </span>
                 <span className="font-mono font-semibold text-orange-300">
                   {Math.round(carbonTempC).toLocaleString()} °C
+                  {thermalRoom.pelletAutoAssistActive ? ' (Pellet)' : ''}
                 </span>
               </div>
               <input
                 type="range"
-                min={400}
+                min={200}
                 max={1400}
                 step={25}
                 value={Math.round(carbonTempC)}
                 onChange={(e) => onSetOverride({ carbon_temp_c: Number(e.target.value) })}
                 aria-label="Basement Carbon Core Temperature in Celsius"
-                className="w-full accent-orange-400 h-1 bg-slate-800 rounded-lg cursor-pointer"
+                className="w-full accent-orange-400 h-1 bg-slate-800 rounded-lg cursor-pointer block"
               />
             </div>
           </div>
 
-          {/* Pellet Burner Backup Toggle (15 kW_th) */}
-          <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-studio-950/75 px-2 py-1">
-            <div className="leading-tight">
-              <div className="text-[10px] font-semibold text-slate-200 flex items-center gap-1">
-                <Flame className="w-3 h-3 text-rose-400" />
-                Pellet Backup ({homeResult.pelletPowerKwTh.toFixed(0)} kW_th · {Math.round(homeResult.pelletEfficiency * 100)}%)
-              </div>
-              <div className="text-[9px] text-slate-400 font-mono">
-                {pelletBackupActive
-                  ? `+${homeResult.pelletBonusDays.toFixed(1)}d hopper (${homeResult.pelletHopperKg} kg)`
-                  : 'Standby (Core-only autonomy)'}
-              </div>
-            </div>
+          {/* Pellet Burner Backup Toggle (compact single row) */}
+          <div className="flex items-center justify-between rounded-lg border border-slate-800 bg-studio-950/75 px-2 py-0.5">
+            <span className="text-[10px] font-semibold text-slate-200 flex items-center gap-1 truncate">
+              <Flame className="w-3 h-3 text-rose-400 shrink-0" />
+              Pellet {homeResult.pelletPowerKwTh.toFixed(0)} kW ({Math.round(homeResult.pelletEfficiency * 100)}%)
+              <span className="text-[9px] font-mono font-normal text-slate-400">
+                · {pelletBackupActive || thermalRoom.pelletAutoAssistActive ? `+${homeResult.pelletBonusDays.toFixed(0)}d` : '<300°C auto'}
+              </span>
+            </span>
             <button
               type="button"
               data-testid="pellet-backup-toggle"
               onClick={() => onSetOverride({ pellet_burner_active: !pelletBackupActive })}
-              className={`px-2 py-0.5 rounded-lg border text-[10px] font-semibold transition ${
-                pelletBackupActive
+              className={`px-2 py-0.5 rounded-md border text-[9px] font-semibold transition shrink-0 ${
+                pelletBackupActive || thermalRoom.pelletAutoAssistActive
                   ? 'border-rose-400/70 bg-rose-500/25 text-rose-200'
                   : 'border-slate-700 bg-studio-900 text-slate-400 hover:text-slate-200'
               }`}
             >
-              {pelletBackupActive ? 'ACTIVE' : 'OFF'}
+              {pelletBackupActive ? 'ACTIVE' : thermalRoom.pelletAutoAssistActive ? 'AUTO' : 'OFF'}
             </button>
           </div>
 
           {/* Season Mode Toggle: Winter Heat / Summer Cool / Dual Flow */}
           <div>
-            <div className="flex items-center justify-between text-[9px] text-slate-400 mb-0.5">
+            <div className="flex items-center justify-between text-[9px] text-slate-400 leading-none mb-0.5">
               <span>Basement · First · Second Floor HVAC</span>
               <span className="font-mono text-sky-300">Subsoil {homeResult.subsoilTempC} °C</span>
             </div>
@@ -345,7 +442,7 @@ export const ScaleCalculatorOverlay: React.FC<ScaleCalculatorOverlayProps> = ({
                             : diverterMode,
                     })
                   }
-                  className={`py-0.5 px-1 rounded-lg border font-semibold transition ${
+                  className={`py-0.5 px-1 rounded-md border font-semibold transition ${
                     seasonMode === mode
                       ? mode === 'winter_heat'
                         ? 'border-amber-400/70 bg-amber-500/20 text-amber-200'
@@ -362,12 +459,12 @@ export const ScaleCalculatorOverlay: React.FC<ScaleCalculatorOverlayProps> = ({
           </div>
 
           {/* Plumber-Accessible Directional Airflow Diverter Toggle */}
-          <div className="rounded-xl border border-slate-800 bg-studio-950/75 px-2 py-1.5 space-y-1">
-            <div className="flex items-center justify-between text-[10px]">
+          <div className="rounded-lg border border-slate-800 bg-studio-950/75 px-2 py-1 space-y-0.5">
+            <div className="flex items-center justify-between text-[9px] leading-none">
               <span className="text-slate-200 font-semibold flex items-center gap-1">
-                <Wrench className="w-3 h-3 text-sky-400" /> Plumber Airflow Diverter
+                <Wrench className="w-2.5 h-2.5 text-sky-400" /> Plumber Airflow Diverter
               </span>
-              <span className="text-[9px] font-mono text-emerald-300">
+              <span className="font-mono text-emerald-300">
                 {diverterMode === 'cool_floor_blocks'
                   ? '90° Cool'
                   : diverterMode === 'heat_floor'
@@ -375,7 +472,7 @@ export const ScaleCalculatorOverlay: React.FC<ScaleCalculatorOverlayProps> = ({
                     : '45° Bypass'}
               </span>
             </div>
-            <div className="grid grid-cols-3 gap-1 text-[10px]">
+            <div className="grid grid-cols-3 gap-1 text-[9px]">
               {(
                 [
                   ['heat_floor', 'Heat Floor', 'plumber-diverter-heat'],
@@ -388,7 +485,7 @@ export const ScaleCalculatorOverlay: React.FC<ScaleCalculatorOverlayProps> = ({
                   type="button"
                   data-testid={tid}
                   onClick={() => onSetOverride({ diverter_mode: mode })}
-                  className={`py-0.5 px-1 rounded-lg border font-medium leading-tight transition ${
+                  className={`py-0.5 px-1 rounded-md border font-medium leading-tight transition ${
                     diverterMode === mode
                       ? mode === 'heat_floor'
                         ? 'border-amber-400/70 bg-amber-500/20 text-amber-200'
@@ -404,10 +501,10 @@ export const ScaleCalculatorOverlay: React.FC<ScaleCalculatorOverlayProps> = ({
             </div>
           </div>
 
-          {/* Compact Logistics + Shell Chemistry Strip */}
-          <div className="rounded-lg bg-studio-950/75 border border-slate-800/80 px-2 py-1 flex items-center justify-between text-[10px] font-mono">
+          {/* Compact Logistics Strip */}
+          <div className="rounded-md bg-studio-950/75 border border-slate-800/80 px-2 py-0.5 flex items-center justify-between text-[9px] font-mono">
             <span className="flex items-center gap-1 text-amber-300">
-              <Truck className="w-3 h-3 shrink-0" />
+              <Truck className="w-2.5 h-2.5 shrink-0" />
               Pickup: {homeResult.pickupBedBlocks} blk
             </span>
             <span className="text-slate-600">|</span>
@@ -422,7 +519,7 @@ export const ScaleCalculatorOverlay: React.FC<ScaleCalculatorOverlayProps> = ({
             <button
               type="button"
               onClick={() => onPlayInsight(homeInsight.id)}
-              className="w-full flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-xl border border-emerald-400/50 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 text-[10px] font-medium transition"
+              className="w-full flex items-center justify-center gap-1.5 px-2 py-0.5 rounded-lg border border-emerald-400/50 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 text-[10px] font-medium transition"
             >
               <Volume2 className="w-3 h-3 text-emerald-400" />
               {homeInsight.label}
@@ -557,7 +654,7 @@ export const ScaleCalculatorOverlay: React.FC<ScaleCalculatorOverlayProps> = ({
           <div className="grid grid-cols-2 gap-1.5 text-[11px]">
             <div className="rounded-lg bg-studio-950/75 border border-slate-800/80 px-2 py-1.5">
               <div className="flex items-center gap-1 text-[9px] text-slate-400">
-                <Boxes className="w-3 h-3 text-sky-400 shrink-0" /> Hex Blocks & Mass
+                <Boxes className="w-3 h-3 text-sky-400 shrink-0" /> Hex Blocks &amp; Mass
               </div>
               <div className="font-mono font-semibold text-white leading-tight mt-0.5">
                 {patioResult.tileCount.toLocaleString()} blocks
@@ -581,7 +678,7 @@ export const ScaleCalculatorOverlay: React.FC<ScaleCalculatorOverlayProps> = ({
 
             <div className="rounded-lg bg-studio-950/75 border border-slate-800/80 px-2 py-1.5">
               <div className="flex items-center gap-1 text-[9px] text-slate-400">
-                <ShieldCheck className="w-3 h-3 text-emerald-400 shrink-0" /> Structural & Life
+                <ShieldCheck className="w-3 h-3 text-emerald-400 shrink-0" /> Structural &amp; Life
               </div>
               <div className="font-mono font-semibold text-white leading-tight mt-0.5">
                 {patioResult.compressiveStrengthMpa} MPa

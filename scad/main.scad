@@ -6,7 +6,13 @@
 
 /* [View & Presentation] */
 // Select primary presentation mode
-view_mode = "cutaway_wedge"; // [assembled, cutaway_half, cutaway_wedge, exploded_layers, print_progress, array_7tile, formwork_mold, demo_print_plate, curb_bms, lego_home_3level, basement_thermal_hvac, shipping_pallet]
+view_mode = "cutaway_wedge"; // [assembled, cutaway_half, cutaway_wedge, exploded_layers, print_progress, array_7tile, formwork_mold, demo_print_plate, curb_bms, lego_home_3level, basement_thermal_hvac, shipping_pallet, block_catalog_4types, block_plug_together, wall_outlet_closeup, basement_thermal_room]
+
+// Plug-Together Catalog joint explosion factor (0 = snapped together .. 1 = exploded)
+plug_explode = 0.0; // [0.0:0.05:1.0]
+
+// Show blind-mate 48V DC & 120V AC power bus connectors in block_plug_together mode
+show_power_bus = true;
 
 // Swap-out structural wall block slide distance on First Floor (mm, used in lego_home_3level)
 swap_offset = 420.0; // [0.0:20.0:900.0]
@@ -160,6 +166,17 @@ if (view_mode == "assembled") {
     hexcell_basement_thermal_hvac();
 } else if (view_mode == "shipping_pallet") {
     hexcell_shipping_pallet();
+} else if (view_mode == "block_catalog_4types") {
+    hexcell_block_catalog_4types();
+} else if (view_mode == "block_plug_together") {
+    hexcell_block_plug_together(
+        plug_explode   = use_animation_t ? (0.5 - 0.5 * cos($t * 360.0)) : plug_explode,
+        show_power_bus = show_power_bus
+    );
+} else if (view_mode == "wall_outlet_closeup") {
+    hexcell_wall_outlet_closeup(show_plugs = show_power_bus);
+} else if (view_mode == "basement_thermal_room") {
+    hexcell_basement_thermal_room();
 } else {
     assert(false, str("Unknown view_mode: ", view_mode));
 }

@@ -169,6 +169,63 @@ COL_WIND_MAST         = [0.88, 0.90, 0.92]; // Matte white architectural wind tu
 COL_WIND_ROTOR        = [0.94, 0.95, 0.96]; // Aerodynamic 3-blade fiberglass wind turbine rotor
 COL_PALLET_WOOD       = [0.68, 0.52, 0.32]; // Heat-treated timber freight shipping pallet
 
+// --- V3 Standardized 4-Type Structural Battery Block Catalog (mm) ---
+// Matches lego_home_3level.scad course grid (580 mm module, 280 mm wall thickness)
+WALL_BLOCK_W               = 580.0;   // Type 2 structural wall block width (mm)
+WALL_BLOCK_H               = 350.0;   // Type 2 structural wall block height (mm)
+WALL_BLOCK_T               = 280.0;   // Standardized wall & door-frame thickness (mm)
+WALL_SHELL_T               = 38.0;    // Outer concrete containment thickness (mm)
+WALL_LEGO_BOSS_D           = 54.0;    // Top vertical LEGO alignment boss diameter (mm)
+WALL_LEGO_BOSS_H           = 16.0;    // Top vertical LEGO alignment boss height (mm)
+WALL_KEY_DEPTH             = 24.0;    // Side dovetail shear key protrusion (mm)
+WALL_KEY_ROOT_W            = 48.0;    // Side dovetail root width along wall depth (mm)
+WALL_KEY_TIP_W             = 64.0;    // Side dovetail tip width along wall depth (mm)
+
+// Built-In Household Outlet Wall Block & Dual-Bus Electrical Safety Separation
+OUTLET_BOX_W               = 114.0;   // NEMA dual-gang recessed box width (mm)
+OUTLET_BOX_H               = 114.0;   // NEMA dual-gang recessed box height (mm)
+OUTLET_BOX_D               = 72.0;    // NEMA dual-gang recessed box depth (mm)
+OUTLET_AC_DC_CLEARANCE_MM  = 24.0;    // Min dielectric clearance between 120V AC & 48V DC (>= 12 mm!)
+PLUG_DC_Z_OFFSET           = -72.0;   // 48V SELV DC blind-mate plug Z offset from mid-block (mm)
+PLUG_AC_Z_OFFSET           = +72.0;   // Isolated 120V AC quick-connect Z offset from mid-block (mm)
+
+// Type 3 Single Door & Type 4 Double Door Modular Structural Frame Kits (mm)
+DOOR_CLEAR_H               = 2080.0;  // Clear passage height (82", mm)
+DOOR_SINGLE_CLEAR_W        = 914.0;   // Type 3 Single Door clear width (36", mm)
+DOOR_SINGLE_OUTER_W        = 1160.0;  // 2 x 580 mm wall course modules (mm)
+DOOR_SINGLE_OUTER_H        = 2475.0;  // Full story wall height (mm)
+DOOR_SINGLE_JAMB_W         = (DOOR_SINGLE_OUTER_W - DOOR_SINGLE_CLEAR_W) / 2.0; // 123.0 mm
+DOOR_SINGLE_THRESHOLD_H    = 40.0;    // Sealed thermal-break threshold height (mm)
+DOOR_SINGLE_LINTEL_H       = 265.0;   // Continuous-CF tension lintel beam depth (mm)
+
+DOOR_DOUBLE_CLEAR_W        = 1828.0;  // Type 4 Double Door clear width (72", mm)
+DOOR_DOUBLE_OUTER_W        = 2320.0;  // 4 x 580 mm wall course modules (mm)
+DOOR_DOUBLE_OUTER_H        = 2475.0;  // Full story wall height (mm)
+DOOR_DOUBLE_JAMB_W         = (DOOR_DOUBLE_OUTER_W - DOOR_DOUBLE_CLEAR_W) / 2.0; // 246.0 mm
+DOOR_DOUBLE_THRESHOLD_H    = 35.0;    // Low-profile weather-sealed threshold height (mm)
+DOOR_DOUBLE_LINTEL_H       = 360.0;   // Deepened CF box-beam lintel (> DOOR_SINGLE_LINTEL_H!)
+
+// --- V3 Partitioned Insulated Basement Thermal Room & 80-gal Indirect DHW (mm) ---
+THERMAL_ROOM_WALL_T        = 220.0;   // R-42 composite concrete + rockwool partition wall (>= 180 mm!)
+THERMAL_ROOM_PARTITION_Y   = -560.0;  // Partition centerline Y in Basement (Thermal Room is Y > -450)
+THERMAL_ROOM_DOOR_X        = 420.0;   // Embedded Type 3 Insulated Single Door X center (mm)
+DHW_TANK_D                 = 610.0;   // 80 gal (300 L) indirect stainless tank OD (mm)
+DHW_TANK_H                 = 1580.0;  // 80 gal indirect stainless tank body height (mm)
+DHW_TANK_GAL               = 80;      // Domestic hot water storage volume (US gal)
+DHW_TANK_L                 = 300;     // Domestic hot water storage volume (Liters)
+DHW_TANK_XY                = [380.0, 1340.0]; // Seated cleanly inside Basement Thermal Room
+
+// --- V3 Material Preview Colors ---
+COL_OUTLET_FACEPLATE       = [0.93, 0.94, 0.95]; // Crisp matte-white/nickel NEMA dual-gang faceplate
+COL_PLUG_AC_EMERALD        = [0.06, 0.72, 0.50]; // Isolated 120V AC Wieland-style quick-connect
+COL_PLUG_DC_AMBER          = [0.96, 0.62, 0.04]; // 48V SELV DC structural battery blade plug
+COL_PLUG_DC_CYAN           = [0.22, 0.74, 0.97]; // 48V SELV DC negative / USB-C PD bus
+COL_ROCKWOOL_INSUL         = [0.82, 0.68, 0.28]; // Golden R-42 mineral rockwool thermal-break core
+COL_DHW_STAINLESS          = [0.78, 0.81, 0.85]; // Brushed 316L stainless indirect water heater jacket
+COL_DHW_COPPER_COIL        = [0.85, 0.45, 0.22]; // Internal helical copper DHW heat-exchange coil
+COL_DAMPER_ANODIZED        = [0.28, 0.34, 0.42]; // Anodized steel Winter-Only Floor Isolation Damper
+COL_DOOR_CF_LINTEL         = [0.18, 0.20, 0.24]; // Exposed continuous carbon-fiber lintel rebar chords
+
 // --- Derived Dimensions Helper ---
 function hex_inner_cavity_w(flat_w = TILE_FLAT_TO_FLAT, wall_t = OUTER_SHELL_WALL_T) =
     flat_w - 2 * wall_t;
@@ -216,19 +273,23 @@ function hexcell_preset(name = "chalmers_nife") =
 
 // --- Compile-Time Manufacturability & Electrical Short-Circuit Safety Guards ---
 module hexcell_validate_params(
-    flat_w       = TILE_FLAT_TO_FLAT,
-    tile_h       = TILE_HEIGHT,
-    wall_t       = OUTER_SHELL_WALL_T,
-    nozzle_d     = NOZZLE_DIAMETER,
-    layer_h      = LAYER_HEIGHT,
-    bead_w       = BEAD_WIDTH,
-    sep_t        = ELECTROLYTE_SEP_T,
-    base_t       = BASE_BARRIER_T,
-    cap_t        = WEAR_CAP_T,
-    n_stacks     = N_CELL_STACKS,
-    bed_t        = CF_ELECTRODE_BED_T,
-    tow_d        = CF_TOW_DIAMETER,
-    interdig_gap = INTERDIG_SEP_GAP
+    flat_w           = TILE_FLAT_TO_FLAT,
+    tile_h           = TILE_HEIGHT,
+    wall_t           = OUTER_SHELL_WALL_T,
+    nozzle_d         = NOZZLE_DIAMETER,
+    layer_h          = LAYER_HEIGHT,
+    bead_w           = BEAD_WIDTH,
+    sep_t            = ELECTROLYTE_SEP_T,
+    base_t           = BASE_BARRIER_T,
+    cap_t            = WEAR_CAP_T,
+    n_stacks         = N_CELL_STACKS,
+    bed_t            = CF_ELECTRODE_BED_T,
+    tow_d            = CF_TOW_DIAMETER,
+    interdig_gap     = INTERDIG_SEP_GAP,
+    ac_dc_clear      = OUTLET_AC_DC_CLEARANCE_MM,
+    thermal_wall_t   = THERMAL_ROOM_WALL_T,
+    single_lintel_h  = DOOR_SINGLE_LINTEL_H,
+    double_lintel_h  = DOOR_DOUBLE_LINTEL_H
 ) {
     assert(flat_w >= 180.0,
            str("TILE_FLAT_TO_FLAT (", flat_w, " mm) too small for structural hex paver (min 180 mm)."));
@@ -248,6 +309,12 @@ module hexcell_validate_params(
            "Outer concrete wall too thin to house interlocking shear key sockets safely.");
     assert(wall_t > BUSBAR_RECESS_D + BUSBAR_ISOLATION_WALL,
            "Outer concrete wall too thin to isolate recessed edge busbar pockets.");
+    assert(ac_dc_clear >= 12.0,
+           str("OUTLET_AC_DC_CLEARANCE_MM (", ac_dc_clear, " mm) < 12.0 mm violates NEC dielectric isolation between 120V AC chase and 48V DC structural electrodes."));
+    assert(thermal_wall_t >= 180.0,
+           str("THERMAL_ROOM_WALL_T (", thermal_wall_t, " mm) < 180.0 mm insufficient for R-40+ insulated Basement Thermal Room partition."));
+    assert(double_lintel_h > single_lintel_h,
+           str("DOOR_DOUBLE_LINTEL_H (", double_lintel_h, " mm) must strictly exceed DOOR_SINGLE_LINTEL_H (", single_lintel_h, " mm) for 2x clear door span."));
 }
 
 // Execute top-level compile-time guards immediately on include

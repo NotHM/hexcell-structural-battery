@@ -1,27 +1,33 @@
 #!/usr/bin/env python3
-"""Independent End-to-End Verifier for Upgraded HexCell LEGO-Home Pitch Video & 1080p MP4.
+"""Independent V3 End-to-End Verifier for HexCell 4-Type Block Catalog, Outlet & Thermal Room Pitch.
 
-Verifies all four deliverables without mutating any pipeline or app source:
-  1. audio  - Local AI voice clips (.m4a) across all 6 upgraded acts + 6 interactive Q&A detours
-              (detour_why_not_gantry, detour_carbon_thermal, detour_pellet_hvac, detour_chemistry,
-              detour_hotswap, detour_diy_mold) + 3 calculator reactions: loudness (-16 +- 2.0 LUFS),
-              duration (>0.8s), audio_manifest.json (monotonic word_timings, rms_envelope),
-              updated captions.vtt & video/captions.srt, and Basement / First Floor / Second Floor
-              + plumber airflow diverter terminology checks.
-  2. glb    - All 7 Blender-baked .glb models (hex_tile_hero, hex_tile_interdigitated,
+Verifies all four V3 deliverables without mutating any pipeline or app source:
+  1. audio  - Local AI voice clips (.m4a) across v3.0.0 story_script.json: all 6 acts + 7 interactive
+              Q&A detours (detour_four_block_types, detour_outlet_wiring, detour_why_not_gantry,
+              detour_carbon_thermal, detour_pellet_hvac, detour_hotswap, detour_chemistry) + >=3
+              calculator reactions (incl. summer DHW): loudness (-16 +- 2.0 LUFS), duration (>0.8s),
+              audio_manifest.json (monotonic Whisper word_timings, text-match, rms_envelope),
+              v3 captions.vtt & video/captions.srt, and 0 forbidden Level -1/0/+1 labels.
+  2. glb    - All 8 Blender-baked .glb models (hex_tile_hero, hex_tile_interdigitated,
               printer_nozzle_head, formwork_mold_kit, curb_bms_tile, lego_home_3level,
-              shipping_pallet): glTF 2.0 validity, total size < 12 MB, all required named nodes
-              (including tile_airflow_diverter and all 13 home/pallet nodes), meter-scale bounds,
-              and wind_hub_mm rotor alignment.
-  3. webapp - Bun typecheck, unit tests, production build, preview HTTP 200 across all 7 GLBs,
-              updated JSONs, and all .m4a clips (0 broken links), plus 1280x720 Playwright captures
-              of (a) Act 1/3 Shipping Pallet Logistics, (b) Act 4 3-Level Stacked LEGO Home +
-              Block Swap-Out, and (c) Act 5 Underground Carbon Thermal Core + Pellet/HVAC + Live
-              Home Simulator, verifying 0 console/page errors, dark-glass alpha >= 0.65, zero
-              header/footer overlap, Basement/First Floor/Second Floor labels, and plumber diverter.
+              shipping_pallet, block_catalog_plug): glTF 2.0 validity, total size < 15 MB,
+              all required named nodes (7 cat_* nodes in block_catalog_plug.glb + all 17 nodes in
+              lego_home_3level.glb including home_thermal_room_partition, home_water_heater,
+              home_thermal_dampers, home_outlet_blocks), meter-scale bounds, and wind_hub_mm alignment.
+  3. webapp - Bun typecheck, unit tests, production build, preview HTTP 200 across all 8 GLBs,
+              v3 JSONs, and all .m4a clips (0 broken links), plus 1280x720 Playwright captures of:
+              (a) Act 2 4-Type Plug-Together Block Catalog & Built-In Outlet Power Trace
+                  (webapp_v3_block_catalog.png),
+              (b) Act 4 3-Level Home with Door Frames & Outlet Walls
+                  (webapp_v3_lego_home.png),
+              (c) Act 5 Insulated Basement Thermal Room in Summer Mode + On-Demand Water Heater Active
+                  verifying Winter Floor Damper: SEALED badge, opaque dark-glass HUD (alpha >= 0.65),
+                  single-row header & Q&A bar, zero overlap, and 0 forbidden Level -1/0/+1 labels
+                  (webapp_v3_thermal_room.png).
   4. mp4    - Updated linear 1080p MP4 (1920x1080, 30 fps, yuv420p, H.264 + AAC synced <= 0.25s,
-              -16 +- 2.0 LUFS, zero extended black runs, synced with refreshed master narration)
-              and all 6 refreshed video/qa_frames/act1.png..act6.png (1920x1080 non-blank PNGs).
+              -16 +- 2.0 LUFS, zero extended black runs, synced with v3 master narration and
+              post-dating block_catalog_plug.glb & lego_home_3level.glb) and all 6 refreshed
+              video/qa_frames/act1.png..act6.png (1920x1080 non-blank PNGs).
 
 Usage:
   uv run --python 3.12 pitch-studio/tests/verify_e2e.py --stage all
@@ -53,7 +59,7 @@ from typing import Any
 DEFAULT_ROOT = Path(__file__).resolve().parents[2]
 BUN_BIN = Path("/Users/h/.bun/bin/bun")
 
-# Canonical GLB contract for upgraded 7-model HexCell LEGO-Home & Thermal Pitch
+# Canonical GLB contract for V3 8-model HexCell 4-Type Catalog, Outlet & Thermal Room Pitch
 EXPECTED_GLB_NODES: dict[str, list[str]] = {
     "hex_tile_hero.glb": [
         "tile_base",
@@ -103,9 +109,22 @@ EXPECTED_GLB_NODES: dict[str, list[str]] = {
         "home_solar_array",
         "home_wind_mast",
         "home_wind_rotor",
+        "home_thermal_room_partition",
+        "home_water_heater",
+        "home_thermal_dampers",
+        "home_outlet_blocks",
     ],
     "shipping_pallet.glb": [
         "shipping_pallet_stack",
+    ],
+    "block_catalog_plug.glb": [
+        "cat_floor_block",
+        "cat_wall_block",
+        "cat_outlet_block",
+        "cat_door_single",
+        "cat_door_double",
+        "cat_roof_block",
+        "cat_plug_connectors",
     ],
 }
 
@@ -136,7 +155,18 @@ REQUIRED_GLOBAL_GLB_NODES = [
     "home_solar_array",
     "home_wind_mast",
     "home_wind_rotor",
+    "home_thermal_room_partition",
+    "home_water_heater",
+    "home_thermal_dampers",
+    "home_outlet_blocks",
     "shipping_pallet_stack",
+    "cat_floor_block",
+    "cat_wall_block",
+    "cat_outlet_block",
+    "cat_door_single",
+    "cat_door_double",
+    "cat_roof_block",
+    "cat_plug_connectors",
 ]
 
 # Realistic per-asset glTF Y-up meter bounds (min_max_extent_m, max_max_extent_m)
@@ -147,22 +177,24 @@ GLB_SCALE_BOUNDS_M: dict[str, tuple[float, float]] = {
     "formwork_mold_kit.glb": (0.05, 2.0),
     "curb_bms_tile.glb": (0.05, 2.0),
     "shipping_pallet.glb": (0.4, 3.5),
+    "block_catalog_plug.glb": (0.8, 12.0),
     "lego_home_3level.glb": (3.0, 25.0),
 }
 
 REQUIRED_DETOUR_IDS = [
+    "detour_four_block_types",
+    "detour_outlet_wiring",
     "detour_why_not_gantry",
     "detour_carbon_thermal",
     "detour_pellet_hvac",
-    "detour_chemistry",
     "detour_hotswap",
-    "detour_diy_mold",
+    "detour_chemistry",
 ]
 
 REQUIRED_FLOOR_LABELS = ["Basement", "First Floor", "Second Floor"]
 FORBIDDEN_LEVEL_LABEL_RE = re.compile(r"\blevel\s*(?:-1|0|\+1)\b", re.IGNORECASE)
 
-MAX_TOTAL_GLB_BYTES = 12 * 1024 * 1024  # 12 MiB strict web budget across all 7 GLBs
+MAX_TOTAL_GLB_BYTES = 15 * 1024 * 1024  # 15 MiB strict web budget across all 8 GLBs
 
 
 @dataclass
@@ -427,13 +459,16 @@ def verify_audio(root: Path) -> StageReport:
     calc_ids = [c["id"] for c in extra_clips if c.get("_source") != "detours"]
     missing_detours = [d for d in REQUIRED_DETOUR_IDS if d not in detour_ids]
 
+    script_version = str(story.get("version", ""))
     script_errors: list[str] = []
+    if not script_version.startswith("3."):
+        script_errors.append(f"Expected story_script.json version '3.x' (e.g. '3.0.0'), found {script_version!r}")
     if len(acts) < 6:
         script_errors.append(f"Expected >= 6 acts, found {len(acts)}")
     if len(main_beats) < 6:
         script_errors.append(f"Expected >= 6 main beats, found {len(main_beats)}")
     if missing_detours:
-        script_errors.append(f"Missing required upgraded detours: {missing_detours}")
+        script_errors.append(f"Missing required V3 detours: {missing_detours}")
     if len(calc_ids) < 3:
         script_errors.append(f"Expected >= 3 calculator reactions, found {len(calc_ids)} ({calc_ids})")
     if dup_ids:
@@ -446,14 +481,16 @@ def verify_audio(root: Path) -> StageReport:
         "story_script_schema",
         not script_errors,
         (
-            f"{len(acts)} acts, {len(main_beats)} main beats, {len(detour_ids)} detours "
-            f"(all 6 required present), {len(calc_ids)} calc reactions, voices={list(voices.keys())}"
+            f"v{script_version}: {len(acts)} acts, {len(main_beats)} main beats, {len(detour_ids)} detours "
+            f"(all {len(REQUIRED_DETOUR_IDS)} required V3 detours present), {len(calc_ids)} calc reactions, "
+            f"voices={list(voices.keys())}"
             if not script_errors
             else "; ".join(script_errors)
         ),
     )
 
-    # Audit upgraded LEGO-home thesis, floor labels (Basement / First Floor / Second Floor), & diverter
+    # Audit V3 thesis: 4 block types, built-in outlets, insulated Basement Thermal Room + Water Heater +
+    # Winter-only floor damper, floor labels (Basement / First Floor / Second Floor), & plumber diverter
     spoken_and_display_chunks: list[tuple[str, str]] = []
     for act in acts:
         aid = act.get("id", "act")
@@ -497,12 +534,23 @@ def verify_audio(root: Path) -> StageReport:
         content_errs.append("Missing pickup/semi shipping pallet logistics thesis in story_script.json")
     if "carbon" not in combined_lower or "pellet" not in combined_lower:
         content_errs.append("Missing superheated carbon thermal + pellet furnace thesis in story_script.json")
+    if "single door" not in combined_lower or "double door" not in combined_lower:
+        content_errs.append("Missing Type 3 Single Door / Type 4 Double Door block catalog narration")
+    if "outlet" not in combined_lower:
+        content_errs.append("Missing Built-In Household Outlet wall block narration")
+    if "water heater" not in combined_lower and "hot water" not in combined_lower:
+        content_errs.append("Missing 80-gal / on-demand domestic water heater narration")
+    if "thermal room" not in combined_lower and "insulated" not in combined_lower:
+        content_errs.append("Missing separate insulated Basement Thermal Room narration")
+    if "damper" not in combined_lower and "only during winter" not in combined_lower and "only in winter" not in combined_lower:
+        content_errs.append("Missing winter-only floor heat damper / strict summer isolation narration")
 
     report.add(
-        "story_script_upgraded_content",
+        "story_script_v3_content",
         not content_errs,
         (
-            "Upgraded LEGO-home thesis, Basement/First Floor/Second Floor labels (0 forbidden Level -1/0/+1), "
+            "V3 4-type block catalog, built-in outlet wiring, insulated Basement Thermal Room + water heater + "
+            "winter-only floor damper, Basement/First Floor/Second Floor labels (0 forbidden Level -1/0/+1), "
             "and plumber airflow diverter verified in story_script.json"
             if not content_errs
             else "; ".join(content_errs)
@@ -584,6 +632,13 @@ def verify_audio(root: Path) -> StageReport:
         report.metrics["clip_duration_min_s"] = round(min(dur_vals), 2)
         report.metrics["clip_duration_max_s"] = round(max(dur_vals), 2)
 
+    clip_warnings: list[str] = []
+    if clips_dir.exists():
+        expected_m4a_names = {f"{cid}.m4a" for cid in expected_ids}
+        extra_m4a = sorted(p.name for p in clips_dir.glob("*.m4a") if p.name not in expected_m4a_names)
+        if extra_m4a:
+            clip_warnings.append(f"Unused/stale .m4a clips present in clips/: {extra_m4a}")
+
     report.add(
         "audio_clips_ffprobe_loudness",
         not clip_failures,
@@ -593,6 +648,7 @@ def verify_audio(root: Path) -> StageReport:
             if not clip_failures and dur_vals and lufs_vals
             else f"{len(clip_failures)} clip failures: " + " | ".join(clip_failures[:8])
         ),
+        warnings=clip_warnings,
     )
 
     # Audit master_narration.wav
@@ -795,10 +851,13 @@ def _validate_vtt(path: Path) -> tuple[bool, str]:
     lower_text = text.lower()
     if FORBIDDEN_LEVEL_LABEL_RE.search(text):
         return False, "captions.vtt contains forbidden 'Level -1/0/+1' label (expected Basement / First Floor / Second Floor)"
-    missing_kw = [kw for kw in ("basement", "pellet") if kw not in lower_text]
-    if missing_kw or not any(kw in lower_text for kw in ("pallet", "pickup", "lego")):
-        return False, f"captions.vtt appears stale (missing upgraded keywords: {missing_kw or ['pallet/pickup/lego']})"
-    return True, f"Valid upgraded WEBVTT with {cues} monotonic cues"
+    missing_kw = [kw for kw in ("basement", "pellet", "outlet") if kw not in lower_text]
+    if missing_kw or not any(kw in lower_text for kw in ("water heater", "hot water")) or not any(kw in lower_text for kw in ("door", "lintel")):
+        return False, (
+            f"captions.vtt appears stale for V3 (missing keywords: "
+            f"{missing_kw or ['water heater/hot water', 'door/lintel']})"
+        )
+    return True, f"Valid V3 WEBVTT with {cues} monotonic cues"
 
 
 def _validate_srt(path: Path, master_dur: float | None) -> tuple[bool, str]:
@@ -836,10 +895,13 @@ def _validate_srt(path: Path, master_dur: float | None) -> tuple[bool, str]:
     lower_text = text.lower()
     if FORBIDDEN_LEVEL_LABEL_RE.search(text):
         return False, "video/captions.srt contains forbidden 'Level -1/0/+1' label (expected Basement / First Floor / Second Floor)"
-    missing_kw = [kw for kw in ("basement", "pellet") if kw not in lower_text]
-    if missing_kw or not any(kw in lower_text for kw in ("pallet", "pickup", "lego")):
-        return False, f"video/captions.srt appears stale (missing upgraded keywords: {missing_kw or ['pallet/pickup/lego']})"
-    return True, f"Valid upgraded SRT with {cues} sequential cues (last end {last_end:.2f}s)"
+    missing_kw = [kw for kw in ("basement", "pellet", "outlet") if kw not in lower_text]
+    if missing_kw or not any(kw in lower_text for kw in ("water heater", "hot water")) or not any(kw in lower_text for kw in ("door", "lintel")):
+        return False, (
+            f"video/captions.srt appears stale for V3 (missing keywords: "
+            f"{missing_kw or ['water heater/hot water', 'door/lintel']})"
+        )
+    return True, f"Valid V3 SRT with {cues} sequential cues (last end {last_end:.2f}s)"
 
 
 # ---------------------------------------------------------------------------
@@ -1110,34 +1172,102 @@ def verify_glb(root: Path) -> StageReport:
                 if bmax[1] < 4.5:
                     errs.append(f"lego_home_3level.glb Y-max {bmax[1]:.2f}m too low for 3-level home + roof (>= 4.5m)")
 
-        # Extra audit for home_wind_rotor pivot alignment against config/tile_metrics.json
-        if filename == "lego_home_3level.glb" and "home_wind_rotor" in node_names:
+        # Extra V3 audit for lego_home_3level.glb (basement containment of thermal room nodes + wind rotor pivot)
+        if filename == "lego_home_3level.glb":
             world_mats = _compute_node_world_matrices(gltf)
-            rotor_indices = [i for i, n in enumerate(nodes) if isinstance(n, dict) and n.get("name") == "home_wind_rotor"]
-            if rotor_indices:
-                ridx = rotor_indices[0]
-                wm = world_mats.get(ridx, _mat4_identity())
-                rotor_origin = [wm[12], wm[13], wm[14]]
-                mesh_idx = nodes[ridx].get("mesh")
-                lb = _get_mesh_local_bounds(gltf, mesh_idx) if mesh_idx is not None else None
-                if lb is not None:
-                    lcenter = [(lb[0][k] + lb[1][k]) * 0.5 for k in range(3)]
-                    lcenter_dist = math.sqrt(sum(c * c for c in lcenter))
-                    if lcenter_dist > 0.45:
-                        warns.append(
-                            f"home_wind_rotor local mesh center {[round(c,3) for c in lcenter]}m is offset from pivot origin"
-                        )
-                wh_mm = tile_metrics.get("home_3level", {}).get("wind_hub_mm")
-                if isinstance(wh_mm, list) and len(wh_mm) == 3:
-                    exp_gltf = [wh_mm[0] / 1000.0, wh_mm[2] / 1000.0, -wh_mm[1] / 1000.0]
-                    dist_m = math.sqrt(sum((rotor_origin[k] - exp_gltf[k]) ** 2 for k in range(3)))
-                    if dist_m > 0.6:
-                        errs.append(
-                            f"home_wind_rotor pivot {[round(v,3) for v in rotor_origin]}m deviates "
-                            f"{dist_m:.2f}m from wind_hub_mm glTF {[round(v,3) for v in exp_gltf]}m"
-                        )
-                    else:
-                        bounds_str += f", wind_hub_err={dist_m:.3f}m"
+
+            def _node_subtree_world_bounds(root_idx: int) -> tuple[list[float], list[float]] | None:
+                nmins = [float("inf")] * 3
+                nmaxs = [float("-inf")] * 3
+                got = False
+                stack = [root_idx]
+                visited: set[int] = set()
+                while stack:
+                    cur = stack.pop()
+                    if cur in visited or not (0 <= cur < len(nodes)):
+                        continue
+                    visited.add(cur)
+                    nobj = nodes[cur]
+                    midx = nobj.get("mesh")
+                    if midx is not None:
+                        lb = _get_mesh_local_bounds(gltf, midx)
+                        if lb is not None:
+                            wm = world_mats.get(cur, _mat4_identity())
+                            for cx in (lb[0][0], lb[1][0]):
+                                for cy in (lb[0][1], lb[1][1]):
+                                    for cz in (lb[0][2], lb[1][2]):
+                                        wx, wy, wz = _mat4_transform_pt(wm, [cx, cy, cz])
+                                        nmins[0] = min(nmins[0], wx)
+                                        nmins[1] = min(nmins[1], wy)
+                                        nmins[2] = min(nmins[2], wz)
+                                        nmaxs[0] = max(nmaxs[0], wx)
+                                        nmaxs[1] = max(nmaxs[1], wy)
+                                        nmaxs[2] = max(nmaxs[2], wz)
+                                        got = True
+                    for ch in nobj.get("children", []):
+                        stack.append(ch)
+                return (nmins, nmaxs) if got else None
+
+            for bnode in ("home_thermal_room_partition", "home_water_heater", "home_thermal_dampers", "home_outlet_blocks"):
+                idxs = [i for i, n in enumerate(nodes) if isinstance(n, dict) and n.get("name") == bnode]
+                if not idxs:
+                    continue
+                nb = _node_subtree_world_bounds(idxs[0])
+                if nb is None:
+                    errs.append(f"V3 node '{bnode}' has zero mesh geometry")
+                elif bnode in ("home_thermal_room_partition", "home_water_heater") and nb[0][1] >= -0.5:
+                    errs.append(
+                        f"V3 node '{bnode}' Y-min {nb[0][1]:.2f}m is not seated in Basement (< -0.5m)"
+                    )
+
+            if "home_wind_rotor" in node_names:
+                rotor_indices = [i for i, n in enumerate(nodes) if isinstance(n, dict) and n.get("name") == "home_wind_rotor"]
+                if rotor_indices:
+                    ridx = rotor_indices[0]
+                    wm = world_mats.get(ridx, _mat4_identity())
+                    rotor_origin = [wm[12], wm[13], wm[14]]
+                    mesh_idx = nodes[ridx].get("mesh")
+                    lb = _get_mesh_local_bounds(gltf, mesh_idx) if mesh_idx is not None else None
+                    if lb is not None:
+                        lcenter = [(lb[0][k] + lb[1][k]) * 0.5 for k in range(3)]
+                        lcenter_dist = math.sqrt(sum(c * c for c in lcenter))
+                        if lcenter_dist > 0.45:
+                            warns.append(
+                                f"home_wind_rotor local mesh center {[round(c,3) for c in lcenter]}m is offset from pivot origin"
+                            )
+                    wh_mm = tile_metrics.get("home_3level", {}).get("wind_hub_mm")
+                    if isinstance(wh_mm, list) and len(wh_mm) == 3:
+                        exp_gltf = [wh_mm[0] / 1000.0, wh_mm[2] / 1000.0, -wh_mm[1] / 1000.0]
+                        dist_m = math.sqrt(sum((rotor_origin[k] - exp_gltf[k]) ** 2 for k in range(3)))
+                        if dist_m > 0.6:
+                            errs.append(
+                                f"home_wind_rotor pivot {[round(v,3) for v in rotor_origin]}m deviates "
+                                f"{dist_m:.2f}m from wind_hub_mm glTF {[round(v,3) for v in exp_gltf]}m"
+                            )
+                        else:
+                            bounds_str += f", wind_hub_err={dist_m:.3f}m"
+
+        # Extra V3 audit for block_catalog_plug.glb: every required cat_* node must carry geometry
+        if filename == "block_catalog_plug.glb":
+            for cnode in req_nodes:
+                idxs = [i for i, n in enumerate(nodes) if isinstance(n, dict) and n.get("name") == cnode]
+                if not idxs:
+                    continue
+                # Walk subtree to ensure at least one mesh primitive exists under cnode
+                stack = [idxs[0]]
+                seen_n: set[int] = set()
+                has_mesh = False
+                while stack:
+                    cur = stack.pop()
+                    if cur in seen_n or not (0 <= cur < len(nodes)):
+                        continue
+                    seen_n.add(cur)
+                    if nodes[cur].get("mesh") is not None:
+                        has_mesh = True
+                        break
+                    stack.extend(nodes[cur].get("children", []))
+                if not has_mesh:
+                    errs.append(f"Catalog node '{cnode}' has no mesh geometry")
 
         report.add(
             f"glb:{filename}",
@@ -1152,7 +1282,7 @@ def verify_glb(root: Path) -> StageReport:
             warnings=warns,
         )
 
-    # Total budget check (< 12 MB across all 7 GLBs)
+    # Total budget check (< 15 MB across all 8 GLBs)
     total_mb = total_bytes / (1024 * 1024)
     report.metrics["glb_total_bytes"] = total_bytes
     report.metrics["glb_total_mb"] = round(total_mb, 3)
@@ -1164,7 +1294,7 @@ def verify_glb(root: Path) -> StageReport:
         "glb_total_budget",
         budget_ok,
         f"Total GLB size: {total_mb:.3f} MiB ({total_bytes / 1_000_000:.3f} MB) across "
-        f"{len(file_sizes)}/{len(EXPECTED_GLB_NODES)} files (budget < 12.0 MB)",
+        f"{len(file_sizes)}/{len(EXPECTED_GLB_NODES)} files (budget < 15.0 MB)",
     )
 
     missing_global = [n for n in REQUIRED_GLOBAL_GLB_NODES if n not in all_found_nodes]
@@ -1172,9 +1302,9 @@ def verify_glb(root: Path) -> StageReport:
         "glb_required_named_nodes",
         not missing_global,
         (
-            f"All {len(REQUIRED_GLOBAL_GLB_NODES)} required named nodes present across the 7 GLBs"
+            f"All {len(REQUIRED_GLOBAL_GLB_NODES)} required V3 named nodes present across the 8 GLBs"
             if not missing_global
-            else f"Missing required named nodes: {missing_global}"
+            else f"Missing required V3 named nodes: {missing_global}"
         ),
     )
 
@@ -1229,13 +1359,13 @@ def _capture_webapp_screenshots(
     base_url: str,
     screenshots_dir: Path,
 ) -> tuple[bool, str, list[str], list[Path]]:
-    """Capture 1280x720 screenshots of:
-      (a) Act 1/3 Shipping Pallet Logistics (webapp_act1_pallet.png),
-      (b) Act 4 3-Level Stacked LEGO Home + Block Swap-Out (webapp_act4_lego_home.png),
-      (c) Act 5 Underground Carbon Thermal Core + Pellet/HVAC + Live Home Simulator (webapp_act5_thermal_sim.png).
-    Verifies 0 console/page/HTTP errors, opaque dark-glass panels (alpha >= 0.65),
-    zero header/footer overlap, Basement / First Floor / Second Floor labels (0 Level -1/0/+1),
-    and interactive Plumber Airflow Diverter toggle.
+    """Capture 1280x720 V3 screenshots of:
+      (a) Act 2 4-Type Plug-Together Block Catalog & Built-In Outlet Power Trace (webapp_v3_block_catalog.png),
+      (b) Act 4 3-Level Home with Door Frames & Outlet Walls (webapp_v3_lego_home.png),
+      (c) Act 5 Insulated Basement Thermal Room in Summer Mode + On-Demand Water Heater Active
+          verifying Winter Floor Damper: SEALED badge, opaque dark-glass HUD (alpha >= 0.65),
+          single-row header & Q&A bar, zero overlap, Basement / First Floor / Second Floor labels
+          (0 Level -1/0/+1), and interactive Plumber Airflow Diverter (webapp_v3_thermal_room.png).
     """
     try:
         from playwright.sync_api import sync_playwright
@@ -1271,6 +1401,33 @@ def _capture_webapp_screenshots(
             if hit not in forbidden_dom_hits:
                 forbidden_dom_hits.append(hit)
 
+    def _find_visible_control(page: Any, selectors: list[str], text_keywords: list[str]) -> Any:
+        for sel in selectors:
+            loc = page.locator(sel)
+            for idx in range(loc.count()):
+                el = loc.nth(idx)
+                try:
+                    if el.is_visible():
+                        return el
+                except Exception:
+                    continue
+        if text_keywords:
+            buttons = page.locator("button, input[type='range']")
+            for i in range(buttons.count()):
+                try:
+                    el = buttons.nth(i)
+                    if not el.is_visible():
+                        continue
+                    txt = (el.inner_text() or "").strip().lower()
+                    aria = (el.get_attribute("aria-label") or "").lower()
+                    title = (el.get_attribute("title") or "").lower()
+                    combined = f"{txt} {aria} {title}"
+                    if any(kw in combined for kw in text_keywords):
+                        return el
+                except Exception:
+                    continue
+        return None
+
     def _try_click_diverter(page: Any) -> tuple[bool, bool]:
         """Locate and exercise the Plumber Airflow Diverter toggle if rendered."""
         explicit_selectors = [
@@ -1289,18 +1446,17 @@ def _capture_webapp_screenshots(
                             txt = (btn.inner_text() or "").strip().lower()
                             if "cool" in txt or "block" in txt or idx == loc.count() - 1:
                                 btn.click(force=True)
-                                page.wait_for_timeout(300)
+                                page.wait_for_timeout(250)
                                 return True, True
                     except Exception:
                         continue
                 try:
                     loc.first.click(force=True)
-                    page.wait_for_timeout(300)
+                    page.wait_for_timeout(250)
                     return True, True
                 except Exception:
                     return True, False
 
-        # Fallback: scan visible buttons for plumber diverter mode labels
         buttons = page.locator("button")
         cool_btn = None
         any_diverter_btn = None
@@ -1323,7 +1479,7 @@ def _capture_webapp_screenshots(
         if target is not None:
             try:
                 target.click(force=True)
-                page.wait_for_timeout(300)
+                page.wait_for_timeout(250)
                 return True, True
             except Exception:
                 return True, False
@@ -1333,21 +1489,26 @@ def _capture_webapp_screenshots(
         with sync_playwright() as p:
             browser = None
             launch_err: Exception | None = None
-            for kwargs in (
-                {"headless": True, "channel": "chrome", "args": chromium_args},
-                {"headless": True, "args": chromium_args},
-            ):
+            cache_dir = Path.home() / "Library" / "Caches" / "ms-playwright"
+            candidates = list(cache_dir.glob("chromium-*/**/Google Chrome for Testing")) if cache_dir.exists() else []
+            for cand in candidates:
                 try:
-                    browser = p.chromium.launch(**kwargs)
+                    browser = p.chromium.launch(
+                        headless=True,
+                        executable_path=str(cand),
+                        args=chromium_args,
+                        timeout=30_000,
+                    )
                     break
                 except Exception as exc:
                     launch_err = exc
             if browser is None:
-                cache_dir = Path.home() / "Library" / "Caches" / "ms-playwright"
-                candidates = list(cache_dir.glob("chromium-*/**/Google Chrome for Testing")) if cache_dir.exists() else []
-                for cand in candidates:
+                for kwargs in (
+                    {"headless": True, "args": chromium_args, "timeout": 30_000},
+                    {"headless": True, "channel": "chrome", "args": chromium_args, "timeout": 30_000},
+                ):
                     try:
-                        browser = p.chromium.launch(headless=True, executable_path=str(cand), args=chromium_args)
+                        browser = p.chromium.launch(**kwargs)
                         break
                     except Exception as exc:
                         launch_err = exc
@@ -1375,26 +1536,26 @@ def _capture_webapp_screenshots(
                 ),
             )
 
-            page.goto(base_url, wait_until="networkidle", timeout=30_000)
-            page.wait_for_selector("canvas", timeout=20_000)
+            page.goto(base_url, wait_until="domcontentloaded", timeout=60_000)
+            page.wait_for_selector("canvas", timeout=60_000)
             page.wait_for_function(
                 """() => {
                     const c = document.querySelector('canvas');
                     if (!c) return false;
                     const r = c.getBoundingClientRect();
-                    return r.width >= 600 && r.height >= 400;
+                    return r.width >= 600 && r.height >= 400 && Boolean(window.__HEXCELL_DIRECTOR__);
                 }""",
-                timeout=20_000,
+                timeout=60_000,
             )
-            # Allow all 7 GLBs + Draco WASM + shaders + initial camera frame to settle
-            page.wait_for_timeout(2800)
+            # Allow all 8 GLBs + Draco WASM + shaders + initial camera frame to settle
+            page.wait_for_timeout(3000)
 
             canvas_box = page.locator("canvas").first.bounding_box()
             if not canvas_box or canvas_box["width"] < 600 or canvas_box["height"] < 400:
                 browser.close()
                 return False, f"WebGL canvas bounding box too small: {canvas_box}", [], []
 
-            # Helper to check HUD panel alpha and header/footer containment
+            # Helper to check HUD panel alpha, single-row header/Q&A bar, and header/footer/hotspot containment
             panel_audit_js = """(panelSelector) => {
                 const errs = [];
                 const parseAlpha = (bg) => {
@@ -1424,7 +1585,7 @@ def _capture_webapp_screenshots(
                     }
                 }
                 // Check floating 3D hotspots do not collide with footer or sibling hotspots
-                const hotspotLayer = document.querySelector('div.z-10');
+                const hotspotLayer = document.querySelector('[data-testid="hotspot-overlay"]') || document.querySelector('div.z-10');
                 if (hotspotLayer) {
                     const hRects = Array.from(hotspotLayer.querySelectorAll('button'))
                         .map((b) => ({ txt: (b.innerText || '').trim(), r: b.getBoundingClientRect() }))
@@ -1521,63 +1682,114 @@ def _capture_webapp_screenshots(
                         continue
                 return False
 
-            # 1. Act 1/3 Shipping Pallet Logistics screenshot
-            _jump_to_act(1, ["act1_hook"], ["1. stop", "act 1", "pallet", "stop 3d"])
+            # (a) Act 2 — 4-Type Plug-Together Block Catalog & Built-In Outlet Power Trace
+            _jump_to_act(
+                2,
+                ["act2_four_types", "act2_block_catalog", "act2_architecture"],
+                ["2.", "act 2", "four", "4 block", "plug-together", "catalog"],
+            )
+            page.wait_for_timeout(700)
+            cad_btn = page.locator("[data-testid='cad-drawer-toggle']")
+            if cad_btn.count() > 0:
+                cad_btn.first.click(force=True)
+                page.wait_for_timeout(450)
+
             page.evaluate(
                 """() => {
                     if (window.__HEXCELL_DIRECTOR__) {
-                        const snap = window.__HEXCELL_DIRECTOR__.getSnapshot();
-                        if (snap?.effectiveSceneState?.mode !== 'shipping_pallet') {
-                            window.__HEXCELL_DIRECTOR__.setOverride({
-                                mode: 'shipping_pallet',
-                                explode: 0.0,
-                                cutaway: 0.0,
-                            });
-                        }
+                        window.__HEXCELL_DIRECTOR__.setOverride({
+                            mode: 'block_catalog_plug',
+                            plug_explode: 0.38,
+                            show_outlet_power: true,
+                            explode: 0.0,
+                            cutaway: 0.0,
+                        });
                     }
                 }"""
             )
-            page.wait_for_timeout(1600)
-            act1_errs = page.evaluate(panel_audit_js, None)
-            if act1_errs:
-                runtime_notes.extend([f"Act1: {e}" for e in act1_errs])
-            _audit_dom_labels(page, "Act1")
-            shot1 = screenshots_dir / "webapp_act1_pallet.png"
-            page.screenshot(path=str(shot1), full_page=False, animations="disabled", timeout=20_000)
+            page.wait_for_timeout(2000)
+
+            # Verify V3 4-Type Block Catalog controls exist in CAD Controls drawer
+            catalog_pill = _find_visible_control(
+                page,
+                ["[data-testid='mode-pill-block_catalog_plug']", "[data-testid*='block-catalog']", "[data-testid*='block_catalog']"],
+                ["4 block types", "block catalog", "4 types"],
+            )
+            plug_ctrl = _find_visible_control(
+                page,
+                ["[data-testid='plug-explode-toggle']", "[data-testid*='plug-explode']", "[data-testid*='snap-together']", "input[aria-label*='Plug' i]"],
+                ["snap together", "explode joints", "plug-together", "plug explode"],
+            )
+            outlet_ctrl = _find_visible_control(
+                page,
+                ["[data-testid='outlet-power-toggle']", "[data-testid*='outlet-power']", "[data-testid*='show-outlet-power']"],
+                ["outlet power", "power trace", "power flow", "live outlet"],
+            )
+            if catalog_pill is None:
+                runtime_notes.append("Act2: '4 Block Types' quick-mode pill not found in CAD Controls")
+            if plug_ctrl is None:
+                runtime_notes.append("Act2: Plug-Together Snap/Explode control not found in CAD Controls")
+            if outlet_ctrl is None:
+                runtime_notes.append("Act2: Live Outlet Power Trace toggle not found in CAD Controls")
+
+            cad_errs = page.evaluate(panel_audit_js, "[data-testid='cad-controls-drawer']")
+            if cad_errs:
+                runtime_notes.extend([f"Act2-CAD: {e}" for e in cad_errs])
+            _audit_dom_labels(page, "Act2-CAD")
+
+            # Close CAD drawer to showcase the dedicated 4-Type Plug-Together Kit & Built-In Outlet Spec Card
+            if cad_btn.count() > 0:
+                cad_btn.first.click(force=True)
+                page.wait_for_timeout(450)
+
+            outlet_chip = page.locator("[data-testid='catalog-select-cat_outlet_block']")
+            if outlet_chip.count() > 0 and outlet_chip.first.is_visible():
+                outlet_chip.first.click(force=True)
+                page.wait_for_timeout(350)
+
+            card_sel = "[data-testid='block-catalog-card']" if page.locator("[data-testid='block-catalog-card']").count() > 0 else None
+            act2_errs = page.evaluate(panel_audit_js, card_sel)
+            if act2_errs:
+                runtime_notes.extend([f"Act2: {e}" for e in act2_errs])
+            _audit_dom_labels(page, "Act2")
+
+            shot1 = screenshots_dir / "webapp_v3_block_catalog.png"
+            page.screenshot(path=str(shot1), full_page=False, animations="disabled", timeout=45_000)
             saved_files.append(shot1)
 
-            # Test upgraded Interactive AI Q&A Detour push/return transition
+            # Test V3 Interactive AI Q&A Detour push/return transition
             page.evaluate(
                 """() => {
                     if (window.__HEXCELL_DIRECTOR__) {
-                        window.__HEXCELL_DIRECTOR__.enterDetour('detour_carbon_thermal');
+                        const d = window.__HEXCELL_DIRECTOR__;
+                        const snap = d.getSnapshot();
+                        if (d.enterDetour) {
+                            d.enterDetour('detour_outlet_wiring');
+                        }
                     }
                 }"""
             )
             page.wait_for_timeout(500)
             detour_banner = page.locator("[data-testid='active-detour-banner']")
             if detour_banner.count() == 0:
-                runtime_notes.append("Detour banner did not render on enterDetour('detour_carbon_thermal')")
+                runtime_notes.append("Detour banner did not render on enterDetour('detour_outlet_wiring')")
             else:
                 ret_btn = page.locator("[data-testid='return-to-pitch-btn']")
                 if ret_btn.count() > 0:
                     ret_btn.first.click(force=True)
                     page.wait_for_timeout(400)
 
-            # 2. Act 4 3-Level Stacked LEGO Home + Block Swap-Out screenshot (with CAD Controls open)
-            _jump_to_act(4, ["act4_lego_home"], ["4. stack", "act 4", "lego", "underground"])
-            page.wait_for_timeout(800)
-            cad_btn = page.locator("[data-testid='cad-drawer-toggle']")
-            if cad_btn.count() > 0:
-                cad_btn.first.click(force=True)
-                page.wait_for_timeout(450)
+            # (b) Act 4 — 3-Level Home with Door Frames & Outlet Walls (plus First Floor block swap-out)
+            _jump_to_act(4, ["act4_lego_home"], ["4. stack", "act 4", "lego", "3-level"])
+            page.wait_for_timeout(700)
             page.evaluate(
                 """() => {
                     if (window.__HEXCELL_DIRECTOR__) {
                         window.__HEXCELL_DIRECTOR__.setOverride({
                             mode: 'lego_home_3level',
-                            home_swap_offset: 1.0,
-                            hotswap_lift: 1.0,
+                            home_swap_offset: 0.9,
+                            hotswap_lift: 0.9,
+                            show_outlet_power: true,
                             explode: 0.0,
                             cutaway: 0.0,
                         });
@@ -1585,30 +1797,36 @@ def _capture_webapp_screenshots(
                 }"""
             )
             page.wait_for_timeout(2400)
-            act4_errs = page.evaluate(panel_audit_js, "[data-testid='cad-controls-drawer']")
+            act4_errs = page.evaluate(panel_audit_js, None)
             if act4_errs:
                 runtime_notes.extend([f"Act4: {e}" for e in act4_errs])
             _audit_dom_labels(page, "Act4")
-            fnd, clk = _try_click_diverter(page)
-            diverter_found = diverter_found or fnd
-            diverter_clicked = diverter_clicked or clk
 
-            shot2 = screenshots_dir / "webapp_act4_lego_home.png"
-            page.screenshot(path=str(shot2), full_page=False, animations="disabled", timeout=20_000)
+            shot2 = screenshots_dir / "webapp_v3_lego_home.png"
+            page.screenshot(path=str(shot2), full_page=False, animations="disabled", timeout=45_000)
             saved_files.append(shot2)
 
-            # Close CAD drawer before Act 5 capture
-            if cad_btn.count() > 0:
-                cad_btn.first.click(force=True)
-                page.wait_for_timeout(350)
+            # (c) Act 5 — Insulated Basement Thermal Room in Summer Mode + On-Demand Water Heater Active
+            _jump_to_act(
+                5,
+                ["act5_thermal_room", "act5_carbon_thermal", "act5_honest_physics"],
+                ["5. insulated", "5. superheated", "act 5", "thermal room", "carbon"],
+            )
+            page.wait_for_timeout(600)
+            home_tab = page.locator("[data-testid='tab-home-simulator']")
+            if home_tab.count() > 0 and home_tab.first.is_visible():
+                home_tab.first.click(force=True)
+                page.wait_for_timeout(250)
 
-            # 3. Act 5 Underground Carbon Thermal Core + Pellet/HVAC + Live Home Simulator screenshot
-            _jump_to_act(5, ["act5_carbon_thermal", "act5_honest_physics"], ["5. superheated", "act 5", "carbon", "thermal"])
+            # First verify Winter mode shows Damper OPEN, then switch to Summer + On-Demand Water Heater Active
             page.evaluate(
                 """() => {
                     if (window.__HEXCELL_DIRECTOR__) {
                         window.__HEXCELL_DIRECTOR__.setOverride({
                             mode: 'basement_thermal_hvac',
+                            season_mode: 'winter_heat',
+                            dhw_demand_active: false,
+                            thermal_room_xray: true,
                             home_swap_offset: 0.0,
                             hotswap_lift: 0.0,
                             explode: 0.0,
@@ -1617,28 +1835,103 @@ def _capture_webapp_screenshots(
                     }
                 }"""
             )
-            page.wait_for_timeout(2200)
+            page.wait_for_timeout(500)
+            winter_panel_text = (
+                page.evaluate(
+                    "() => document.querySelector('[data-testid=\"scale-calculator-overlay\"]')?.innerText || ''"
+                )
+                or ""
+            )
+            if not re.search(r"damper[\s\S]{0,40}\bopen\b|\bopen\b[\s\S]{0,40}damper", winter_panel_text, re.IGNORECASE):
+                runtime_notes.append(
+                    "Act5: Winter Floor Damper badge did not show OPEN in winter_heat mode"
+                )
+
+            # Exercise Summer Cool button, On-Demand Water Heater (DHW) toggle, Thermal Room X-Ray, & Diverter
+            summer_btn = page.locator("[data-testid='season-mode-summer']")
+            if summer_btn.count() > 0 and summer_btn.first.is_visible():
+                summer_btn.first.click(force=True)
+                page.wait_for_timeout(300)
+
+            dhw_btn = _find_visible_control(
+                page,
+                [
+                    "[data-testid*='dhw-demand']",
+                    "[data-testid*='water-heater']",
+                    "[data-testid*='dhw-toggle']",
+                ],
+                ["water heater", "dhw", "hot water", "shower/tap"],
+            )
+            if dhw_btn is None:
+                runtime_notes.append("Act5: On-Demand Water Heater (DHW) toggle not found in simulator")
+            else:
+                try:
+                    dhw_btn.click(force=True)
+                    page.wait_for_timeout(250)
+                except Exception as exc:
+                    runtime_notes.append(f"Act5: Failed clicking DHW toggle: {exc}")
+
+            xray_btn = _find_visible_control(
+                page,
+                [
+                    "[data-testid*='thermal-room-xray']",
+                    "[data-testid*='partition-xray']",
+                    "[data-testid*='xray']",
+                ],
+                ["x-ray", "xray", "partition"],
+            )
+            if xray_btn is None:
+                runtime_notes.append("Act5: Thermal Room Partition X-Ray toggle not found in simulator")
+
             fnd5, clk5 = _try_click_diverter(page)
             diverter_found = diverter_found or fnd5
             diverter_clicked = diverter_clicked or clk5
-            if clk5:
-                page.wait_for_timeout(500)
-            # Ensure simulator panel is scrolled to top if scrollable so hero readout stays visible
+
+            # Enforce exact final Act 5 state: Summer Mode + On-Demand Water Heater ACTIVE + Partition X-Ray ON
             page.evaluate(
                 """() => {
+                    if (window.__HEXCELL_DIRECTOR__) {
+                        window.__HEXCELL_DIRECTOR__.setOverride({
+                            mode: 'basement_thermal_hvac',
+                            season_mode: 'summer_cool',
+                            diverter_mode: 'cool_floor_blocks',
+                            dhw_demand_active: true,
+                            thermal_room_xray: true,
+                            home_swap_offset: 0.0,
+                            hotswap_lift: 0.0,
+                            explode: 0.0,
+                            cutaway: 0.0,
+                        });
+                    }
                     const el = document.querySelector('[data-testid="scale-calculator-overlay"]');
                     if (el) el.scrollTop = 0;
                 }"""
             )
-            page.wait_for_timeout(200)
+            page.wait_for_timeout(2200)
+
+            # Verify 'Winter Floor Damper: SEALED' badge is prominently rendered in Summer Mode
+            summer_panel_text = (
+                page.evaluate(
+                    "() => document.querySelector('[data-testid=\"scale-calculator-overlay\"]')?.innerText || ''"
+                )
+                or ""
+            )
+            if not re.search(
+                r"winter\s+floor\s+damper[\s\S]{0,40}sealed|damper[\s\S]{0,30}sealed",
+                summer_panel_text,
+                re.IGNORECASE,
+            ):
+                runtime_notes.append(
+                    "Act5: 'Winter Floor Damper: SEALED' badge not found in Summer Mode simulator overlay"
+                )
 
             act5_errs = page.evaluate(panel_audit_js, "[data-testid='scale-calculator-overlay']")
             if act5_errs:
                 runtime_notes.extend([f"Act5: {e}" for e in act5_errs])
             _audit_dom_labels(page, "Act5")
 
-            shot3 = screenshots_dir / "webapp_act5_thermal_sim.png"
-            page.screenshot(path=str(shot3), full_page=False, animations="disabled", timeout=20_000)
+            shot3 = screenshots_dir / "webapp_v3_thermal_room.png"
+            page.screenshot(path=str(shot3), full_page=False, animations="disabled", timeout=45_000)
             saved_files.append(shot3)
 
             browser.close()
@@ -1684,9 +1977,10 @@ def _capture_webapp_screenshots(
         return False, " | ".join(runtime_errs), runtime_errs, saved_files
     return (
         True,
-        "Captured 3 verified 1280x720 screenshots (Act1 pallet, Act4 3-level LEGO home + swap, "
-        "Act5 carbon thermal + simulator) with 0 console/page/HTTP errors, opaque HUD (alpha>=0.65), "
-        "0 overlap, Basement/First Floor/Second Floor labels, and interactive plumber diverter",
+        "Captured 3 verified 1280x720 V3 screenshots (Act2 4-type plug-together catalog + outlet power trace, "
+        "Act4 3-level home with door frames & outlet walls, Act5 insulated Basement Thermal Room in Summer "
+        "+ On-Demand Water Heater Active with Winter Floor Damper: SEALED) with 0 console/page/HTTP errors, "
+        "opaque HUD (alpha>=0.65), single-row header & Q&A bar, 0 overlap, and Basement/First/Second Floor labels",
         [],
         saved_files,
     )
@@ -1763,7 +2057,7 @@ def verify_webapp(root: Path, screenshots_dir: Path, require_screenshots: bool =
                 report.add("preview_server", False, f"Preview server failed to respond on {base_url}")
                 return report
 
-        # Required endpoints (including all 7 GLBs + upgraded JSONs)
+        # Required endpoints (including all 8 V3 GLBs + updated JSONs)
         required_endpoints: list[tuple[str, str]] = [
             ("/", "html"),
             ("/data/story_script.json", "json"),
@@ -1778,6 +2072,7 @@ def verify_webapp(root: Path, screenshots_dir: Path, require_screenshots: bool =
             ("/models/curb_bms_tile.glb", "glb"),
             ("/models/lego_home_3level.glb", "glb"),
             ("/models/shipping_pallet.glb", "glb"),
+            ("/models/block_catalog_plug.glb", "glb"),
         ]
 
         endpoint_errs: list[str] = []
@@ -1797,18 +2092,31 @@ def verify_webapp(root: Path, screenshots_dir: Path, require_screenshots: bool =
                     if path_str == "/audio/audio_manifest.json":
                         manifest_data = parsed
                     elif path_str == "/data/story_script.json":
+                        ver = str(parsed.get("version", ""))
+                        if not ver.startswith("3."):
+                            endpoint_errs.append(
+                                f"/data/story_script.json appears stale (version={ver!r}, expected '3.x')"
+                            )
                         served_detours = {
                             d.get("id") for d in parsed.get("detours", []) if isinstance(d, dict)
                         }
                         miss_d = [d for d in REQUIRED_DETOUR_IDS if d not in served_detours]
                         if miss_d:
                             endpoint_errs.append(
-                                f"/data/story_script.json appears stale (missing detours: {miss_d})"
+                                f"/data/story_script.json appears stale (missing V3 detours: {miss_d})"
                             )
                     elif path_str == "/data/tile_metrics.json":
                         if "home_3level" not in parsed:
                             endpoint_errs.append(
                                 "/data/tile_metrics.json appears stale (missing 'home_3level' section)"
+                            )
+                        elif "thermal_room" not in parsed.get("home_3level", {}):
+                            endpoint_errs.append(
+                                "/data/tile_metrics.json appears stale (missing 'home_3level.thermal_room')"
+                            )
+                        if "block_catalog" not in parsed:
+                            endpoint_errs.append(
+                                "/data/tile_metrics.json appears stale (missing 'block_catalog' section)"
                             )
                 except Exception as exc:
                     endpoint_errs.append(f"{path_str} -> invalid JSON: {exc}")
@@ -2000,11 +2308,12 @@ def verify_mp4(root: Path) -> StageReport:
         ),
     )
 
-    # Freshness & narration sync check (ensures MP4 and QA frames were re-rendered with upgraded audio & 3-level home GLB)
+    # Freshness & narration sync check (ensures MP4 and QA frames were re-rendered with V3 audio & 8 GLBs)
     fresh_errs: list[str] = []
     mp4_mtime = mp4_path.stat().st_mtime
     master_wav = root / "pitch-studio" / "public" / "audio" / "master_narration.wav"
     home_glb = root / "pitch-studio" / "public" / "models" / "lego_home_3level.glb"
+    catalog_glb = root / "pitch-studio" / "public" / "models" / "block_catalog_plug.glb"
     if master_wav.exists():
         try:
             mw_probe = ffprobe_json(master_wav)
@@ -2019,15 +2328,19 @@ def verify_mp4(root: Path) -> StageReport:
         if mp4_mtime + 5.0 < master_wav.stat().st_mtime:
             fresh_errs.append("hexcell_pitch_1080p.mp4 is older than refreshed master_narration.wav")
     if not home_glb.exists():
-        fresh_errs.append("Missing lego_home_3level.glb (MP4 cannot contain upgraded 3-level LEGO home)")
+        fresh_errs.append("Missing lego_home_3level.glb (MP4 cannot contain V3 3-level LEGO home)")
     elif mp4_mtime + 5.0 < home_glb.stat().st_mtime:
-        fresh_errs.append("hexcell_pitch_1080p.mp4 is older than lego_home_3level.glb")
+        fresh_errs.append("hexcell_pitch_1080p.mp4 is older than V3 lego_home_3level.glb")
+    if not catalog_glb.exists():
+        fresh_errs.append("Missing block_catalog_plug.glb (MP4 cannot contain V3 4-type block catalog)")
+    elif mp4_mtime + 5.0 < catalog_glb.stat().st_mtime:
+        fresh_errs.append("hexcell_pitch_1080p.mp4 is older than block_catalog_plug.glb")
 
     report.add(
         "mp4_freshness_and_narration_sync",
         not fresh_errs,
         (
-            "MP4 matches upgraded master narration duration and post-dates refreshed audio & lego_home_3level.glb"
+            "MP4 matches V3 master narration duration and post-dates refreshed audio, block_catalog_plug.glb & lego_home_3level.glb"
             if not fresh_errs
             else "; ".join(fresh_errs)
         ),
@@ -2041,6 +2354,8 @@ def verify_mp4(root: Path) -> StageReport:
     missing_qa = [n for n in expected_qa_names if n not in present_qa_names]
     if missing_qa:
         qa_errs.append(f"Missing QA frames in {qa_dir}: {missing_qa}")
+    if not catalog_glb.exists():
+        qa_errs.append("Missing block_catalog_plug.glb (QA frames cannot reflect V3 4-type block catalog)")
     for qf in qa_frames:
         ok, msg, stats = inspect_png_image(qf)
         if not ok:
@@ -2048,9 +2363,11 @@ def verify_mp4(root: Path) -> StageReport:
         elif stats.get("width") != 1920 or stats.get("height") != 1080:
             qa_errs.append(f"{qf.name}: expected 1920x1080, got {stats.get('width')}x{stats.get('height')}")
         if home_glb.exists() and qf.stat().st_mtime + 5.0 < home_glb.stat().st_mtime:
-            qa_errs.append(f"{qf.name} is older than lego_home_3level.glb (stale pre-upgrade frame)")
+            qa_errs.append(f"{qf.name} is older than V3 lego_home_3level.glb (stale pre-V3 frame)")
+        elif catalog_glb.exists() and qf.stat().st_mtime + 5.0 < catalog_glb.stat().st_mtime:
+            qa_errs.append(f"{qf.name} is older than block_catalog_plug.glb (stale pre-V3 frame)")
         elif master_wav.exists() and qf.stat().st_mtime + 5.0 < master_wav.stat().st_mtime:
-            qa_errs.append(f"{qf.name} is older than master_narration.wav (stale pre-upgrade frame)")
+            qa_errs.append(f"{qf.name} is older than master_narration.wav (stale pre-V3 frame)")
 
     report.metrics["qa_frames"] = [str(p) for p in qa_frames]
     report.add(

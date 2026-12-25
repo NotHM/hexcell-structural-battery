@@ -3,12 +3,14 @@ import {
   ArrowLeft,
   Calculator,
   Compass,
+  Grid2x2,
   Layers,
   Maximize2,
   Minimize2,
   Package,
   Pause,
   Play,
+  PlugZap,
   Replace,
   RotateCcw,
   SkipBack,
@@ -21,8 +23,10 @@ import {
   Volume2,
   VolumeX,
   Wrench,
+  Zap,
 } from 'lucide-react';
 import type {
+  CatalogBlockNodeId,
   ChemistryId,
   DiverterMode,
   LayerInspectInfo,
@@ -35,6 +39,7 @@ import type {
 } from '../types/pitch';
 import type { CompiledTimeline, DirectorSnapshot } from '../engine/DirectorTimeline';
 import { computeHomeSystemMetrics } from '../engine/ScaleCalculator';
+import { FALLBACK_BLOCK_CATALOG_METRICS } from '../data/fallbackData';
 import { HotspotOverlay } from './HotspotOverlay';
 import { ScaleCalculatorOverlay, type SimulatorTab } from './ScaleCalculatorOverlay';
 import { EndCardOverlay } from './EndCardOverlay';
@@ -47,6 +52,7 @@ export interface VideoPlayerHUDProps {
   toolpath: Toolpath3DCP;
   projectedHotspots: ProjectedHotspot[];
   hoveredLayer: LayerInspectInfo | null;
+  selectedCatalogBlock: CatalogBlockNodeId | null;
   captionsEnabled: boolean;
   muted: boolean;
   isFullscreen: boolean;
@@ -55,6 +61,7 @@ export interface VideoPlayerHUDProps {
   simulatorTab: SimulatorTab;
   audienceMode: 'investor' | 'explorer';
   thicknessMm: number;
+  onSelectCatalogBlock: (nodeId: CatalogBlockNodeId) => void;
   onTogglePlay: () => void;
   onSeek: (timeS: number) => void;
   onSkip: (deltaS: number) => void;
@@ -86,8 +93,15 @@ function formatTime(sec: number): string {
 const QUICK_MODE_PILLS: Array<{
   id: SceneMode;
   label: string;
+  fullWidth?: boolean;
   patch: Partial<UserOverrides>;
 }> = [
+  {
+    id: 'block_catalog_plug',
+    label: '4 Block Types & Plug-Together Wiring',
+    fullWidth: true,
+    patch: { mode: 'block_catalog_plug', plug_explode: 0.45, show_outlet_power: true, explode: 0, cutaway: 0 },
+  },
   {
     id: 'lego_home_3level',
     label: '3-Level Home',
@@ -95,7 +109,7 @@ const QUICK_MODE_PILLS: Array<{
   },
   {
     id: 'basement_thermal_hvac',
-    label: 'Basement Core',
+    label: 'Thermal Room',
     patch: { mode: 'basement_thermal_hvac', explode: 0, cutaway: 0 },
   },
   {
@@ -121,22 +135,109 @@ const QUICK_MODE_PILLS: Array<{
 ];
 
 const DETOUR_SHORT_LABELS: Record<string, string> = {
-  detour_why_not_gantry: 'Logistics: Factory vs. Gantry',
-  detour_carbon_thermal: 'Thermal: 1,200 °C Core',
-  detour_pellet_hvac: 'HVAC: Pellet & Diverter',
-  detour_chemistry: 'Cells: Ni–Fe vs. MIT ec³',
-  detour_hotswap: 'Service: Block Swap-Out',
-  detour_diy_mold: 'DIY: Desktop FDM Mold',
+  detour_four_block_types: '4 Block Types',
+  detour_outlet_wiring: 'Wall Outlets',
+  detour_why_not_gantry: 'Factory vs. Gantry',
+  detour_carbon_thermal: 'Thermal Room',
+  detour_pellet_hvac: 'Winter, DHW & Pellet',
+  detour_hotswap: 'Swap-Out & Mold',
+  detour_chemistry: 'Ni–Fe vs. MIT ec³',
+  detour_diy_mold: 'DIY FDM Mold',
 };
 
 function formatDetourPillLabel(id: string, badge: string, title: string): string {
   if (DETOUR_SHORT_LABELS[id]) return DETOUR_SHORT_LABELS[id];
-  const shortTitle = title
+  if (badge && badge.length <= 22) return badge;
+  return title
     .split(/\s+/)
-    .slice(0, 2)
+    .slice(0, 3)
     .join(' ')
     .replace(/[,:;.\-–—]+$/, '');
-  return `${badge}: ${shortTitle}`;
+}
+
+interface CatalogSpecCardData {
+  nodeId: CatalogBlockNodeId;
+  shortLabel: string;
+  badge: string;
+  title: string;
+  dims: string;
+  highlights: string;
+  connectorSpec: string;
+  accent: string;
+}
+
+function getCatalogSpecCards(metrics: TileMetrics): CatalogSpecCardData[] {
+  const cat = {
+    ...FALLBACK_BLOCK_CATALOG_METRICS,
+    ...(metrics.block_catalog ?? {}),
+  };
+  const acDcClear = cat.ac_dc_clearance_mm ?? cat.outlet_ac_dc_clearance_mm ?? 18;
+  const t1 = { ...FALLBACK_BLOCK_CATALOG_METRICS.type1_floor_roof, ...(cat.type1_floor_roof ?? {}) };
+  const t2 = { ...FALLBACK_BLOCK_CATALOG_METRICS.type2_wall, ...(cat.type2_wall ?? {}) };
+  const t2o = { ...FALLBACK_BLOCK_CATALOG_METRICS.type2_wall_outlet, ...(cat.type2_wall_outlet ?? {}) };
+  const t3 = { ...FALLBACK_BLOCK_CATALOG_METRICS.type3_door_single, ...(cat.type3_door_single ?? {}) };
+  const t4 = { ...FALLBACK_BLOCK_CATALOG_METRICS.type4_door_double, ...(cat.type4_door_double ?? {}) };
+
+  return [
+    {
+      nodeId: 'cat_floor_block',
+      shortLabel: 'Type 1: Floor/Roof',
+      badge: 'TYPE 1 · FLOOR / ROOF',
+      title: t1.label ?? 'Floor & Roof Deck Block',
+      dims: `${t1.width_mm ?? 300} × ${t1.height_mm ?? 60} mm · ${(t1.mass_kg ?? 9.56).toFixed(1)} kg`,
+      highlights: `${(t1.max_load_kn ?? 1183).toFixed(0)} kN · 4.5 mm HVAC plenum · Quarter-turn diverter`,
+      connectorSpec:
+        t1.connectors ?? t1.connector_spec ?? 'Vertical LEGO bosses + EPDM seal + 48V DC bus feed',
+      accent: 'text-sky-300',
+    },
+    {
+      nodeId: 'cat_wall_block',
+      shortLabel: 'Type 2: Wall',
+      badge: 'TYPE 2 · WALL BLOCK',
+      title: t2.label ?? 'Structural Wall Block',
+      dims: `${t2.width_mm ?? 580} × ${t2.depth_mm ?? 280} × ${t2.height_mm ?? 350} mm`,
+      highlights: `${(t2.mass_kg ?? 84.3).toFixed(1)} kg · ${(t2.max_load_kn ?? 1679).toFixed(0)} kN · Dovetail shear keys`,
+      connectorSpec:
+        t2.connectors ??
+        `Dual isolated 48V SELV DC + 120V AC chase (${acDcClear} mm dielectric barrier)`,
+      accent: 'text-slate-200',
+    },
+    {
+      nodeId: 'cat_outlet_block',
+      shortLabel: 'Type 2-O: Outlet',
+      badge: 'TYPE 2-O · BUILT-IN OUTLET',
+      title: t2o.label ?? 'Built-In Outlet Wall Block',
+      dims: `${t2o.width_mm ?? 580} × ${t2o.depth_mm ?? 280} × ${t2o.height_mm ?? 350} mm`,
+      highlights: `Flush 120V GFCI duplex + dual 100W USB-C PD · ${acDcClear} mm AC/DC separation`,
+      connectorSpec:
+        t2o.connectors ?? 'Snaps straight into wall circuit — zero concrete chasing or field Romex',
+      accent: 'text-emerald-300',
+    },
+    {
+      nodeId: 'cat_door_single',
+      shortLabel: 'Type 3: Single Door',
+      badge: 'TYPE 3 · SINGLE DOOR',
+      title: t3.label ?? 'Single Door Frame Assembly',
+      dims: `${t3.clear_width_mm ?? t3.clear_w_mm ?? 914} × ${t3.clear_height_mm ?? t3.clear_h_mm ?? 2080} mm clear (36")`,
+      highlights: `CF tension lintel (${t3.lintel_height_mm ?? t3.lintel_h_mm ?? 265} mm) · Thermal Room & landing portal`,
+      connectorSpec:
+        t3.connectors ??
+        'Jamb-to-lintel-to-jamb bridge carries 48V DC & 120V AC cleanly over doorway',
+      accent: 'text-sky-300',
+    },
+    {
+      nodeId: 'cat_door_double',
+      shortLabel: 'Type 4: Double Door',
+      badge: 'TYPE 4 · DOUBLE DOOR',
+      title: t4.label ?? 'Double Door Frame Assembly',
+      dims: `${t4.clear_width_mm ?? t4.clear_w_mm ?? 1828} × ${t4.clear_height_mm ?? t4.clear_h_mm ?? 2080} mm clear (72")`,
+      highlights: `Deep CF box-beam lintel (${t4.lintel_height_mm ?? t4.lintel_h_mm ?? 360} mm) · Patio/garage portal`,
+      connectorSpec:
+        t4.connectors ??
+        'Twin jamb-to-lintel electrical bridges keep wall outlets powered across wide spans',
+      accent: 'text-amber-300',
+    },
+  ];
 }
 
 export const VideoPlayerHUD: React.FC<VideoPlayerHUDProps> = ({
@@ -147,6 +248,7 @@ export const VideoPlayerHUD: React.FC<VideoPlayerHUDProps> = ({
   toolpath,
   projectedHotspots,
   hoveredLayer,
+  selectedCatalogBlock,
   captionsEnabled,
   muted,
   isFullscreen,
@@ -155,6 +257,7 @@ export const VideoPlayerHUD: React.FC<VideoPlayerHUDProps> = ({
   simulatorTab,
   audienceMode,
   thicknessMm,
+  onSelectCatalogBlock,
   onTogglePlay,
   onSeek,
   onSkip,
@@ -185,6 +288,7 @@ export const VideoPlayerHUD: React.FC<VideoPlayerHUDProps> = ({
   const activePreset = metrics.presets[eff.chemistry] ?? metrics.presets.chalmers_nife;
 
   const isAct5 =
+    snapshot.activeAct?.id === 'act5_thermal_room' ||
     snapshot.activeAct?.id === 'act5_carbon_thermal' ||
     snapshot.activeAct?.id === 'act5_honest_physics' ||
     snapshot.activeAct?.index === 4;
@@ -208,7 +312,17 @@ export const VideoPlayerHUD: React.FC<VideoPlayerHUDProps> = ({
     metrics,
   );
 
+  const catalogCards = getCatalogSpecCards(metrics);
+  const activeCatalogCard =
+    catalogCards.find(
+      (c) =>
+        c.nodeId === selectedCatalogBlock ||
+        (selectedCatalogBlock === 'cat_roof_block' && c.nodeId === 'cat_floor_block') ||
+        (selectedCatalogBlock === 'cat_plug_connectors' && c.nodeId === 'cat_outlet_block'),
+    ) ?? catalogCards[2]; // Default to Type 2-O Built-In Outlet Block
+
   const isSwapOutActive = eff.home_swap_offset > 0.4 || eff.hotswap_lift > 0.4;
+  const isPlugExploded = eff.plug_explode > 0.35;
 
   const handleTriggerBlockSwapOut = () => {
     if (eff.mode === 'array_7tile' || eff.mode === 'hotswap_array') {
@@ -230,6 +344,9 @@ export const VideoPlayerHUD: React.FC<VideoPlayerHUDProps> = ({
       );
     }
   };
+
+  // Top 6 detours strictly rendered on a single compact row at 1280px (7th+ remain accessible via 3D hotspots & EndCard)
+  const quickBarDetours = timeline.detourList.slice(0, 6);
 
   return (
     <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between select-none">
@@ -263,7 +380,7 @@ export const VideoPlayerHUD: React.FC<VideoPlayerHUDProps> = ({
             <div className="flex items-baseline gap-1.5 leading-none">
               <span className="text-xs font-bold tracking-wide text-white">HEXCELL</span>
               <span className="text-[10px] text-slate-400 hidden lg:inline">
-                LEGO Battery Pitch
+                4-Type LEGO Battery
               </span>
             </div>
           </div>
@@ -417,14 +534,13 @@ export const VideoPlayerHUD: React.FC<VideoPlayerHUDProps> = ({
         </div>
       )}
 
-      {/* MIDDLE INTERACTIVE PANELS (Left: CAD Controls or Shipping Spec Card · Right: 2-Tab Simulator) */}
+      {/* MIDDLE INTERACTIVE PANELS (Left: CAD Controls / Block Catalog Card / Shipping Card · Right: 2-Tab Simulator) */}
       <div className="relative z-20 flex-1 flex items-center justify-between px-4 sm:px-6 py-1.5 min-h-0 overflow-hidden">
-        {/* Left: Collapsible Interactive CAD Controls Drawer OR Shipping Pallet Logistics Card */}
         <div className="flex flex-col justify-center max-h-full">
           {drawerOpen ? (
             <aside
               data-testid="cad-controls-drawer"
-              className="pointer-events-auto w-[304px] max-w-[calc(100vw-2rem)] max-h-full overflow-y-auto rounded-2xl border border-slate-700/80 bg-studio-900/90 backdrop-blur-xl shadow-2xl shadow-black/60 p-3 space-y-2.5 text-xs"
+              className="pointer-events-auto w-[308px] max-w-[calc(100vw-2rem)] max-h-full overflow-y-auto rounded-2xl border border-slate-700/80 bg-studio-900/90 backdrop-blur-xl shadow-2xl shadow-black/60 p-3 space-y-2.5 text-xs"
             >
               <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                 <span className="font-semibold text-white flex items-center gap-1.5">
@@ -442,7 +558,7 @@ export const VideoPlayerHUD: React.FC<VideoPlayerHUDProps> = ({
                 )}
               </div>
 
-              {/* 6 Quick Scene Mode Pills */}
+              {/* 7 Quick Scene Mode Pills (V3 Hero: 4 Block Types & Plug-Together Wiring) */}
               <div>
                 <div className="text-slate-400 text-[10px] uppercase tracking-wider mb-1">
                   3D Assembly View
@@ -457,17 +573,66 @@ export const VideoPlayerHUD: React.FC<VideoPlayerHUDProps> = ({
                         data-testid={`mode-pill-${pill.id}`}
                         onClick={() => onSetOverride(pill.patch, true)}
                         className={`px-2 py-1.5 rounded-lg border text-[11px] font-medium transition ${
+                          pill.fullWidth ? 'col-span-2 flex items-center justify-center gap-1.5' : ''
+                        } ${
                           active
                             ? 'border-amber-400/70 bg-amber-500/20 text-amber-200'
                             : 'border-slate-800 bg-studio-950/75 text-slate-300 hover:text-white hover:border-slate-700'
                         }`}
                       >
+                        {pill.id === 'block_catalog_plug' && <Grid2x2 className="w-3.5 h-3.5 text-emerald-400" />}
                         {pill.label}
                       </button>
                     );
                   })}
                 </div>
               </div>
+
+              {/* V3 Plug-Together Snap / Explode & Live Outlet Power Controls (when Block Catalog active) */}
+              {eff.mode === 'block_catalog_plug' && (
+                <div className="rounded-xl border border-emerald-400/40 bg-studio-950/80 p-2 space-y-1.5">
+                  <div className="flex items-center justify-between text-[10px]">
+                    <span className="font-semibold text-emerald-300 flex items-center gap-1">
+                      <PlugZap className="w-3.5 h-3.5" /> Plug-Together Joints
+                    </span>
+                    <span className="font-mono text-amber-300">
+                      {Math.round(eff.plug_explode * 100)}% {isPlugExploded ? 'Open' : 'Snapped'}
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.02}
+                    value={eff.plug_explode}
+                    onChange={(e) => onSetOverride({ plug_explode: Number(e.target.value) })}
+                    aria-label="Plug-Together Snap Explode"
+                    className="w-full accent-emerald-400 h-1.5 bg-slate-800 rounded-lg cursor-pointer"
+                  />
+                  <div className="grid grid-cols-2 gap-1 text-[10px]">
+                    <button
+                      type="button"
+                      data-testid="plug-explode-toggle"
+                      onClick={() => onSetOverride({ plug_explode: isPlugExploded ? 0 : 1 })}
+                      className="px-2 py-1 rounded-lg border border-amber-400/60 bg-amber-500/20 text-amber-200 font-semibold transition hover:bg-amber-500/30"
+                    >
+                      {isPlugExploded ? 'Snap Together' : 'Explode Joints'}
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="outlet-power-toggle"
+                      onClick={() => onSetOverride({ show_outlet_power: !eff.show_outlet_power })}
+                      className={`px-2 py-1 rounded-lg border font-semibold transition ${
+                        eff.show_outlet_power
+                          ? 'border-emerald-400/70 bg-emerald-500/20 text-emerald-200'
+                          : 'border-slate-700 bg-studio-900 text-slate-400'
+                      }`}
+                    >
+                      {eff.show_outlet_power ? 'Power Trace: ON' : 'Power Trace: OFF'}
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {/* 3-Level Floor Visibility & Peel Checkboxes (EXACT untruncated labels: Second Floor / First Floor / Basement) */}
               <div className="rounded-xl border border-slate-800 bg-studio-950/70 p-2 space-y-1.5">
@@ -512,7 +677,7 @@ export const VideoPlayerHUD: React.FC<VideoPlayerHUDProps> = ({
                       />
                       <span className="font-medium text-slate-100 whitespace-nowrap">First Floor</span>
                     </span>
-                    <span className="text-[9px] font-mono text-amber-300 whitespace-nowrap">Swap Wall</span>
+                    <span className="text-[9px] font-mono text-amber-300 whitespace-nowrap">Outlets + Swap</span>
                   </label>
                   <label className="flex items-center justify-between px-2 py-1 rounded-lg border border-slate-800 bg-studio-900/85 cursor-pointer hover:border-slate-700">
                     <span className="flex items-center gap-1.5">
@@ -529,7 +694,7 @@ export const VideoPlayerHUD: React.FC<VideoPlayerHUDProps> = ({
                       />
                       <span className="font-medium text-slate-100 whitespace-nowrap">Basement</span>
                     </span>
-                    <span className="text-[9px] font-mono text-orange-300 whitespace-nowrap">Thermal Core</span>
+                    <span className="text-[9px] font-mono text-orange-300 whitespace-nowrap">R-42 Thermal Room</span>
                   </label>
                 </div>
 
@@ -726,6 +891,130 @@ export const VideoPlayerHUD: React.FC<VideoPlayerHUDProps> = ({
                 </button>
               </div>
             </aside>
+          ) : eff.mode === 'block_catalog_plug' && !snapshot.isEnded ? (
+            /* V3 Interactive 4-Type Plug-Together Block Catalog & Built-In Outlet Spec Card */
+            <aside
+              data-testid="block-catalog-card"
+              className="pointer-events-auto w-[304px] max-w-[calc(100vw-2rem)] max-h-full overflow-y-auto rounded-2xl border border-emerald-400/40 bg-studio-900/90 backdrop-blur-xl shadow-2xl shadow-black/60 p-3 space-y-2 text-xs"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5 text-emerald-300 font-semibold uppercase tracking-wider text-[10px]">
+                  <Grid2x2 className="w-3.5 h-3.5 shrink-0" />
+                  4-Type Plug-Together Kit
+                </span>
+                <span className="font-mono text-[10px] text-amber-300">
+                  {Math.round(eff.plug_explode * 100)}% {isPlugExploded ? 'Exploded' : 'Snapped'}
+                </span>
+              </div>
+
+              {/* Live Outlet Block Status Badge */}
+              <div
+                data-testid="outlet-status-badge"
+                className={`rounded-xl border px-2.5 py-1.5 flex items-center justify-between gap-2 text-[10px] font-mono ${
+                  eff.show_outlet_power
+                    ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-200'
+                    : 'border-slate-700 bg-studio-950/80 text-slate-400'
+                }`}
+              >
+                <span className="flex items-center gap-1.5 truncate">
+                  <Zap
+                    className={`w-3.5 h-3.5 shrink-0 ${
+                      eff.show_outlet_power ? 'text-amber-300' : 'text-slate-500'
+                    }`}
+                  />
+                  <span className="truncate font-semibold">
+                    {eff.show_outlet_power ? '120 V AC Ready · 100 W USB-C PD' : 'Outlet Trace Paused'}
+                  </span>
+                </span>
+                <span
+                  className={`w-2 h-2 rounded-full shrink-0 ${
+                    eff.show_outlet_power ? 'bg-emerald-400' : 'bg-slate-600'
+                  }`}
+                />
+              </div>
+
+              {/* Plug-Together Snap / Explode Slider + Toggle Buttons */}
+              <div className="space-y-1">
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.02}
+                  value={eff.plug_explode}
+                  onChange={(e) => onSetOverride({ plug_explode: Number(e.target.value) })}
+                  aria-label="Plug-Together Joint Explode"
+                  className="w-full accent-emerald-400 h-1.5 bg-slate-800 rounded-lg cursor-pointer"
+                />
+                <div className="grid grid-cols-2 gap-1 text-[10px]">
+                  <button
+                    type="button"
+                    data-testid="plug-explode-toggle"
+                    onClick={() => onSetOverride({ plug_explode: isPlugExploded ? 0 : 1 })}
+                    className="px-2 py-1 rounded-lg border border-amber-400/60 bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 font-semibold transition"
+                  >
+                    {isPlugExploded ? 'Snap Together' : 'Explode Joints'}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="outlet-power-toggle"
+                    onClick={() => onSetOverride({ show_outlet_power: !eff.show_outlet_power })}
+                    className={`px-2 py-1 rounded-lg border font-semibold transition ${
+                      eff.show_outlet_power
+                        ? 'border-emerald-400/70 bg-emerald-500/20 text-emerald-200'
+                        : 'border-slate-700 bg-studio-950/80 text-slate-300'
+                    }`}
+                  >
+                    {eff.show_outlet_power ? 'Hide Power Trace' : 'Live Power Trace'}
+                  </button>
+                </div>
+              </div>
+
+              {/* Clickable 4 Block Type + Outlet Block Selector Chips */}
+              <div className="grid grid-cols-2 gap-1 text-[10px]">
+                {catalogCards.map((card, idx) => {
+                  const selected = activeCatalogCard.nodeId === card.nodeId;
+                  return (
+                    <button
+                      key={card.nodeId}
+                      type="button"
+                      data-testid={`catalog-select-${card.nodeId}`}
+                      onClick={() => onSelectCatalogBlock(card.nodeId)}
+                      className={`px-2 py-1 rounded-lg border text-left font-medium transition truncate ${
+                        idx === 2 ? 'col-span-2' : ''
+                      } ${
+                        selected
+                          ? 'border-sky-400/70 bg-sky-500/20 text-white'
+                          : 'border-slate-800 bg-studio-950/75 text-slate-300 hover:border-slate-700 hover:text-white'
+                      }`}
+                    >
+                      {card.shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Active Selected Block Type Spec Readout */}
+              <div
+                data-testid="catalog-spec-readout"
+                className="rounded-xl border border-slate-800 bg-studio-950/85 p-2 space-y-1"
+              >
+                <div className={`text-[9px] font-mono font-semibold uppercase tracking-wider ${activeCatalogCard.accent}`}>
+                  {activeCatalogCard.badge}
+                </div>
+                <div className="text-[11px] font-semibold text-white leading-tight">
+                  {activeCatalogCard.title}
+                </div>
+                <div className="text-[10px] font-mono text-sky-300 leading-tight">
+                  {activeCatalogCard.dims}
+                </div>
+                <div className="text-[10px] text-slate-300 leading-snug">
+                  {activeCatalogCard.highlights}
+                </div>
+                <div className="text-[9px] text-emerald-300 leading-snug border-t border-slate-800 pt-1">
+                  {activeCatalogCard.connectorSpec}
+                </div>
+              </div>
+            </aside>
           ) : eff.mode === 'shipping_pallet' && !snapshot.isEnded ? (
             /* Crisp Logistics Spec Overlay when showcasing Factory Shipping Pallet */
             <aside
@@ -765,13 +1054,13 @@ export const VideoPlayerHUD: React.FC<VideoPlayerHUDProps> = ({
                 </div>
               </div>
               <div className="text-[10px] text-emerald-300 font-medium border-t border-slate-800 pt-1.5">
-                Stackable in Basement, First Floor &amp; Second Floor · Individual block swap-out
+                4 Block Types · Stack Basement, First &amp; Second Floor · Single-block swap-out
               </div>
             </aside>
           ) : null}
         </div>
 
-        {/* Right: 2-Tab Interactive Simulator (Tab 1: 3-Level Home · Tab 2: Patio/Plaza) */}
+        {/* Right: 2-Tab Interactive Simulator (Tab 1: 3-Level Home + Thermal Room · Tab 2: Patio/Plaza) */}
         <div className="flex flex-col justify-center max-h-full">
           {showCalculator && !snapshot.isEnded && (
             <ScaleCalculatorOverlay
@@ -786,6 +1075,8 @@ export const VideoPlayerHUD: React.FC<VideoPlayerHUDProps> = ({
               pelletBackupActive={eff.pellet_burner_active}
               seasonMode={eff.season_mode}
               diverterMode={eff.diverter_mode}
+              dhwDemandActive={eff.dhw_demand_active}
+              thermalRoomXray={eff.thermal_room_xray}
               metrics={metrics}
               availableDetourIds={availableDetourIds}
               onChangeArea={(area) => onSetOverride({ mode: 'patio_calculator', patio_area_m2: area })}
@@ -801,10 +1092,10 @@ export const VideoPlayerHUD: React.FC<VideoPlayerHUDProps> = ({
 
       {/* BOTTOM CHROME: Single-Row 6 Q&A Detour Pills + Speaker Waveform + Karaoke Captions + Transport Bar */}
       <footer className="relative z-20 px-4 pb-2.5 sm:px-5 sm:pb-3 space-y-1.5">
-        {/* Interactive AI Engineer Q&A Detour Quick Bar (strictly 1 single row at 1280px!) */}
+        {/* Interactive AI Engineer Q&A Detour Quick Bar (strictly top 6 pills on 1 single row at 1280px!) */}
         {!snapshot.isEnded && !snapshot.activeDetour && (
           <div className="pointer-events-auto flex items-center justify-center gap-1.5 flex-nowrap overflow-x-auto">
-            {timeline.detourList.map((detour) => (
+            {quickBarDetours.map((detour) => (
               <button
                 key={detour.id}
                 type="button"

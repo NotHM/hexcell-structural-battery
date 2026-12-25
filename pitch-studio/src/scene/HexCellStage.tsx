@@ -7,6 +7,7 @@ import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import type {
   CameraPose,
+  CatalogBlockNodeId,
   ChemistryId,
   HotspotDefinition,
   LayerInspectInfo,
@@ -31,6 +32,7 @@ import {
   ShippingPalletAssembly,
   TileAirflowParticles,
 } from './LegoHomeStage';
+import { BlockCatalogAssembly } from './BlockCatalogStage';
 
 // Singleton GLTF+Draco loader pointing at local offline /draco/ WASM decoders
 let sharedLoader: GLTFLoader | null = null;
@@ -1057,7 +1059,8 @@ const MODE_DEFAULT_CAMERAS: Record<SceneMode, CameraPose> = {
   mold_kit: { pos: [0.44, 0.34, 0.48], target: [0, 0.04, 0], fov: 35 },
   shipping_pallet: { pos: [1.85, 1.25, 2.15], target: [0, 0.42, 0], fov: 36 },
   lego_home_3level: { pos: [13.2, 5.2, 16.0], target: [0, 1.65, 0], fov: 40 },
-  basement_thermal_hvac: { pos: [5.4, -0.5, 6.2], target: [0, -1.35, 0], fov: 38 },
+  basement_thermal_hvac: { pos: [5.4, -0.5, 6.2], target: [0, -1.35, -0.3], fov: 38 },
+  block_catalog_plug: { pos: [4.8, 2.3, 5.9], target: [-0.35, 1.2, 0], fov: 38 },
 };
 
 /**
@@ -1095,6 +1098,7 @@ function CameraAndProjectorRig({
 
   const isHomeMode =
     sceneState.mode === 'lego_home_3level' || sceneState.mode === 'basement_thermal_hvac';
+  const isCatalogMode = sceneState.mode === 'block_catalog_plug';
 
   // Frame mode overrides cleanly AND pull back full-home lego_home_3level overviews so all 3 levels + rooftop wind/solar stay unclipped!
   const effectivePose = useMemo<CameraPose>(() => {
@@ -1124,6 +1128,30 @@ function CameraAndProjectorRig({
       return basePose;
     }
 
+    if (sceneState.mode === 'block_catalog_plug') {
+      // Frame all 4 block types (including 37-tile hex Floor Deck & Roof Deck) cleanly above the
+      // bottom Q&A bar and clear of the left 4-Type Plug-Together spec card.
+      const dx = basePose.pos[0] - basePose.target[0];
+      const dy = basePose.pos[1] - basePose.target[1];
+      const dz = basePose.pos[2] - basePose.target[2];
+      const tX = basePose.target[0] - 0.55;
+      const tY = basePose.target[1] - 0.42;
+      return {
+        pos: [tX + dx * 1.14, tY + dy * 1.14 + 0.25, basePose.target[2] + dz * 1.14],
+        target: [tX, tY, basePose.target[2]],
+        fov: Math.max(basePose.fov, 38),
+      };
+    }
+
+    if (sceneState.mode === 'basement_thermal_hvac') {
+      // Frame the Basement Thermal Room cleanly in the upper-left open viewport (above bottom captions & left of right Simulator drawer)
+      return {
+        pos: [basePose.pos[0] * 1.08, Math.min(basePose.pos[1], -0.45), basePose.pos[2] * 1.12],
+        target: [basePose.target[0] + 0.55, Math.min(basePose.target[1], -1.65), basePose.target[2]],
+        fov: Math.max(basePose.fov, 38),
+      };
+    }
+
     if (sceneState.mode !== 'patio_calculator') return basePose;
     const areaFactor = Math.sqrt(Math.max(20, sceneState.patio_area_m2) / 100);
     return {
@@ -1137,21 +1165,23 @@ function CameraAndProjectorRig({
     };
   }, [cameraPose, nativeMode, sceneState.mode, sceneState.patio_area_m2]);
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, delta) => {
     if (!cameraOverride) {
+      const dt = Math.min(0.1, Math.max(0.001, delta));
+      const damp = 1 - Math.exp(-5.5 * dt);
       targetPos.set(effectivePose.pos[0], effectivePose.pos[1], effectivePose.pos[2]);
       targetLook.set(effectivePose.target[0], effectivePose.target[1], effectivePose.target[2]);
 
-      camera.position.lerp(targetPos, 0.085);
+      camera.position.lerp(targetPos, damp);
       if ((camera as THREE.PerspectiveCamera).isPerspectiveCamera) {
         const persp = camera as THREE.PerspectiveCamera;
         if (Math.abs(persp.fov - effectivePose.fov) > 0.05) {
-          persp.fov = THREE.MathUtils.lerp(persp.fov, effectivePose.fov, 0.085);
+          persp.fov = THREE.MathUtils.lerp(persp.fov, effectivePose.fov, damp);
           persp.updateProjectionMatrix();
         }
       }
       if (controlsRef.current) {
-        controlsRef.current.target.lerp(targetLook, 0.085);
+        controlsRef.current.target.lerp(targetLook, damp);
         controlsRef.current.update();
       } else {
         camera.lookAt(targetLook);
@@ -1223,8 +1253,8 @@ function CameraAndProjectorRig({
       makeDefault
       enableDamping
       dampingFactor={0.08}
-      minDistance={isHomeMode ? 1.5 : 0.18}
-      maxDistance={isHomeMode ? 65 : 45}
+      minDistance={isHomeMode ? 1.5 : isCatalogMode ? 1.0 : 0.18}
+      maxDistance={isHomeMode ? 65 : isCatalogMode ? 32 : 45}
       maxPolarAngle={isHomeMode ? Math.PI * 0.62 : Math.PI * 0.485}
       onStart={onUserCameraStart}
     />
@@ -1242,6 +1272,8 @@ export interface HexCellStageProps {
   toolpath: Toolpath3DCP;
   thicknessMm: number;
   hotspots: HotspotDefinition[];
+  selectedCatalogBlock: CatalogBlockNodeId | null;
+  onSelectCatalogBlock: (nodeId: CatalogBlockNodeId) => void;
   onUserCameraStart: () => void;
   onHoverLayer: (info: LayerInspectInfo | null) => void;
   onProjectHotspots: (projected: ProjectedHotspot[]) => void;
@@ -1258,6 +1290,8 @@ function StageContent({
   toolpath,
   thicknessMm,
   hotspots,
+  selectedCatalogBlock,
+  onSelectCatalogBlock,
   onUserCameraStart,
   onHoverLayer,
   onProjectHotspots,
@@ -1269,6 +1303,7 @@ function StageContent({
   const curbGlb = useResilientGLB('./models/curb_bms_tile.glb');
   const homeGlb = useResilientGLB('./models/lego_home_3level.glb');
   const palletGlb = useResilientGLB('./models/shipping_pallet.glb');
+  const catalogGlb = useResilientGLB('./models/block_catalog_plug.glb');
 
   const compiledToolpath = useMemo(() => compileToolpath(toolpath), [toolpath]);
   const [hoveredNode, setHoveredNode] = useState<string | null>(null);
@@ -1277,6 +1312,7 @@ function StageContent({
   const thicknessScale = Math.max(0.7, Math.min(2.0, thicknessMm / metrics.tile_height_mm));
   const isHomeMode =
     sceneState.mode === 'lego_home_3level' || sceneState.mode === 'basement_thermal_hvac';
+  const isCatalogMode = sceneState.mode === 'block_catalog_plug';
   const isPalletMode = sceneState.mode === 'shipping_pallet';
   const isArrayMode =
     sceneState.mode === 'array_7tile' ||
@@ -1288,12 +1324,19 @@ function StageContent({
     onHoverLayer(info);
   };
 
-  const floorY = isHomeMode ? -3.08 : -0.001;
+  const floorY = isHomeMode ? -3.08 : -0.002;
 
   return (
     <>
       <color attach="background" args={['#080C14']} />
-      <fog attach="fog" args={['#080C14', isHomeMode ? 24 : 8, isHomeMode ? 96 : 52]} />
+      <fog
+        attach="fog"
+        args={[
+          '#080C14',
+          isHomeMode ? 24 : isCatalogMode ? 14 : 8,
+          isHomeMode ? 96 : isCatalogMode ? 60 : 52,
+        ]}
+      />
 
       {/* 100% offline procedural HDR studio softbox environment */}
       <Environment resolution={256}>
@@ -1302,21 +1345,25 @@ function StageContent({
         <Lightformer form="ring" intensity={0.9} position={[0, 3, -4]} scale={4} color="#FDE68A" />
       </Environment>
 
-      <ambientLight intensity={isHomeMode ? 0.42 : 0.34} />
+      <ambientLight intensity={isHomeMode || isCatalogMode ? 0.44 : 0.34} />
       <directionalLight
-        position={isHomeMode ? [10, 14, 11] : [3.5, 5.2, 3.8]}
+        position={isHomeMode ? [10, 14, 11] : isCatalogMode ? [5.5, 7.5, 6.5] : [3.5, 5.2, 3.8]}
         intensity={2.15}
         castShadow
         shadow-mapSize={[1024, 1024]}
         shadow-bias={-0.0004}
-        shadow-camera-left={isHomeMode ? -12 : -4}
-        shadow-camera-right={isHomeMode ? 12 : 4}
-        shadow-camera-top={isHomeMode ? 12 : 4}
-        shadow-camera-bottom={isHomeMode ? -12 : -4}
+        shadow-camera-left={isHomeMode ? -12 : isCatalogMode ? -7 : -4}
+        shadow-camera-right={isHomeMode ? 12 : isCatalogMode ? 7 : 4}
+        shadow-camera-top={isHomeMode ? 12 : isCatalogMode ? 7 : 4}
+        shadow-camera-bottom={isHomeMode ? -12 : isCatalogMode ? -7 : -4}
         color="#FFFDF8"
       />
-      <directionalLight position={isHomeMode ? [-9, 6, -8] : [-3.2, 2.2, -2.6]} intensity={0.85} color="#7DD3FC" />
-      {!isHomeMode && (
+      <directionalLight
+        position={isHomeMode ? [-9, 6, -8] : isCatalogMode ? [-5, 4.5, -4] : [-3.2, 2.2, -2.6]}
+        intensity={0.85}
+        color="#7DD3FC"
+      />
+      {!isHomeMode && !isCatalogMode && (
         <pointLight position={[0, 0.45, 0.35]} intensity={0.35} color="#FDE68A" distance={2.5} />
       )}
 
@@ -1334,13 +1381,24 @@ function StageContent({
         <ContactShadows
           position={[0, floorY + 0.004, 0]}
           opacity={0.5}
-          scale={isHomeMode ? 18 : isPalletMode ? 4.2 : 3.2}
+          scale={isHomeMode ? 18 : isCatalogMode ? 10 : isPalletMode ? 4.2 : 3.2}
           blur={2.2}
-          far={isHomeMode ? 10 : 1.5}
+          far={isHomeMode ? 10 : isCatalogMode ? 5 : 1.5}
         />
       )}
 
-      {isHomeMode ? (
+      {isCatalogMode ? (
+        <BlockCatalogAssembly
+          sceneState={sceneState}
+          catalogGlb={catalogGlb}
+          metrics={metrics}
+          hoveredNode={hoveredNode}
+          selectedBlock={selectedCatalogBlock}
+          onHoverNode={handleHover}
+          onSelectBlock={onSelectCatalogBlock}
+          anchorMapRef={anchorMapRef}
+        />
+      ) : isHomeMode ? (
         <LegoHome3LevelAssembly
           sceneState={sceneState}
           homeGlb={homeGlb}

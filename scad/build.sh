@@ -73,7 +73,7 @@ render_png_exact() {
         -o "renders/${name}.png" "$@" main.scad
 }
 
-# ---- 1. Export All 34 Watertight Per-Material Binary STLs ----
+# ---- 1. Export All 44 Watertight Per-Material Binary STLs ----
 PARTS=(
     tile_base_concrete
     tile_walls_concrete_beads
@@ -109,13 +109,23 @@ PARTS=(
     home_wind_mast
     home_wind_rotor
     shipping_pallet_stack
+    block_type1_floor_roof
+    block_type2_wall
+    block_type2_wall_outlet
+    block_type3_door_single
+    block_type4_door_double
+    block_plug_connectors
+    home_thermal_room_partition
+    home_water_heater
+    home_thermal_dampers
+    home_outlet_blocks
 )
 
 for part in "${PARTS[@]}"; do
     export_part_stl "$part"
 done
 
-# ---- 2. Export All 8 Canonical Assemblies & Printable Plates ----
+# ---- 2. Export All 9 Canonical Assemblies & Printable Plates ----
 METRICS_LOG="$(mktemp)"
 trap 'rm -f "$METRICS_LOG"' EXIT
 
@@ -126,6 +136,7 @@ export_assembly_stl "formwork_mold_plate"
 export_assembly_stl "demo_cutaway_plate"
 export_assembly_stl "lego_home_3level_assembled"
 export_assembly_stl "shipping_pallet_assembled"
+export_assembly_stl "block_catalog_plug_assembled"
 
 echo "-> Exporting exports/assemblies/hex_tile_cutaway.3mf ..."
 "$OPENSCAD" --backend=Manifold \
@@ -156,7 +167,7 @@ PY
 echo "-> Generating config/toolpath_3dcp.json ..."
 "$UV_BIN" run --python 3.12 scripts/export_toolpath.py
 
-# ---- 5. Render 11 Verification PNG Views ----
+# ---- 5. Render 14 Verification PNG Views ----
 # Camera format: eye_x,eye_y,eye_z,center_x,center_y,center_z
 render_png "01_hero_assembled"      "430,-500,320,0,0,28" \
     -D 'view_mode="assembled"' -D 'render_beads=true' -D 'show_bridge=true'
@@ -190,6 +201,15 @@ render_png "10_basement_carbon_thermal_hvac" "5200,-9600,3200,-550,200,-1250" \
 
 render_png "11_pickup_pallet_logistics" "1650,-1950,1280,0,0,340" \
     -D 'view_mode="shipping_pallet"'
+
+render_png "12_four_block_types_catalog" "550,-11800,3900,200,0,1150" \
+    -D 'view_mode="block_catalog_4types"'
+
+render_png "13_plug_together_outlet_assembly" "-2100,-10800,3750,0,0,1320" \
+    -D 'view_mode="block_plug_together"' -D 'plug_explode=0.55' -D 'show_power_bus=true'
+
+render_png "14_basement_insulated_thermal_room" "3200,-8800,2600,0,150,-1220" \
+    -D 'view_mode="basement_thermal_room"'
 
 # ---- 6. Quick STL Watertight / Signed-Volume Summary ----
 echo "-> Checking exported binary STL triangle counts, bounds & signed volumes..."
@@ -230,4 +250,4 @@ if [[ -f "scripts/verify_scad.py" ]]; then
     "$UV_BIN" run --python 3.12 --with numpy --with trimesh --with scipy scripts/verify_scad.py
 fi
 
-echo "Done! All 34 parts, 8 assemblies, 11 renders, and JSON configs built cleanly."
+echo "Done! All 44 parts, 9 assemblies, 14 renders, and JSON configs built cleanly."

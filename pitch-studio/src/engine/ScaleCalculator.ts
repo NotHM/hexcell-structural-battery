@@ -2,10 +2,14 @@ import type {
   ChemistryId,
   DiverterMode,
   Home3LevelMetrics,
+  HomeThermalRoomMetrics,
   SeasonHvacMode,
   TileMetrics,
 } from '../types/pitch';
-import { FALLBACK_HOME_3LEVEL_METRICS } from '../data/fallbackData';
+import {
+  FALLBACK_HOME_3LEVEL_METRICS,
+  FALLBACK_THERMAL_ROOM_METRICS,
+} from '../data/fallbackData';
 
 export interface ScaleCalcInputs {
   areaM2: number;
@@ -339,5 +343,155 @@ export function computeHomeSystemMetrics(
     semiPayloadKg,
     semiLoadsForHome,
     palletsPerHome,
+  };
+}
+
+export interface ThermalRoomInputs {
+  carbonTempC: number;
+  seasonMode: SeasonHvacMode;
+  dhwDemandActive: boolean;
+  pelletBackupActive: boolean;
+}
+
+export type DhwHeatSource = 'standby' | 'carbon_core' | 'pellet_burner';
+
+export interface ThermalRoomResult {
+  partitionRValue: number;
+  partitionThicknessMm: number;
+  standbyLossW: number;
+  dhwTankGal: number;
+  dhwTankL: number;
+  dhwSetpointF: number;
+  dhwTmvOutputF: number;
+  dhwRecoveryKwhTh: number;
+  dhwRecoveriesAvailable: number;
+  dhwDemandActive: boolean;
+  dhwHeatTransferKw: number;
+  dhwHeatSource: DhwHeatSource;
+  pelletAutoAssistActive: boolean;
+  winterFloorDamperOpen: boolean;
+  winterFloorDamperLabel: string;
+  winterFloorDamperLeakagePct: number;
+  floorHeatOutputKw: number;
+  floorHeatGatedZeroInSummer: boolean;
+  pelletCoHeatTargets: string[];
+}
+
+export function resolveThermalRoomMetrics(metrics: TileMetrics): HomeThermalRoomMetrics {
+  const home = resolveHomeMetrics(metrics);
+  return {
+    ...FALLBACK_THERMAL_ROOM_METRICS,
+    ...(home.thermal_room ?? {}),
+  };
+}
+
+/**
+ * Physics model for the V3 Partitioned Insulated Basement Thermal Room:
+ * - R-42 composite structural + rockwool partition standby loss (< 120 W at 1,200 °C)
+ * - 80-gal (300 L) Indirect Domestic Water Heater recoveries per Carbon Battery charge
+ * - Automatic Pellet Burner assist whenever Carbon Core drops below 300 °C
+ * - Strict Winter-Only Floor Heat Gating: 0 kW floor heat in summer_cool mode!
+ */
+export function computeThermalRoomMetrics(
+  inputs: ThermalRoomInputs,
+  metrics: TileMetrics,
+): ThermalRoomResult {
+  const home = resolveHomeMetrics(metrics);
+  const tr = resolveThermalRoomMetrics(metrics);
+  const core = home.carbon_thermal_core;
+  const sources = home.charging_sources;
+
+  const partitionRValue = tr.partition_r_value ?? tr.R_value_imperial ?? 42;
+  const partitionThicknessMm = tr.partition_wall_t_mm ?? tr.partition_thickness_mm ?? 220;
+  const refStandbyLossW = tr.standby_loss_w ?? 98;
+  const dhwTankGal = tr.dhw_tank_gal ?? 80;
+  const dhwTankL = tr.dhw_tank_l ?? 300;
+  const dhwSetpointF = tr.dhw_setpoint_f ?? 135;
+  const dhwTmvOutputF = tr.dhw_tmv_output_f ?? 120;
+  const dhwRecoveryKwhTh = tr.dhw_recovery_kwh_th ?? 13.8;
+  const winterFloorDamperLeakagePct = tr.winter_floor_damper_leakage_pct ?? 0.4;
+  const pelletCoHeatTargets = tr.pellet_co_heat_targets ?? [
+    'carbon_core',
+    'dhw_on_demand',
+    'winter_floor_plenum',
+  ];
+
+  const minUsableTempC = core.min_usable_temp_c ?? 250;
+  const peakRefTempC = Math.max(minUsableTempC + 100, core.peak_temp_c ?? 1200);
+  const carbonTempC = Math.max(20, Math.min(1600, inputs.carbonTempC));
+
+  // Sensible heat capacity at current core temperature
+  const carbonCp = core.cp_kj_kg_k ?? core.cp_kj_per_kg_k ?? 1.4;
+  const refDeltaT = peakRefTempC - minUsableTempC;
+  const carbonMassKg =
+    core.mass_kg ??
+    (core.capacity_kwh_th > 0 && refDeltaT > 0
+      ? (core.capacity_kwh_th * 3600) / (carbonCp * refDeltaT)
+      : (core.volume_m3 ?? 1.8) * (core.graphite_density_kg_m3 ?? core.density_kg_m3 ?? 1778));
+  const usableKwhTh = (carbonMassKg * carbonCp * Math.max(0, carbonTempC - minUsableTempC)) / 3600;
+
+  // Conductive standby loss across R-42 partition scales linearly with (T_core - 20 °C), < 120 W at 1200 °C
+  const tempRatio = Math.max(0.05, (carbonTempC - 20) / Math.max(100, peakRefTempC - 20));
+  const standbyLossW = Number((refStandbyLossW * tempRatio).toFixed(1));
+
+  // Full 80-gal hot-water recoveries available from current Carbon Core thermal charge
+  const dhwRecoveriesAvailable =
+    dhwRecoveryKwhTh > 0 ? Math.max(0, Math.floor(usableKwhTh / dhwRecoveryKwhTh)) : 0;
+
+  // Automatic Pellet Burner assist whenever carbon core falls below 300 °C
+  const pelletPowerKwTh = sources.pellet_burner_kw_th ?? 15.0;
+  const pelletEfficiency = sources.efficiency ?? sources.pellet_efficiency ?? 0.91;
+  const pelletAutoAssistActive = carbonTempC < 300;
+
+  const dhwHeatSource: DhwHeatSource = !inputs.dhwDemandActive
+    ? 'standby'
+    : pelletAutoAssistActive
+      ? 'pellet_burner'
+      : 'carbon_core';
+
+  const dhwHeatTransferKw = !inputs.dhwDemandActive
+    ? 0
+    : dhwHeatSource === 'pellet_burner'
+      ? Number((pelletPowerKwTh * pelletEfficiency).toFixed(2))
+      : 14.5;
+
+  // STRICT WINTER-ONLY FLOOR HEAT GATING: zero floor heat delivered in summer_cool mode!
+  const isSummer = inputs.seasonMode === 'summer_cool';
+  const winterFloorDamperOpen = !isSummer;
+  const winterFloorDamperLabel = isSummer
+    ? 'SEALED CLOSED (0% Floor Heat)'
+    : 'OPEN (Radiant Floor Heat)';
+
+  let floorHeatOutputKw = 0;
+  if (winterFloorDamperOpen) {
+    if (carbonTempC >= 300) {
+      floorHeatOutputKw = inputs.seasonMode === 'winter_heat' ? 6.8 : 4.2;
+    } else if (inputs.pelletBackupActive || pelletAutoAssistActive) {
+      floorHeatOutputKw = Number((Math.min(8.5, pelletPowerKwTh * pelletEfficiency * 0.6)).toFixed(2));
+    } else if (carbonTempC > minUsableTempC) {
+      floorHeatOutputKw = 2.4;
+    }
+  }
+
+  return {
+    partitionRValue,
+    partitionThicknessMm,
+    standbyLossW,
+    dhwTankGal,
+    dhwTankL,
+    dhwSetpointF,
+    dhwTmvOutputF,
+    dhwRecoveryKwhTh,
+    dhwRecoveriesAvailable,
+    dhwDemandActive: inputs.dhwDemandActive,
+    dhwHeatTransferKw,
+    dhwHeatSource,
+    pelletAutoAssistActive,
+    winterFloorDamperOpen,
+    winterFloorDamperLabel,
+    winterFloorDamperLeakagePct,
+    floorHeatOutputKw,
+    floorHeatGatedZeroInSummer: isSummer && floorHeatOutputKw === 0,
+    pelletCoHeatTargets,
   };
 }

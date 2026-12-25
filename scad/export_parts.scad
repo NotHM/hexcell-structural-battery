@@ -18,6 +18,7 @@ use <modules/formwork_mold.scad>
 use <modules/printer_gantry_prop.scad>
 use <modules/lego_home_3level.scad>
 use <modules/shipping_pallet.scad>
+use <modules/block_catalog.scad>
 
 // ---- 19 Canonical Per-Material Parts (exports/parts/*.stl) ----
 if (part_id == "tile_base_concrete") {
@@ -92,7 +93,29 @@ if (part_id == "tile_base_concrete") {
 } else if (part_id == "shipping_pallet_stack") {
     shipping_pallet_stack();
 
-// ---- 8 Canonical Assembly & Print-Plate Exports (exports/assemblies/*) ----
+// ---- 10 NEW V3 Block Catalog & Insulated Basement Thermal Room Per-Material STLs ----
+} else if (part_id == "block_type1_floor_roof") {
+    block_type1_floor_roof(role = "floor", render_beads = true, show_plugs = false);
+} else if (part_id == "block_type2_wall") {
+    block_type2_wall(with_outlet = false, show_plugs = false);
+} else if (part_id == "block_type2_wall_outlet") {
+    block_type2_wall_outlet(show_plugs = false);
+} else if (part_id == "block_type3_door_single") {
+    block_type3_door_single(show_bridge_bus = false);
+} else if (part_id == "block_type4_door_double") {
+    block_type4_door_double(show_bridge_bus = false);
+} else if (part_id == "block_plug_connectors") {
+    block_plug_connectors();
+} else if (part_id == "home_thermal_room_partition") {
+    home_thermal_room_partition();
+} else if (part_id == "home_water_heater") {
+    home_water_heater();
+} else if (part_id == "home_thermal_dampers") {
+    home_thermal_dampers();
+} else if (part_id == "home_outlet_blocks") {
+    home_outlet_blocks();
+
+// ---- 9 Canonical Assembly & Print-Plate Exports (exports/assemblies/*) ----
 } else if (part_id == "hex_tile_assembled") {
     hexcell_emit_metrics_json();
     hexcell_tile(chemistry = "chalmers_nife", render_beads = true, cutaway = "none", show_bridge = false);
@@ -108,6 +131,8 @@ if (part_id == "tile_base_concrete") {
     lego_home_3level_assembled(swap_offset = 0.0, rotor_angle = 18.0);
 } else if (part_id == "shipping_pallet_assembled") {
     shipping_pallet_assembled();
+} else if (part_id == "block_catalog_plug_assembled") {
+    block_catalog_plug_assembly(plug_explode = 0.0, show_power_bus = true);
 } else {
     assert(false, str("Unknown part_id: ", part_id));
 }
