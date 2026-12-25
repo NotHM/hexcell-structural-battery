@@ -121,7 +121,7 @@ interface HomeNodeRecord {
 /**
  * Rich architectural procedural fallback for the V3 3-Level Stacked LEGO Home
  * including the Partitioned R-42 Basement Thermal Room, 80-gal Indirect Water Heater,
- * Winter-Only Floor Damper + DHW Loop, and First/Second Floor Built-In Outlet Blocks.
+ * Winter-Only Floor Damper + DHW Loop, and Ground Floor/Second Floor Built-In Outlet Blocks.
  */
 function buildProceduralLegoHome3Level(): THREE.Group {
   const root = new THREE.Group();
@@ -198,12 +198,12 @@ function buildProceduralLegoHome3Level(): THREE.Group {
   earth.add(earthBack, earthLeft, turfTop);
   root.add(earth);
 
-  // 2. Three stacked structural LEGO levels: Basement, First Floor, Second Floor
+  // 2. Three stacked structural LEGO levels: Basement, Ground Floor, Second Floor
   makeHexFloorShell('home_level_underground', -2.7, 2.7, 5.8, 0.34, '#6B7280');
   makeHexFloorShell('home_level_ground', 0.0, 2.7, 5.6, 0.3, '#94989B');
   makeHexFloorShell('home_level_upper', 2.7, 2.7, 5.6, 0.28, '#A5ABB2');
 
-  // 3. Single swap-out wall block on First Floor front-right corner
+  // 3. Single swap-out wall block on Ground Floor front-right corner
   const swapBlock = new THREE.Mesh(
     new THREE.BoxGeometry(0.45, 0.38, 0.36),
     new THREE.MeshStandardMaterial({
@@ -305,7 +305,7 @@ function buildProceduralLegoHome3Level(): THREE.Group {
   dampers.name = 'home_thermal_dampers';
   const damperHousingMat = new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.38, metalness: 0.72 });
   const dhwLoopMat = new THREE.MeshStandardMaterial({ color: '#EA580C', roughness: 0.35, metalness: 0.65 });
-  // Ceiling bulkhead Winter Floor Damper box right under First Floor slab
+  // Ceiling bulkhead Winter Floor Damper box right under Ground Floor slab
   const winterGate = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.22, 0.48), damperHousingMat);
   winterGate.position.set(-0.35, -0.18, -0.58);
   // Short insulated DHW exchanger loop linking Carbon Core & Pellet Burner to Water Heater
@@ -372,7 +372,7 @@ function buildProceduralLegoHome3Level(): THREE.Group {
   cool.add(earthTube1, coolRiser, coolFloorLoop);
   root.add(cool);
 
-  // 12. V3 First & Second Floor Built-In Interior Wall Outlet Blocks
+  // 12. V4 Ground Floor & Second Floor Built-In Interior Wall Outlet Blocks
   const outlets = new THREE.Group();
   outlets.name = 'home_outlet_blocks';
   const outletPlateMat = new THREE.MeshStandardMaterial({
@@ -646,8 +646,8 @@ function HomeHvacAirflowParticles({
           arr[i * 3] = THREE.MathUtils.lerp(rx, hotCenter.x, phase * 0.5) + Math.cos(ang + t * 2.2) * swirlR;
           arr[i * 3 + 1] = y;
           arr[i * 3 + 2] = THREE.MathUtils.lerp(rz, hotCenter.z, phase * 0.5) + Math.sin(ang + t * 2.2) * swirlR;
-        } else if (lane === 1 && sceneState.home_level_first) {
-          // Underfloor radiant hot-air sweep beneath First Floor slab
+        } else if (lane === 1 && sceneState.home_level_ground) {
+          // Underfloor radiant hot-air sweep beneath Ground Floor slab
           const rad = 0.25 + phase * 2.25;
           arr[i * 3] = Math.cos(ang) * rad;
           arr[i * 3 + 1] = 0.14 + peelYFirst + Math.sin(phase * Math.PI) * 0.12;
@@ -707,7 +707,7 @@ function HomeHvacAirflowParticles({
       const speed = 0.34;
       const topTapY = sceneState.home_level_second
         ? 3.85 + peelYSecond
-        : sceneState.home_level_first
+        : sceneState.home_level_ground
           ? 1.45 + peelYFirst
           : -0.35;
 
@@ -1016,9 +1016,9 @@ export function LegoHome3LevelAssembly({
     let windPos = new THREE.Vector3(1.65, 6.8, -1.08);
     let swapOrig = new THREE.Vector3(2.916, 1.34, 0.829);
     let swapNorm = new THREE.Vector3(0.866, 0, 0.5).normalize();
-    let outletSpots: Array<{ pos: THREE.Vector3; level: 'first' | 'second' }> = [
-      { pos: new THREE.Vector3(-1.4, 0.72, -1.86), level: 'first' },
-      { pos: new THREE.Vector3(1.2, 0.72, -1.86), level: 'first' },
+    let outletSpots: Array<{ pos: THREE.Vector3; level: 'ground' | 'second' }> = [
+      { pos: new THREE.Vector3(-1.4, 0.72, -1.86), level: 'ground' },
+      { pos: new THREE.Vector3(1.2, 0.72, -1.86), level: 'ground' },
       { pos: new THREE.Vector3(-1.4, 3.42, -1.86), level: 'second' },
       { pos: new THREE.Vector3(1.2, 3.42, -1.86), level: 'second' },
     ];
@@ -1103,11 +1103,11 @@ export function LegoHome3LevelAssembly({
         const ox1 = THREE.MathUtils.lerp(box.min.x, box.max.x, 0.2);
         const ox2 = THREE.MathUtils.lerp(box.min.x, box.max.x, 0.8);
         const oz = box.max.z + 0.06;
-        const yFirst = Math.max(0.35, Math.min(1.6, box.min.y + 0.35));
+        const yGround = Math.max(0.35, Math.min(1.6, box.min.y + 0.35));
         const ySecond = Math.max(3.0, box.max.y - 0.35);
         outletSpots = [
-          { pos: new THREE.Vector3(ox1, yFirst, oz), level: 'first' },
-          { pos: new THREE.Vector3(ox2, yFirst, oz), level: 'first' },
+          { pos: new THREE.Vector3(ox1, yGround, oz), level: 'ground' },
+          { pos: new THREE.Vector3(ox2, yGround, oz), level: 'ground' },
           { pos: new THREE.Vector3(ox1, ySecond, oz), level: 'second' },
           { pos: new THREE.Vector3(ox2, ySecond, oz), level: 'second' },
         ];
@@ -1181,6 +1181,13 @@ export function LegoHome3LevelAssembly({
   const tempBox = useMemo(() => new THREE.Box3(), []);
   const tempCenter = useMemo(() => new THREE.Vector3(), []);
   const rotorAngleRef = useRef(0);
+  // Track smooth modular room-by-room drop-in animation offsets (Basement -> Ground Floor -> Second Floor)
+  const roomDropOffsetsRef = useRef({ basement: 0, ground: 0, second: 0 });
+  const prevVisibleRef = useRef({
+    basement: sceneState.home_level_basement,
+    ground: sceneState.home_level_ground,
+    second: sceneState.home_level_second,
+  });
 
   useFrame(({ clock }, delta) => {
     const dt = Math.min(0.05, delta);
@@ -1230,7 +1237,7 @@ export function LegoHome3LevelAssembly({
     }
 
     if (swapGuideRef.current) {
-      swapGuideRef.current.visible = sceneState.home_level_first && swapAmt > 0.04;
+      swapGuideRef.current.visible = sceneState.home_level_ground && swapAmt > 0.04;
       swapGuideRef.current.position.set(
         swapOrigin.x + swapDir.x * (swapAmt * 0.48),
         swapOrigin.y + peelYFirst,
@@ -1245,7 +1252,7 @@ export function LegoHome3LevelAssembly({
         const spot = outletIndicatorSpots[idx];
         if (!spot) return;
         const isSecond = spot.level === 'second';
-        child.visible = isSecond ? sceneState.home_level_second : sceneState.home_level_first;
+        child.visible = isSecond ? sceneState.home_level_second : sceneState.home_level_ground;
         child.position.set(
           spot.pos.x,
           spot.pos.y + (isSecond ? peelYSecond : peelYFirst),
@@ -1253,6 +1260,25 @@ export function LegoHome3LevelAssembly({
         );
       });
     }
+
+    // Trigger smooth vertical drop-in animation when each modular room appears in the Build Stepper
+    if (sceneState.home_level_basement && !prevVisibleRef.current.basement) {
+      roomDropOffsetsRef.current.basement = 2.6;
+    }
+    if (sceneState.home_level_ground && !prevVisibleRef.current.ground) {
+      roomDropOffsetsRef.current.ground = 3.2;
+    }
+    if (sceneState.home_level_second && !prevVisibleRef.current.second) {
+      roomDropOffsetsRef.current.second = 3.6;
+    }
+    prevVisibleRef.current.basement = sceneState.home_level_basement;
+    prevVisibleRef.current.ground = sceneState.home_level_ground;
+    prevVisibleRef.current.second = sceneState.home_level_second;
+
+    const dropDamp = 1 - Math.exp(-5.2 * dt);
+    roomDropOffsetsRef.current.basement = THREE.MathUtils.lerp(roomDropOffsetsRef.current.basement, 0, dropDamp);
+    roomDropOffsetsRef.current.ground = THREE.MathUtils.lerp(roomDropOffsetsRef.current.ground, 0, dropDamp);
+    roomDropOffsetsRef.current.second = THREE.MathUtils.lerp(roomDropOffsetsRef.current.second, 0, dropDamp);
 
     for (const rec of nodeRecords) {
       const c = rec.canonical;
@@ -1269,16 +1295,16 @@ export function LegoHome3LevelAssembly({
         c === 'home_wind_rotor'
       ) {
         visible = sceneState.home_level_second;
-        targetOffsetY = peelYSecond;
+        targetOffsetY = peelYSecond + roomDropOffsetsRef.current.second;
       } else if (c === 'home_level_ground') {
-        visible = sceneState.home_level_first;
-        targetOffsetY = peelYFirst;
+        visible = sceneState.home_level_ground;
+        targetOffsetY = peelYFirst + roomDropOffsetsRef.current.ground;
       } else if (c === 'home_outlet_blocks') {
-        visible = sceneState.home_level_first || sceneState.home_level_second;
-        targetOffsetY = peelYFirst;
+        visible = sceneState.home_level_ground || sceneState.home_level_second;
+        targetOffsetY = peelYFirst + roomDropOffsetsRef.current.ground;
       } else if (c === 'home_swap_block') {
-        visible = sceneState.home_level_first;
-        targetOffsetY = peelYFirst;
+        visible = sceneState.home_level_ground;
+        targetOffsetY = peelYFirst + roomDropOffsetsRef.current.ground;
         if (rec.swapDir) {
           targetOffsetX = rec.swapDir.x * swapAmt * 0.95;
           targetOffsetZ = rec.swapDir.z * swapAmt * 0.95;
@@ -1289,6 +1315,7 @@ export function LegoHome3LevelAssembly({
         c === 'home_thermal_room_partition'
       ) {
         visible = sceneState.home_level_basement;
+        targetOffsetY = roomDropOffsetsRef.current.basement;
       }
 
       rec.object.visible = visible;
@@ -1456,7 +1483,7 @@ export function LegoHome3LevelAssembly({
         <meshBasicMaterial color="#38BDF8" transparent opacity={0.75} side={THREE.DoubleSide} />
       </mesh>
 
-      {/* Subtle Emerald/Amber Household Outlet Live Status Indicators on First & Second Floors */}
+      {/* Subtle Emerald/Amber Household Outlet Live Status Indicators on Ground Floor & Second Floor */}
       <group ref={outletDotsGroupRef}>
         {outletIndicatorSpots.map((_, idx) => (
           <group key={idx}>

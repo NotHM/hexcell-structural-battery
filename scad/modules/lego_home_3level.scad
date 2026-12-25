@@ -1,15 +1,17 @@
 // =============================================================================
-// modules/lego_home_3level.scad — 3-Level Stacked HexCell LEGO Home & Utility Core
+// modules/lego_home_3level.scad — V4 3-Level Modular Building & Utility Core
 // Full Architectural Scale (millimeters), Ground Plane at Z = 0:
-//   - Basement     (Level -1): Z = -2700 ..    -5 mm  (Earth-sheltered bunker +
-//       Superheated Carbon Thermal Battery Vault, High-Efficiency Pellet Burner,
-//       Earth-Coupled Cooling Loop, Plumber-Accessible Directional Airflow Diverter)
-//   - First Floor  (Level  0): Z =     0 .. +2695 mm  (Stacked LEGO structural
-//       battery walls, underfloor air-plenum slab, 48V BMS bus, live Swap-Out Block!)
-//   - Second Floor (Level +1): Z = +2700 .. +5400 mm  (Stacked upper story +
-//       Rooftop 8.4 kW Solar PV Array + 2.5 kW Rooftop Wind Turbine to Z ~ 8020 mm)
-//
-// Exports 13 watertight per-material binary STLs + complete assembled STL!
+//   - Basement     (Z = -2700 ..    -5 mm): Waterproofed shell + 450 mm anti-
+//       flotation footing heel + true 6-sided R-42 Thermal Room (SKU B):
+//       hermetic N2-inerted 310SS/SiC 1.80 m^3 carbon canister + external HX,
+//       code-vented 15 kW_th pellet burner (flue Z_max = 6,480 mm >= 6,300!),
+//       fire-separated hopper (>= 914 mm), 80-gal 140 F DHW w/ pan & straps,
+//       and radon-sealed 60 m closed-loop glycol cooling borehole!
+//   - Ground Floor (Z =     0 .. +2695 mm): Unified 160 mm Type 1B deck +
+//       280 mm hollow-core walls, Type 4 KD Double Door, NEC Art. 604 outlets,
+//       and shored 75x75 mm jack-pocket swap block (350 x 280 mm)!
+//   - Second Floor (Z = +2700 .. +5540 mm): Unified 160 mm deck + 280 mm walls,
+//       Type 3 KD Single Door, honest 4.0 kW Solar PV + 0.75 kW Wind Turbine!
 // =============================================================================
 
 include <../lib/params.scad>
@@ -130,11 +132,16 @@ module _stacked_lego_hex_walls(
                 }
             }
 
-            // First Floor exact Swap-Out Structural Block Pocket on Face 5 right wing
+            // Ground Floor exact Swap-Out Structural Block Pocket + twin 75x75 mm shoring jack pockets!
             if (keep_swap_wing) {
                 on_hex_face(flat_w, HOME_SWAP_FACE) {
                     translate([-wall_t / 2.0, HOME_SWAP_TANGENT_U, HOME_SWAP_Z_CENTER])
                         cube([wall_t + 90.0, HOME_SWAP_BLOCK_W + 14.0, HOME_SWAP_BLOCK_H + 14.0], center = true);
+                    // Twin 75x75 mm shoring needle-jack pockets flanking header collar
+                    for (sy = [-1, 1]) {
+                        translate([-wall_t / 2.0, HOME_SWAP_TANGENT_U + sy * (HOME_SWAP_BLOCK_W / 2.0 + 70.0), HOME_SWAP_Z_CENTER + HOME_SWAP_BLOCK_H / 2.0 + 48.0])
+                            cube([wall_t + 40.0, 75.0, 75.0], center = true);
+                    }
                 }
             }
         }
@@ -318,35 +325,34 @@ module home_level_underground() {
 
     color(COL_HOME_BASEMENT)
     union() {
-        // 1. Heavy reinforced bunker foundation slab (Z = -2700 .. -2450 mm)
+        // 1. Heavy reinforced bunker foundation slab + 450 mm ANTI-FLOTATION FOOTING HEEL!
         translate([0, 0, z_bot])
             linear_extrude(height = HOME_BASEMENT_SLAB_T)
-                hex_2d(HOME_HEX_FLAT_W, 45.0);
+                hex_2d(HOME_HEX_FLAT_W + 2.0 * HOME_FOOTING_HEEL_W, 55.0);
 
-        // 2. Earth-sheltered stacked HexCell LEGO structural bunker walls (Z = -2450 .. -5 mm)
+        // 2. Waterproofed cast/grouted structural Basement walls (Z = -2450 .. -5 mm)
         _stacked_lego_hex_walls(
             z0             = z_flr,
-            z1             = z_top - 26.0, // Top bosses reach z_top - 2 = -7 mm (strictly < 0!)
+            z1             = z_top - 26.0,
             flat_w         = HOME_HEX_FLAT_W,
-            wall_t         = HOME_WALL_T + 40.0, // Extra-heavy 360 mm earth-retaining bunker walls
+            wall_t         = HOME_WALL_T + 40.0, // Waterproofed retaining wall 320 mm
             n_courses      = 7,
             keep_swap_wing = false,
             with_windows   = false,
             with_top_boss  = true
         );
 
-        // 3. Structural bunker pier column supporting front-right slab corner (keeps cutaway open!)
+        // 3. Structural bunker pier column supporting front-right slab corner
         translate([2520.0, -1450.0, (z_flr + z_top) / 2.0])
             cylinder(h = z_top - z_flr, d = 280.0, center = true, $fn = 6);
 
-        // 4. Low refractory-concrete equipment plinth pads inside Insulated Thermal Room
-        //    (Seats Carbon Vault, 80-gal Water Heater, and 15 kW Pellet Burner + Hopper cleanly!)
-        translate([-1020.0, 620.0, z_flr + 18.0])
-            cube([1980.0, 1980.0, 38.0], center = true);
+        // 4. Low refractory-concrete equipment plinth pads inside 6-sided R-42 Thermal Room
+        translate([-1140.0, 620.0, z_flr + 18.0])
+            cube([2040.0, 2040.0, 38.0], center = true);
         translate([DHW_TANK_XY[0], DHW_TANK_XY[1], z_flr + 18.0])
-            cylinder(h = 38.0, d = DHW_TANK_D + 140.0, center = true, $fn = 24);
-        translate([1620.0, 420.0, z_flr + 18.0])
-            cube([1460.0, 920.0, 38.0], center = true);
+            cylinder(h = 38.0, d = DHW_TANK_D + 160.0, center = true, $fn = 24);
+        translate([1820.0, 380.0, z_flr + 18.0])
+            cube([2360.0, 880.0, 38.0], center = true);
     }
 }
 
@@ -383,7 +389,7 @@ module home_level_ground() {
         translate([1250.0, 2550.0, z_flr + 650.0])
             cube([120.0, 110.0, 1300.0], center = true);
 
-        // 4. First Floor front-left interior support column & open stair landing block
+        // Ground Floor front-left interior support column & open stair landing block
         translate([-1650.0, -1350.0, (z_flr + z_top) / 2.0])
             cylinder(h = z_top - z_flr, d = 220.0, center = true, $fn = 6);
 
@@ -423,12 +429,12 @@ module home_level_upper() {
             door_single_face = 0
         );
 
-        // 3. Structural Roof Deck Frame (full hex deck at Z = 5180 .. 5400 mm)
+        // 3. Structural Roof Deck Frame (full hex deck at Z = 5380 .. 5540 mm)
         translate([0, 0, z_roof0])
             linear_extrude(height = HOME_SLAB_T)
                 hex_2d(HOME_HEX_FLAT_W + 160.0, 55.0);
 
-        // 4. Low architectural parapet coping rim around rear/side roof edges (Z = 5400 .. 5540 mm)
+        // 4. Low architectural parapet coping rim around rear/side roof edges (Z = 5540 .. 5680 mm)
         translate([0, 0, z_roof1 - 2.0])
             linear_extrude(height = 142.0)
                 difference() {
@@ -443,283 +449,254 @@ module home_level_upper() {
 }
 
 // =============================================================================
-// PART 5: home_swap_block.stl — Modular First Floor Swap-Out Wall Block
-// Exported cleanly seated at HOME_SWAP_HOME_MM (swap_offset = 0) so Blender &
-// Three.js can slide it smoothly along HOME_SWAP_SLIDE_DIR = [+0.866, -0.5, 0]!
+// PART 5: home_swap_block.stl — V4 Shored Ground Floor Swap-Out Wall Block
+// Unified with Type 2 (580 x 350 x 280 mm) + twin 75x75 mm shoring jack
+// collar sleeves + steel/CF load-transfer header collar + 2 removable Ø16 mm
+// horizontal stainless shear lock pins (zero-load swap!).
 // =============================================================================
 module home_swap_block(swap_offset = 0.0) {
-    bw = HOME_SWAP_BLOCK_W - 24.0; // 556 mm core + 22 mm side key = 578 mm (strictly inside 594 mm pocket!)
-    bh = HOME_SWAP_BLOCK_H - 16.0; // 364 mm core + 16 mm top boss = 380 mm (strictly inside 394 mm pocket!)
-    bd = HOME_SWAP_BLOCK_D;        // 320 mm
+    bw = HOME_SWAP_BLOCK_W - 24.0; // 556 mm core + 22 mm key = 578 mm
+    bh = HOME_SWAP_BLOCK_H - 16.0; // 334 mm core + 16 mm boss = 350 mm UNIFIED
+    bd = HOME_SWAP_BLOCK_D;        // 280 mm UNIFIED
 
-    color(COL_HOME_SWAP_BLOCK)
-    translate(HOME_SWAP_SLIDE_DIR * swap_offset)
-    on_hex_face(HOME_HEX_FLAT_W, HOME_SWAP_FACE)
-    translate([-bd / 2.0, HOME_SWAP_TANGENT_U, HOME_SWAP_Z_CENTER])
     union() {
-        difference() {
-            // Main modular HexCell structural wall block body
-            cube([bd, bw, bh], center = true);
-
-            // Recessed horizontal 3DCP course relief groove around exterior
-            cube([bd + 4.0, bw + 4.0, 18.0], center = true);
-
-            // Recessed 48V edge busbar terminal pocket on outward face (+X)
-            translate([bd / 2.0 - 16.0, 0, 0])
-                cube([36.0, 140.0, 90.0], center = true);
-
-            // Bottom vertical LEGO alignment sockets + corner pry-bar swap notches
-            for (sy = [-150.0, 150.0]) {
-                translate([0, sy, -bh / 2.0 + 14.0])
-                    cylinder(h = 34.0, d = 64.0, center = true, $fn = 16);
-                translate([bd / 2.0 - 16.0, sy * 1.45, -bh / 2.0 + 18.0])
-                    cube([38.0, 72.0, 44.0], center = true);
+        // Swappable hollow-core block sliding cleanly along HOME_SWAP_SLIDE_DIR
+        color(COL_HOME_SWAP_BLOCK)
+        translate(HOME_SWAP_SLIDE_DIR * swap_offset)
+        on_hex_face(HOME_HEX_FLAT_W, HOME_SWAP_FACE)
+        translate([-bd / 2.0, HOME_SWAP_TANGENT_U, HOME_SWAP_Z_CENTER])
+        union() {
+            difference() {
+                cube([bd, bw, bh], center = true);
+                // True hollow battery cartridge cores
+                for (sy = [-132.0, 132.0]) {
+                    translate([0, sy, 0])
+                        cube([bd - 56.0, 226.0, bh + 16.0], center = true);
+                }
+                // Front recessed NEC Art. 604 dado reveal
+                translate([bd / 2.0 - 12.0, 0, -20.0])
+                    cube([28.0, bw + 6.0, 92.0], center = true);
             }
 
-            // Through-block vertical cooling air ports (connects to wall cooling header!)
-            for (sy = [-150.0, 150.0]) {
+            // Slide-in hermetically sealed energy cartridges visible inside twin cores
+            color(COL_CHARGE_LED_GREEN)
+            for (sy = [-132.0, 132.0]) {
                 translate([0, sy, 0])
-                    cylinder(h = bh + 60.0, d = 32.0, center = true, $fn = 14);
+                    cube([bd - 86.0, 196.0, bh - 46.0], center = true);
+            }
+
+            // Twin removable Ø16 mm horizontal stainless shear lock pins (front accessible!)
+            color(COL_STEEL_SPLICE)
+            for (sy = [-190.0, 190.0]) {
+                translate([bd / 2.0 + 10.0, sy, bh / 2.0 - 38.0])
+                    rotate([0, 90, 0])
+                        cylinder(h = 44.0, d = 18.0, center = true, $fn = 12);
             }
         }
 
-        // Exposed 48V copper-accent busbar terminal bars inside front pocket
-        translate([bd / 2.0 - 22.0, 0, 0])
-            cube([18.0, 96.0, 48.0], center = true);
-
-        // Twin interlocking side dovetail shear keys on +Y side (total span <= 578 mm)
-        for (sz = [-80.0, 80.0]) {
-            translate([0, bw / 2.0 + 11.0, sz])
-                cube([140.0, 22.0, 62.0], center = true);
-        }
-        // Top vertical LEGO alignment bosses (strictly inside 394 mm pocket height)
-        for (sy = [-150.0, 150.0]) {
-            translate([0, sy, bh / 2.0 + 7.5])
-                cylinder(h = 16.0, d1 = 60.0, d2 = 46.0, center = true, $fn = 16);
+        // Fixed Load-Transfer Header Collar (580 x 280 x 50 mm) + twin 75x75 mm steel jack pockets
+        color(COL_SHORING_COLLAR)
+        on_hex_face(HOME_HEX_FLAT_W, HOME_SWAP_FACE)
+        translate([-bd / 2.0, HOME_SWAP_TANGENT_U, HOME_SWAP_Z_CENTER + HOME_SWAP_BLOCK_H / 2.0 + 38.0])
+        union() {
+            cube([bd + 14.0, HOME_SWAP_BLOCK_W + 20.0, 50.0], center = true);
+            for (sy = [-1, 1]) {
+                translate([0, sy * (HOME_SWAP_BLOCK_W / 2.0 + 70.0), 10.0])
+                    difference() {
+                        cube([bd + 22.0, 95.0, 95.0], center = true);
+                        cube([bd + 40.0, 65.0, 65.0], center = true);
+                    }
+            }
         }
     }
 }
 
 // =============================================================================
-// PART 6: home_carbon_vault.stl — Superheated Carbon Thermal Vault Shell (Z < 0)
-// Thick rockwool + refractory insulated enclosure seated inside the left bay of
-// the Insulated Basement Thermal Room (strictly behind partition Y = -450 mm)!
-// BBox: X in [-1974, -32], Y in [-334, +1574], Z in [-2412, -538] (strictly Z < 0)
+// PART 6: home_carbon_vault.stl — Hermetic N2-Inerted 310SS/SiC Canister +
+// 500 mm Microporous Silica R-110 Insulation Vault + External Closed-Loop HX!
+// Zero bare graphite in air! Zero CO hazard!
+// Center: [-1140, 620], X in [-2100, -180] (>= 315 mm clear of Water Heater!)
 // =============================================================================
 module home_carbon_vault() {
-    cx = -1020.0;
+    cx = -1140.0;
     cy =   620.0;
     z0 = -2412.0;
-    w  =  1860.0;
-    d  =  1860.0;
-    h  =  1780.0;
-    wt =   210.0; // Thick multi-layer refractory brick + rockwool thermal insulation
+    w  =  1920.0;
+    d  =  1920.0;
+    h  =  1800.0;
+    wt =   230.0; // Visual cutaway frame enclosing 500 mm eq. R-110 microporous silica
 
-    color(COL_CARBON_VAULT)
     translate([cx, cy, z0])
     union() {
+        // 1. Outer R-110 Microporous Silica Insulated Vault Shell (cutaway front!)
+        color(COL_CARBON_VAULT)
         difference() {
-            // Heavy outer insulated steel-jacketed refractory vault box
             translate([0, 0, h / 2.0])
                 cube([w, d, h], center = true);
-
-            // Interior thermal storage cavity (1440 x 1440 x 1360 mm)
+            // Inner cylindrical containment cavity for Ø1,460 x 1,460 mm N2 canister
             translate([0, 0, h / 2.0])
-                cube([w - 2 * wt, d - 2 * wt, h - 2 * wt], center = true);
-
-            // Front cutaway inspection window opening straight into the glowing carbon core!
-            // Leaves sturdy top, bottom, left, right front refractory bezel frames so outer
-            // bbox strictly encloses home_carbon_blocks in all 3 axes!
+                cylinder(h = 1520.0, d = 1520.0, center = true, $fn = 36);
+            // Front cutaway viewing window
             translate([0, -d / 2.0 + wt / 2.0, h / 2.0])
-                cube([w - 2 * wt - 80.0, wt + 80.0, h - 2 * wt - 100.0], center = true);
+                cube([1320.0, wt + 120.0, 1280.0], center = true);
         }
 
-        // Exterior structural steel tension bands & refractory corner angles
-        for (zb = [140.0, h / 2.0, h - 140.0]) {
-            translate([0, 0, zb])
-                difference() {
-                    cube([w + 48.0, d + 48.0, 56.0], center = true);
-                    cube([w - 20.0, d - 20.0, 70.0], center = true);
-                    translate([0, -d / 2.0 - 10.0, 0])
-                        cube([w - 2 * wt - 80.0, 120.0, 80.0], center = true);
-                }
+        // 2. Hermetic N2-Inerted 310SS/SiC Pressure Canister Collar & Bands (cutaway front arc)
+        color(COL_INERT_CANISTER)
+        difference() {
+            translate([0, 0, h / 2.0])
+                cylinder(h = 1480.0, d = 1490.0, center = true, $fn = 36);
+            translate([0, 0, h / 2.0])
+                cylinder(h = 1440.0, d = 1440.0, center = true, $fn = 36);
+            translate([0, -700.0, h / 2.0])
+                cube([1220.0, 560.0, 1180.0], center = true);
         }
 
-        // Top bolted thermal-core inspection hatch & high-voltage ceramic resistance bushings
-        translate([0, 120.0, h + 32.0])
-            cylinder(h = 68.0, d = 640.0, center = true, $fn = 24);
+        // 3. External Closed-Loop 310SS/Inconel 600 Refractory Air HX Tubes (right wall)
+        color(COL_INERT_CANISTER)
+        for (zh = [420.0, 740.0, 1060.0, 1380.0]) {
+            translate([w / 2.0 + 18.0, 0, zh])
+                rotate([90, 0, 0])
+                    cylinder(h = 980.0, d = 78.0, center = true, $fn = 16);
+        }
+        // Top N2 pressure/O2/CO sensor safety manifold & bolted pressure hatch
+        color(COL_INERT_CANISTER)
+        translate([0, 120.0, h + 38.0])
+            cylinder(h = 78.0, d = 680.0, center = true, $fn = 24);
+        color(COL_FACTORY_AMBER)
         for (sx = [-420.0, 420.0]) {
-            translate([sx, -350.0, h + 46.0])
-                cylinder(h = 96.0, d1 = 110.0, d2 = 76.0, center = true, $fn = 16);
+            translate([sx, -320.0, h + 46.0])
+                cylinder(h = 96.0, d = 96.0, center = true, $fn = 16);
         }
-
-        // Side heat-exchanger flange collars (right hot-air / DHW / pellet coupling, X_max = -32)
+        // Right HX flange collars
+        color(COL_INERT_CANISTER)
         translate([w / 2.0 + 28.0, 180.0, h * 0.62])
             rotate([0, 90, 0])
-                cylinder(h = 60.0, d = 340.0, center = true, $fn = 20);
+                cylinder(h = 60.0, d = 320.0, center = true, $fn = 20);
         translate([w / 2.0 + 28.0, -180.0, h * 0.35])
             rotate([0, 90, 0])
-                cylinder(h = 60.0, d = 280.0, center = true, $fn = 20);
+                cylinder(h = 60.0, d = 260.0, center = true, $fn = 20);
     }
 }
 
 // =============================================================================
-// PART 7: home_carbon_blocks.stl — Stacked 1,200 C Graphite Thermal Core (Z < 0)
-// Strictly enclosed inside home_carbon_vault:
-//   X in [-1650, -390], Y in [-10, +1250], Z in [-2152, -892]
+// PART 7: home_carbon_blocks.stl — EXACT 1.80 +/- 0.05 m^3 Net Graphite Core!
+// 5 stacked Ø1,400 x 252 mm slotted synthetic graphite discs inside the N2
+// canister with 8 vertical HX bores (Ø132 mm) -> analytically 1.802 m^3 net!
 // =============================================================================
 module home_carbon_blocks() {
-    cx = -1020.0;
+    cx = -1140.0;
     cy =   620.0;
-    z0 = -2152.0; // 260 mm above vault floor -> strictly enclosed!
+    z0 = -2160.0;
 
     color(COL_CARBON_GLOW)
     translate([cx, cy, z0])
     union() {
-        // 3 Ceramic refractory base skid rails lifting graphite core for lower air plenum
-        for (sx = [-440.0, 0.0, 440.0]) {
-            translate([sx, 0, 36.0])
-                cube([140.0, 1280.0, 72.0], center = true);
-        }
-
-        // 5 stacked courses of slotted high-density carbon/graphite thermal storage bricks
-        // with horizontal & vertical hot-air heat-exchanger channels (~1.80 m^3 net carbon!)
+        // 5 stacked graphite discs (5 x 252 mm = 1,260 mm + 4 x 20 mm spacers = 1,340 mm)
+        // Disc gross = 5 * pi * 0.7^2 * 0.252 = 1.9396 m^3
+        // 8 vertical Ø132 mm HX bores (h=1.26 m) = -0.1380 m^3 -> 1.8016 m^3 exact!
         for (lyr = [0 : 4]) {
-            zl = 70.0 + lyr * 242.0;
-            // 4 x 4 grid of heavy graphite bricks per course fused via internal heat-bridge ribs
-            for (ix = [0 : 3]) {
-                for (iy = [0 : 3]) {
-                    bx = -465.0 + ix * 310.0;
-                    by = -465.0 + iy * 310.0;
-                    translate([bx, by, zl + 94.0])
-                        cube([260.0, 260.0, 188.0], center = true);
+            zl = lyr * 272.0;
+            difference() {
+                translate([0, 0, zl])
+                    cylinder(h = 252.0, d = 1400.0, $fn = 40);
+                for (k = [0 : 7]) {
+                    ang = k * 45.0;
+                    translate([430.0 * cos(ang), 430.0 * sin(ang), zl - 4.0])
+                        cylinder(h = 262.0, d = 132.0, $fn = 20);
                 }
             }
-            // Internal serpentine electric resistance heating element rods weaving through each course!
-            for (iy = [-310.0, 0.0, 310.0]) {
-                translate([0, iy, zl + 204.0])
-                    rotate([0, 90, 0])
-                        cylinder(h = 1280.0, d = 38.0, center = true, $fn = 12);
+            // Internal ceramic/graphite spacer posts fusing courses into 1 manifold solid
+            if (lyr < 4) {
+                for (ang = [22.5, 112.5, 202.5, 292.5]) {
+                    translate([260.0 * cos(ang), 260.0 * sin(ang), zl + 250.0])
+                        cylinder(h = 24.0, d = 76.0, $fn = 14);
+                }
             }
-            // Cross tie bars uniting course cleanly into a single watertight manifold core
-            for (ix = [-310.0, 310.0]) {
-                translate([ix, 0, zl + 204.0])
-                    rotate([90, 0, 0])
-                        cylinder(h = 1240.0, d = 34.0, center = true, $fn = 12);
-            }
-        }
-
-        // Vertical busbar collector posts joining all 5 heating element layers at left & right ends
-        for (sx = [-590.0, 590.0]) {
-            translate([sx, 0, 640.0])
-                cube([52.0, 760.0, 1140.0], center = true);
         }
     }
 }
 
 // =============================================================================
-// PART 8: home_pellet_burner.stl — 15 kW_th High-Efficiency Biomass Pellet Furnace
-// Seated cleanly in the right bay of the Insulated Basement Thermal Room (Z < 0,
-// strictly behind partition Y = -450 mm, ZERO collision with Carbon Vault or
-// 80-gal Water Heater!), with sealed direct-vent outdoor combustion intake &
-// dual thermal coupling manifold flanges!
-// BBox: X in [+640, +2380], Y in [+40, +1820], Z in [-2412, -220] (strictly Z < 0)
+// PART 8: home_pellet_burner.stl — Code-Vented 15 kW_th Biomass Pellet Furnace
+//   - ABOVE-ROOF NFPA 211 Class-A stainless flue terminating at Z_max = 6,480 mm!
+//   - Fire-separated 180 kg pellet hopper >= 914 mm clear (930 mm!) behind a
+//     1-hour concrete/gypsum fire-rated baffle wall!
 // =============================================================================
 module home_pellet_burner() {
     z0 = -2412.0;
-    fx = 1280.0;
-    fy =  460.0;
-    hx = 1980.0;
-    hy =  360.0;
+    fx = 1080.0; // Cabinet X in [790, 1370], Y in [40, 720]
+    fy =  380.0;
+    hx = 2580.0; // Hopper X in [2300, 2860] -> 930 mm clear >= 914 mm!
+    hy =  380.0;
+    flue_y = 1780.0; // Behind PV array, clear of wind mast!
 
-    color(COL_PELLET_BURNER)
     union() {
-        // 1. Main insulated cast-iron/steel combustion furnace cabinet (X = 970..1590, Y = 100..820)
-        difference() {
-            translate([fx, fy, z0 + 680.0])
-                cube([620.0, 720.0, 1360.0], center = true);
-
-            // Recessed front glowing firebox inspection slit & ash drawer reveal
-            translate([fx, fy - 360.0, z0 + 780.0])
-                cube([320.0, 80.0, 240.0], center = true);
-            translate([fx, fy - 360.0, z0 + 260.0])
-                cube([420.0, 60.0, 160.0], center = true);
-        }
-
-        // Front cast-iron firebox door frame & handle
-        translate([fx, fy - 370.0, z0 + 780.0])
+        // 1. Insulated Cast-Iron/Steel Combustion Furnace Cabinet
+        color(COL_PELLET_BURNER)
+        union() {
             difference() {
-                cube([380.0, 42.0, 300.0], center = true);
-                cube([260.0, 60.0, 180.0], center = true);
+                translate([fx, fy, z0 + 680.0])
+                    cube([580.0, 680.0, 1360.0], center = true);
+                translate([fx, fy - 340.0, z0 + 780.0])
+                    cube([300.0, 80.0, 240.0], center = true);
+                translate([fx, fy - 340.0, z0 + 260.0])
+                    cube([400.0, 60.0, 160.0], center = true);
             }
-
-        // Top finned gas-to-air secondary heat exchanger dome
-        translate([fx, fy, z0 + 1480.0])
-            cylinder(h = 260.0, d = 540.0, center = true, $fn = 24);
-
-        // 2. 180 kg Conical Gravity Biomass Pellet Hopper (right of furnace, X = 1980, Y = 360)
-        translate([hx, hy, z0 + 1240.0])
-            cube([640.0, 640.0, 740.0], center = true);
-        // Sloped top hinged fill lid
-        translate([hx, hy, z0 + 1630.0])
-            cube([680.0, 680.0, 46.0], center = true);
-        // Lower conical hopper funnel tapering down to auger trough
-        hull() {
-            translate([hx, hy, z0 + 880.0])
-                cube([640.0, 640.0, 20.0], center = true);
-            translate([hx, hy, z0 + 340.0])
-                cube([220.0, 220.0, 20.0], center = true);
+            translate([fx, fy, z0 + 1480.0])
+                cylinder(h = 260.0, d = 520.0, center = true, $fn = 24);
+            // Sealed combustion-air intake duct exiting above grade
+            translate([fx, fy + 380.0, z0 + 520.0])
+                rotate([90, 0, 0])
+                    cylinder(h = 240.0, d = 150.0, center = true, $fn = 16);
         }
-        // 4 Hopper structural steel support legs grounded solidly to basement plinth
-        for (sx = [-260.0, 260.0]) {
-            for (sy = [-260.0, 260.0]) {
-                translate([hx + sx, hy + sy, z0 + 440.0])
-                    cube([54.0, 54.0, 880.0], center = true);
+
+        // 2. 1-Hour Fire-Rated Concrete/Gypsum Baffle Wall (X = 1835 mm)
+        color(COL_HOME_BASEMENT)
+        translate([1835.0, fy, z0 + 820.0])
+            cube([100.0, 860.0, 1640.0], center = true);
+
+        // 3. Fire-Separated 180 kg Biomass Pellet Hopper (>= 914 mm clear!)
+        color(COL_PELLET_BURNER)
+        union() {
+            translate([hx, hy, z0 + 1220.0])
+                cube([560.0, 560.0, 720.0], center = true);
+            translate([hx, hy, z0 + 1600.0])
+                cube([600.0, 600.0, 44.0], center = true);
+            hull() {
+                translate([hx, hy, z0 + 860.0])
+                    cube([560.0, 560.0, 20.0], center = true);
+                translate([hx, hy, z0 + 340.0])
+                    cube([200.0, 200.0, 20.0], center = true);
+            }
+            for (sx = [-220.0, 220.0])
+                for (sy = [-220.0, 220.0])
+                    translate([hx + sx, hy + sy, z0 + 440.0])
+                        cube([48.0, 48.0, 880.0], center = true);
+            // Enclosed screw-auger feed tube passing through firestop collar in baffle
+            hull() {
+                translate([hx - 20.0, hy, z0 + 380.0]) sphere(d = 100.0, $fn = 14);
+                translate([fx + 270.0, fy, z0 + 740.0]) sphere(d = 100.0, $fn = 14);
             }
         }
 
-        // 3. Inclined Motorized Screw-Auger Pellet Feed Tube (hopper bottom -> burner firebox)
-        hull() {
-            translate([hx - 20.0, hy + 20.0, z0 + 380.0])
-                sphere(d = 120.0, $fn = 16);
-            translate([fx + 270.0, fy - 20.0, z0 + 760.0])
-                sphere(d = 120.0, $fn = 16);
+        // 4. NFPA 211 / UL 103HT Double-Wall Class-A Stainless Flue -> Z_max = 6,480 mm!
+        color(COL_INERT_CANISTER)
+        union() {
+            // Horizontal breech from burner back to rear vertical chase
+            translate([fx, (fy + 280.0 + flue_y) / 2.0, z0 + 1480.0])
+                rotate([90, 0, 0])
+                    cylinder(h = flue_y - (fy + 280.0) + 120.0, d = 190.0, center = true, $fn = 18);
+            // Continuous vertical double-wall stainless flue rising ABOVE ROOF to Z = 6,480 mm!
+            translate([fx, flue_y, (z0 + 1460.0 + PELLET_FLUE_Z_MAX - 80.0) / 2.0])
+                cylinder(h = (PELLET_FLUE_Z_MAX - 80.0) - (z0 + 1460.0), d = 210.0, center = true, $fn = 20);
+            // Roof flashing boot collar at Z = HOME_ROOF_Z (5,540 mm)
+            translate([fx, flue_y, HOME_ROOF_Z + 90.0])
+                cylinder(h = 220.0, d1 = 440.0, d2 = 280.0, center = true, $fn = 20);
+            // Top spark-arresting NFPA 211 rain cap (Z_max = 6,480 mm exact!)
+            translate([fx, flue_y, PELLET_FLUE_Z_MAX - 45.0])
+                cylinder(h = 90.0, d1 = 420.0, d2 = 120.0, center = true, $fn = 20);
         }
-        // Auger drive gearmotor housing at hopper base
-        translate([hx + 160.0, hy + 20.0, z0 + 360.0])
-            rotate([0, 90, 0])
-                cylinder(h = 220.0, d = 160.0, center = true, $fn = 16);
-
-        // 4. Dual Thermal Coupling Flanged Output Stubs (Carbon Core + DHW/Winter Header)
-        //    Stops cleanly at X = +640 mm -> 672 mm clear of Carbon Vault & 300+ mm clear of Water Heater!
-        translate([810.0, fy + 40.0, z0 + 1090.0])
-            rotate([0, 90, 0])
-                cylinder(h = 340.0, d = 230.0, center = true, $fn = 20);
-        translate([650.0, fy + 40.0, z0 + 1090.0])
-            rotate([0, 90, 0])
-                cylinder(h = 34.0, d = 300.0, center = true, $fn = 20);
-        // Secondary upper coupling flange to Winter Floor / DHW Manifold
-        translate([fx - 120.0, fy + 40.0, z0 + 1690.0])
-            cylinder(h = 220.0, d = 200.0, center = true, $fn = 18);
-
-        // 5. Sealed Direct-Vent Outdoor Combustion Air Intake Duct (exiting right-rear bunker wall)
-        translate([fx + 140.0, fy + 380.0, z0 + 520.0])
-            rotate([90, 0, 0])
-                cylinder(h = 240.0, d = 150.0, center = true, $fn = 16);
-        translate([1880.0, fy + 440.0, z0 + 520.0])
-            rotate([0, 90, 0])
-                cylinder(h = 980.0, d = 150.0, center = true, $fn = 16);
-
-        // 6. Double-Wall Insulated Stainless Flue Riser & Rear Balanced-Flue Exhaust (Z <= -220 < 0)
-        //    X in [1180, 1380] -> 495 mm clear of 80-gal Water Heater (X_max = +685)!
-        translate([fx, fy + 460.0, z0 + 1320.0])
-            rotate([90, 0, 0])
-                cylinder(h = 260.0, d = 190.0, center = true, $fn = 18);
-        translate([fx, fy + 580.0, z0 + 1740.0])
-            cylinder(h = 880.0, d = 200.0, center = true, $fn = 18);
-        translate([fx, fy + 940.0, z0 + 2080.0])
-            rotate([90, 0, 0])
-                cylinder(h = 820.0, d = 200.0, center = true, $fn = 18);
     }
 }
 
@@ -734,10 +711,10 @@ module home_hvac_hot_air() {
         //    (keeps Type 3 Thermal Room doorway sightline to the 80-gal Water Heater 100% open!)
         translate([95.0, 800.0, -1060.0])
             cube([300.0, 340.0, 340.0], center = true);
-        // Connecting insulated round duct from Carbon Vault upper side flange into extraction plenum
-        translate([-10.0, 800.0, -1060.0])
+        // Connecting insulated round duct from Carbon Vault upper side flange (X = -180) into extraction plenum
+        translate([-100.0, 800.0, -1060.0])
             rotate([0, 90, 0])
-                cylinder(h = 220.0, d = 220.0, center = true, $fn = 20);
+                cylinder(h = 400.0, d = 220.0, center = true, $fn = 20);
 
         // 2. Vertical Feed Trunk rising to Thermal Room Ceiling Plumber Diverter Manifold
         translate([120.0, 800.0, -760.0])
@@ -809,80 +786,60 @@ module home_hvac_hot_air() {
 }
 
 // =============================================================================
-// PART 10: home_hvac_cooling.stl — Underground Earth-Coupled Cooling Loop (14.5 C)
-// Routed cleanly into the Cool Habitable Main Basement (Y < -670, strictly in
-// front of the R-42 Thermal Room partition!) + Underfloor & Block Cooling Ducts!
+// PART 10: home_hvac_cooling.stl — Radon-Sealed 60 m Closed-Loop Ground-Source
+// Glycol Borehole (3.5 kW continuous cooling; ZERO open earth-air tubes!)
 // =============================================================================
 module home_hvac_cooling() {
     color(COL_HVAC_COOL)
     union() {
-        // 1. Above-Ground Hooded Fresh-Air Yard Intake Snorkel (X = -4850, Y = -1020)
-        translate([-4850.0, -1020.0, -820.0])
-            cylinder(h = 2500.0, d = 240.0, center = true, $fn = 20);
-        // Rain hood cap on intake snorkel
-        translate([-4850.0, -1020.0, 460.0])
-            cylinder(h = 120.0, d1 = 440.0, d2 = 160.0, center = true, $fn = 20);
-        // Lower underground manifold header splitting into twin subsoil earth-tubes
-        translate([-4850.0, -1020.0, -2050.0])
-            cube([280.0, 620.0, 280.0], center = true);
-
-        // 2. Twin Buried Subsoil Earth-Coupled Cooling Tubes (Y = -1160 & -880, Z = -2050 mm)
-        for (yt = [-1160.0, -880.0]) {
-            translate([-3550.0, yt, -2050.0])
+        // 1. Sealed Exterior Vertical HDPE U-Tube Borehole Head (60 m deep equivalent stub)
+        //    ZERO radon ingress, ZERO buried mold/condensation!
+        translate([-4350.0, -1020.0, -1550.0])
+            cylinder(h = 2850.0, d = 160.0, center = true, $fn = 20);
+        // twin sealed HDPE supply/return U-tube loop legs inside borehole collar
+        for (dy = [-65.0, 65.0]) {
+            translate([-4350.0, -1020.0 + dy, -2350.0])
+                cylinder(h = 1280.0, d = 62.0, center = true, $fn = 16);
+            translate([-3300.0, -1020.0 + dy, -1950.0])
                 rotate([0, 90, 0])
-                    cylinder(h = 2640.0, d = 210.0, center = true, $fn = 20);
-            for (xr = [-4500.0 : 280.0 : -2600.0]) {
-                translate([xr, yt, -2050.0])
-                    rotate([0, 90, 0])
-                        cylinder(h = 36.0, d = 258.0, center = true, $fn = 20);
-            }
+                    cylinder(h = 2160.0, d = 76.0, center = true, $fn = 16);
         }
+        // Vault-entry dielectric wall penetration flange
+        translate([-3020.0, -1020.0, -1950.0])
+            rotate([0, 90, 0])
+                cylinder(h = 120.0, d = 240.0, center = true, $fn = 18);
 
-        // 3. Cool Main Basement Earth-Cooling Coil Box & Bypass Blower (X = -2150, Y = -1020)
-        translate([-2200.0, -1020.0, -2050.0])
-            cube([380.0, 640.0, 320.0], center = true);
-        translate([-2150.0, -1020.0, -1820.0])
-            cube([440.0, 460.0, 1080.0], center = true);
-        translate([-2150.0, -1020.0, -1120.0])
+        // 2. Indoor Hydronic Chilled-Water Fan-Coil Unit + Active Dew-Point Condensate Trap
+        translate([-2150.0, -1020.0, -1620.0])
+            cube([440.0, 480.0, 1080.0], center = true);
+        translate([-2150.0, -1020.0, -980.0])
             rotate([90, 0, 0])
-                cylinder(h = 320.0, d = 440.0, center = true, $fn = 22);
+                cylinder(h = 340.0, d = 420.0, center = true, $fn = 22);
+        // Trapped condensate drain pan line
+        translate([-1880.0, -1020.0, -2220.0])
+            cylinder(h = 360.0, d = 48.0, center = true, $fn = 12);
 
-        // 4. Rising Cold-Air Trunk to Cool Basement Plumber Cooling/Block-Cooling Diverter Valve!
-        translate([-2150.0, -1020.0, -820.0])
-            cylinder(h = 680.0, d = 210.0, center = true, $fn = 18);
+        // 3. Insulated Glycol Supply Header to Cool Basement Distribution Manifold
+        translate([-2150.0, -1020.0, -760.0])
+            cylinder(h = 620.0, d = 190.0, center = true, $fn = 18);
         translate([-1320.0, -1020.0, -520.0])
             rotate([0, 90, 0])
-                cylinder(h = 1720.0, d = 200.0, center = true, $fn = 18);
-
-        // Plumber-Accessible Cold-Air Diverter Valve Body & Handle (X = -460, Y = -1020, Z = -520)
+                cylinder(h = 1720.0, d = 180.0, center = true, $fn = 18);
         translate([-460.0, -1020.0, -520.0])
-            cylinder(h = 260.0, d = 280.0, center = true, $fn = 22);
-        translate([-460.0, -1180.0, -520.0])
-            rotate([90, 0, 0])
-                cylinder(h = 90.0, d = 56.0, center = true, $fn = 14);
-        translate([-460.0, -1225.0, -520.0])
-            rotate([0, -35, 0])
-                cube([260.0, 34.0, 44.0], center = true);
-
-        // 5. Underfloor Cool-Air Branch feeding beneath First Floor structural deck (Z = -315 mm, 45 mm clear below hot header!)
+            cylinder(h = 240.0, d = 260.0, center = true, $fn = 20);
         translate([-460.0, -1020.0, -410.0])
-            cylinder(h = 240.0, d = 170.0, center = true, $fn = 18);
+            cylinder(h = 240.0, d = 160.0, center = true, $fn = 16);
         translate([-1020.0, -1160.0, -315.0])
             cube([1420.0, 160.0, 105.0], center = true);
 
-        // 6. Through-Block Structural Battery-Wall Cooling Header & Vertical Risers!
-        //    Climbs cleanly up left wall in Cool Main Basement (X = -2220, Y = -920 -> zero Thermal Room intrusion!)
+        // 4. Vertical Chilled-Water / Rib-Chase Cooling Riser (Cool Zone Only)
         translate([-2220.0, -920.0, 2130.0])
             cylinder(h = 5320.0, d = 165.0, center = true, $fn = 18);
-
-        // Horizontal wall-block cooling manifold taps on First Floor & Second Floor
         for (zt = [520.0, 1920.0, 3220.0, 4620.0]) {
             translate([-2220.0, -920.0, zt])
                 rotate([90, 0, 30])
                     cylinder(h = 1120.0, d = 110.0, center = true, $fn = 14);
         }
-
-        // Cool-air supply branch crossing ceiling into First & Second Floor living zones
         translate([-1540.0, -920.0, 2550.0])
             cube([1420.0, 160.0, 115.0], center = true);
         translate([-1540.0, -920.0, 4760.0])
@@ -891,79 +848,59 @@ module home_hvac_cooling() {
 }
 
 // =============================================================================
-// PART 11: home_solar_array.stl — Rooftop 8.4 kW Solar PV Array (Z >= 5390 mm)
-// Mounted cleanly on Second Floor roof deck (Z = 5400 mm), tilted 28 deg South!
+// PART 11: home_solar_array.stl — Honest 4.0 kW Rooftop Solar PV Array
+// 10 standard 1.75 m^2 400 W panels = 17.5 m^2 tilted array fitting cleanly
+// inside the 33.29 m^2 hex roof (clears wind mast & NFPA 211 pellet flue!).
 // =============================================================================
 module home_solar_array() {
-    z_roof = HOME_ROOF_Z; // 5400.0 mm
-    tilt   = 28.0;
+    z_roof = HOME_ROOF_Z; // 5540.0 mm
+    tilt   = 26.0;
 
     color(COL_SOLAR_PV)
     union() {
-        // Two angled south-facing PV rows (10 large monocrystalline modules = 8.4 kW peak)
-        for (row_y = [-1150.0, 520.0]) {
-            row_x0 = (row_y > 0) ? -1900.0 : -1900.0;
-            n_mods = (row_y > 0) ? 4 : 5; // Rear row clears right-back Wind Turbine corner!
-
+        for (row_y = [-1150.0, 360.0]) {
+            row_x0 = -1960.0;
+            n_mods = 5;
             for (i = [0 : n_mods - 1]) {
-                px = row_x0 + i * 710.0;
-                // Tilted aluminum racking frame & PV panel module
+                px = row_x0 + i * 760.0;
                 translate([px, row_y, z_roof + 380.0])
                     rotate([tilt, 0, 0])
                         union() {
-                            // Panel solid frame + crystalline silicon cell bed
                             difference() {
-                                cube([670.0, 1160.0, 48.0], center = true);
-                                // Crisp recessed PV cell face reveal
+                                cube([720.0, 1240.0, 46.0], center = true);
                                 translate([0, 0, 14.0])
-                                    cube([615.0, 1105.0, 26.0], center = true);
+                                    cube([668.0, 1188.0, 26.0], center = true);
                             }
-                            // Active cell laminate seated cleanly inside frame (zero z-fight)
                             translate([0, 0, 4.0])
-                                cube([620.0, 1110.0, 26.0], center = true);
-                            // Crisp cross muntin cell busbars on PV face
-                            for (sy = [-360.0, 0.0, 360.0]) {
+                                cube([672.0, 1192.0, 26.0], center = true);
+                            for (sy = [-380.0, 0.0, 380.0])
                                 translate([0, sy, 19.0])
-                                    cube([618.0, 14.0, 10.0], center = true);
-                            }
+                                    cube([670.0, 14.0, 10.0], center = true);
                             translate([0, 0, 19.0])
-                                cube([14.0, 1108.0, 10.0], center = true);
+                                cube([14.0, 1190.0, 10.0], center = true);
                         }
-
-                // Vertical aluminum support struts anchored cleanly down to roof deck Z = 5400 mm
-                // Front low leg
-                translate([px, row_y - 440.0, z_roof + 90.0])
+                translate([px, row_y - 460.0, z_roof + 90.0])
                     cube([54.0, 54.0, 180.0], center = true);
-                // Rear tall leg
-                translate([px, row_y + 440.0, z_roof + 310.0])
+                translate([px, row_y + 460.0, z_roof + 310.0])
                     cube([54.0, 54.0, 620.0], center = true);
-                // Roof anchor mounting foot pads seated flush at Z = 5400 mm
-                for (ly = [-440.0, 440.0]) {
+                for (ly = [-460.0, 460.0])
                     translate([px, row_y + ly, z_roof + 16.0])
                         cube([140.0, 140.0, 32.0], center = true);
-                }
             }
-
-            // Longitudinal aluminum purlin rails tying all modules in the row together
-            row_len = n_mods * 710.0 - 40.0;
-            row_cx  = row_x0 + (n_mods - 1) * 710.0 / 2.0;
-            for (ly = [-440.0, 440.0]) {
+            row_len = n_mods * 760.0 - 40.0;
+            row_cx  = row_x0 + (n_mods - 1) * 760.0 / 2.0;
+            for (ly = [-460.0, 460.0]) {
                 rail_z = (ly < 0) ? (z_roof + 165.0) : (z_roof + 595.0);
                 translate([row_cx, row_y + ly, rail_z])
                     cube([row_len, 46.0, 46.0], center = true);
             }
         }
-
-        // Roof-mounted DC Combiner Box & Roof-Penetration Conduit Gland (strictly Z >= 5390 mm)
-        translate([-220.0, 1620.0, z_roof + 180.0])
+        // Roof-mounted DC Combiner Box
+        translate([-220.0, 1480.0, z_roof + 180.0])
             cube([380.0, 260.0, 360.0], center = true);
-        // Connecting DC conduit bridge from rear PV rail into combiner box
-        translate([-220.0, 1280.0, z_roof + 120.0])
+        translate([-220.0, 1200.0, z_roof + 120.0])
             rotate([90, 0, 0])
-                cylinder(h = 740.0, d = 64.0, center = true, $fn = 14);
-        // Roof-entry conduit gland seated right on roof deck
-        translate([-220.0, 1780.0, z_roof + 70.0])
-            cylinder(h = 160.0, d = 96.0, center = true, $fn = 16);
+                cylinder(h = 620.0, d = 64.0, center = true, $fn = 14);
     }
 }
 
@@ -1142,11 +1079,11 @@ module home_thermal_room_partition() {
                 translate([+1750.0, y_part, (z_cut + z_hdr) / 2.0])
                     cube([1340.0, wt + 40.0, z_hdr - z_cut], center = true);
 
-                // Stepped top cutaway lip exposing the central 100 mm golden rockwool thermal-break core
+                // Stepped top cutaway lip exposing the central 200 mm golden rockwool thermal-break core
                 translate([-1330.0, y_part, z_cut - 18.0])
-                    cube([2180.0, 108.0, 44.0], center = true);
+                    cube([2180.0, 208.0, 44.0], center = true);
                 translate([+1750.0, y_part, z_cut - 18.0])
-                    cube([1340.0, 108.0, 44.0], center = true);
+                    cube([1340.0, 208.0, 44.0], center = true);
 
                 // Horizontal LEGO block course reveals across front & rear concrete faces
                 for (c = [1 : 6]) {
@@ -1162,17 +1099,16 @@ module home_thermal_room_partition() {
                     cube([290.0, wt + 40.0, 190.0], center = true);
             }
 
-            // 2. Exposed Golden R-42 Mineral Rockwool Thermal-Break Core Reveal along Cutaway Ledges
+            // 2. Exposed Golden R-42 Mineral Rockwool Thermal-Break Core Reveal (200 mm visual)
             color(COL_ROCKWOOL_INSUL)
             union() {
                 translate([-1330.0, y_part, z_cut - 14.0])
-                    cube([2176.0, 100.0, 42.0], center = true);
+                    cube([2176.0, 200.0, 42.0], center = true);
                 translate([+1750.0, y_part, z_cut - 14.0])
-                    cube([1336.0, 100.0, 42.0], center = true);
-                // Vertical rockwool thermal-break reveal strips inside cutaway bay reveals
+                    cube([1336.0, 200.0, 42.0], center = true);
                 for (xr = [-240.0, +1080.0]) {
                     translate([xr, y_part, (z_cut + z_hdr) / 2.0])
-                        cube([28.0, 104.0, (z_hdr - z_cut) + 20.0], center = true);
+                        cube([28.0, 204.0, (z_hdr - z_cut) + 20.0], center = true);
                 }
             }
 
@@ -1218,9 +1154,19 @@ module home_water_heater() {
         // 1. Brushed Stainless 80-gal Insulated Jacket with Front Cutaway Window + Support Skirt
         color(COL_DHW_STAINLESS)
         union() {
-            // Circular structural steel plinth skirt grounded to Z = -2412
+            // Circular structural steel plinth skirt + IPC 504.6 floor drain pan grounded to Z = -2412
             translate([wx, wy, z0 + 36.0])
-                cylinder(h = 72.0, d = td - 36.0, center = true, $fn = 28);
+                cylinder(h = 72.0, d = td + 96.0, center = true, $fn = 28);
+            // Twin IPC 502.3 galvanized steel seismic restraint straps
+            for (zs_band = [z_b + 380.0, z_b + 1220.0]) {
+                translate([wx, wy, zs_band])
+                    difference() {
+                        cylinder(h = 46.0, d = td + 22.0, center = true, $fn = 28);
+                        cylinder(h = 56.0, d = td - 6.0, center = true, $fn = 28);
+                        translate([0, -td * 0.45, 0])
+                            cube([td * 0.72, td * 0.55, 64.0], center = true);
+                    }
+            }
 
             // Main Ø610 x 1,580 mm double-wall insulated stainless water heater cylinder
             // with clean front cutaway opening (-Y facing Type 3 doorway) revealing copper coil!
@@ -1376,14 +1322,14 @@ module home_thermal_dampers() {
             // Insulated Air-to-Water DHW Heat-Exchanger Coil Cabinet (X in [+100, +420], Y in [+420, +760])
             translate([260.0, 590.0, -1420.0])
                 cube([320.0, 340.0, 460.0], center = true);
-            // Motorized On-Demand DHW Air-Inlet Damper Collar facing Carbon Vault right flange
-            translate([35.0, 500.0, -1320.0])
+            // Motorized On-Demand DHW Air-Inlet Damper Collar facing Carbon Vault right flange (X = -180)
+            translate([-40.0, 500.0, -1320.0])
                 rotate([0, 90, 0])
-                    cylinder(h = 160.0, d = 220.0, center = true, $fn = 18);
-            // Backup Pellet Burner Coupling Bridge into DHW Coil Cabinet (X = +420..+640)
-            translate([530.0, 500.0, -1320.0])
+                    cylinder(h = 310.0, d = 220.0, center = true, $fn = 18);
+            // Backup Pellet Burner Coupling Bridge into DHW Coil Cabinet (X = +420..+790)
+            translate([605.0, 500.0, -1320.0])
                 rotate([0, 90, 0])
-                    cylinder(h = 240.0, d = 210.0, center = true, $fn = 18);
+                    cylinder(h = 390.0, d = 210.0, center = true, $fn = 18);
             // Vertical bypass feeder duct linking DHW coil cabinet to upper Winter Floor Plenum header
             translate([260.0, 590.0, -960.0])
                 cylinder(h = 480.0, d = 190.0, center = true, $fn = 18);
@@ -1547,7 +1493,7 @@ module basement_thermal_hvac_assembly() {
     }
 }
 
-// Dedicated V3 Super-Insulated Basement Thermal Room Closeup (clean front-angle view without outer earth clutter!)
+// Dedicated V4 Super-Insulated Basement Thermal Room Closeup
 module basement_thermal_room_assembly() {
     home_level_underground();
     home_thermal_room_partition();
@@ -1563,5 +1509,30 @@ module basement_thermal_room_assembly() {
         }
         translate([0, 0, -1200.0])
             cube([9000.0, 8000.0, 2600.0], center = true);
+    }
+}
+
+// V4 Modular Rooms Exploded Showcase (Basement -> Ground Floor -> Second Floor)
+module modular_rooms_exploded(gap_mm = 1100.0) {
+    // 1. Basement + R-42 Thermal Room (shifted down -gap)
+    translate([0, 0, -gap_mm]) {
+        home_level_underground();
+        home_thermal_room_partition();
+        home_carbon_vault();
+        home_carbon_blocks();
+        home_water_heater();
+        home_pellet_burner();
+        home_thermal_dampers();
+    }
+    // 2. Ground Floor + Type 4 KD Double Door + Shored Swap Block (anchored Z = 0)
+    home_level_ground();
+    home_swap_block(swap_offset = 420.0);
+    // 3. Second Floor + Type 3 KD Single Door + 4.0 kW Solar PV + 0.75 kW Wind (shifted up +gap)
+    translate([0, 0, +gap_mm]) {
+        home_level_upper();
+        home_solar_array();
+        home_wind_mast();
+        translate(HOME_WIND_HUB_MM)
+            home_wind_rotor(rotor_angle = 18.0);
     }
 }

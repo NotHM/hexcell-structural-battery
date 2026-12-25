@@ -53,12 +53,13 @@ module tile_isolation_rings(
                 linear_extrude(height = h_ring)
                     hex_ring_2d(w_outer, w_inner, 3.8, 3.5);
 
-            // Subtle internal horizontal rim flanges at inter-stack boundaries
+            // 3 discrete hermetically walled HDPE bipolar cell tray divider plates
+            // Eliminates shared ionic path between stacked sub-cells (enables true 3.6 V series!)
             for (k = [1 : N_CELL_STACKS - 1]) {
                 z_mid = (cf_layer_z_center(2 * k - 1, tile_h) + cf_layer_z_center(2 * k, tile_h)) / 2.0;
-                translate([0, 0, z_mid - 0.8])
-                    linear_extrude(height = 1.6)
-                        hex_ring_2d(w_inner + 0.5, w_inner - 5.0, 3.5, 3.2);
+                translate([0, 0, z_mid - 1.0])
+                    linear_extrude(height = 2.0)
+                        hex_2d(w_inner + 0.5, 3.5);
             }
         }
 

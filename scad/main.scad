@@ -6,7 +6,7 @@
 
 /* [View & Presentation] */
 // Select primary presentation mode
-view_mode = "cutaway_wedge"; // [assembled, cutaway_half, cutaway_wedge, exploded_layers, print_progress, array_7tile, formwork_mold, demo_print_plate, curb_bms, lego_home_3level, basement_thermal_hvac, shipping_pallet, block_catalog_4types, block_plug_together, wall_outlet_closeup, basement_thermal_room]
+view_mode = "cutaway_wedge"; // [assembled, cutaway_half, cutaway_wedge, exploded_layers, print_progress, array_7tile, formwork_mold, demo_print_plate, curb_bms, lego_home_3level, basement_thermal_hvac, shipping_pallet, block_catalog_4types, block_plug_together, wall_outlet_closeup, basement_thermal_room, factory_line, universal_logistics, modular_rooms_exploded]
 
 // Plug-Together Catalog joint explosion factor (0 = snapped together .. 1 = exploded)
 plug_explode = 0.0; // [0.0:0.05:1.0]
@@ -177,6 +177,12 @@ if (view_mode == "assembled") {
     hexcell_wall_outlet_closeup(show_plugs = show_power_bus);
 } else if (view_mode == "basement_thermal_room") {
     hexcell_basement_thermal_room();
+} else if (view_mode == "factory_line") {
+    hexcell_factory_line();
+} else if (view_mode == "universal_logistics") {
+    hexcell_universal_logistics();
+} else if (view_mode == "modular_rooms_exploded") {
+    hexcell_modular_rooms_exploded(gap_mm = 1100.0);
 } else {
     assert(false, str("Unknown view_mode: ", view_mode));
 }

@@ -62,7 +62,9 @@ export function resolveCatalogNodeName(obj: THREE.Object3D): CatalogBlockNodeId 
       if (lower.includes('door_double') || lower.includes('double_door')) return 'cat_door_double';
       if (lower.includes('door_single') || lower.includes('single_door')) return 'cat_door_single';
       if (lower.includes('plug') || lower.includes('connector')) return 'cat_plug_connectors';
-      if (lower.includes('roof')) return 'cat_roof_block';
+      if (lower.includes('type1b') || lower.includes('cassette') || lower.includes('roof')) {
+        return 'cat_roof_block';
+      }
       if (lower.includes('floor')) return 'cat_floor_block';
       if (lower.includes('wall')) return 'cat_wall_block';
     }
@@ -337,7 +339,7 @@ function buildProceduralBlockCatalog(): THREE.Group {
       // Emerald 120V AC Wieland-style quick-connect plug (front track)
       const acPlug = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.036, 0.038), acPlugMat);
       acPlug.position.set(sx, sy + 0.035, 0.135);
-      // Amber 48V SELV DC structural blade plug (isolated >= 18 mm below AC chase)
+      // Amber <= 56 V SELV DC blade plug (isolated >= 24.0 mm grounded steel barrier below AC chase)
       const dcPlug = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.032, 0.034), dcPlugMat);
       dcPlug.position.set(sx, sy - 0.035, 0.135);
       plugGrp.add(acPlug, dcPlug);
@@ -481,7 +483,12 @@ export function BlockCatalogAssembly({
   const { acLineObj, dcLineObj, acSampler, dcSampler, outletBeaconPos } = useMemo(() => {
     const byName = new Map<CatalogBlockNodeId, THREE.Box3>();
     for (const rec of nodeRecords) {
-      byName.set(rec.canonical, rec.baseBounds);
+      const existing = byName.get(rec.canonical);
+      if (rec.canonical === 'cat_floor_block' && existing) {
+        if (rec.baseBounds.min.y < existing.min.y) byName.set(rec.canonical, rec.baseBounds);
+      } else {
+        byName.set(rec.canonical, rec.baseBounds);
+      }
     }
 
     const floorB = byName.get('cat_floor_block');

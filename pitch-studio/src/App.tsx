@@ -18,6 +18,7 @@ import { DirectorController, type DirectorSnapshot } from './engine/DirectorTime
 import { AudioSyncPlayer } from './engine/AudioSyncPlayer';
 import { HexCellStage } from './scene/HexCellStage';
 import { VideoPlayerHUD } from './components/VideoPlayerHUD';
+import { SharkAuditModal } from './components/SharkAuditModal';
 import type { SimulatorTab } from './components/ScaleCalculatorOverlay';
 
 async function fetchJsonOrNull<T>(url: string): Promise<T | null> {
@@ -58,13 +59,13 @@ export const App: React.FC = () => {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [calculatorOpen, setCalculatorOpen] = useState(false);
-  const [simulatorTab, setSimulatorTab] = useState<SimulatorTab>('home');
+  const [auditOpen, setAuditOpen] = useState(false);
+  const [simulatorTab, setSimulatorTab] = useState<SimulatorTab>('shelter');
+  const [cartridgeCount, setCartridgeCount] = useState(14);
   const [audienceMode, setAudienceMode] = useState<'investor' | 'explorer'>('investor');
-  const [thicknessMm, setThicknessMm] = useState(60);
 
   const rootContainerRef = useRef<HTMLDivElement>(null);
 
-  // Subscribe to DirectorController snapshots
   useEffect(() => {
     const unsubscribe = controller.subscribe((next) => {
       setSnapshot(next);
@@ -74,22 +75,17 @@ export const App: React.FC = () => {
     };
   }, [controller]);
 
-  // Keep simulator tab aligned with active 3D mode (Tab 1 = 3-Level Home in Act 4/5 & home modes, Tab 2 = Patio/Plaza in patio_calculator)
+  // Keep simulator tab aligned with active 3D mode (Tab 1 = Shelter SKU A, Tab 2 = 3-Level Outpost A+B)
   useEffect(() => {
     const mode = snapshot.effectiveSceneState.mode;
-    if (mode === 'patio_calculator') {
-      setSimulatorTab('patio');
-    } else if (
-      mode === 'lego_home_3level' ||
-      mode === 'basement_thermal_hvac' ||
-      snapshot.activeAct?.index === 3 ||
-      snapshot.activeAct?.index === 4
-    ) {
-      setSimulatorTab('home');
+    if (mode === 'lego_home_3level' || mode === 'basement_thermal_hvac') {
+      setSimulatorTab('outpost');
+    } else if (mode === 'universal_logistics' || mode === 'factory_line') {
+      setSimulatorTab('shelter');
     }
-  }, [snapshot.effectiveSceneState.mode, snapshot.activeAct?.index]);
+  }, [snapshot.effectiveSceneState.mode]);
 
-  // Load real static JSON assets (story_script, tile_metrics, toolpath_3dcp, audio_manifest)
+  // Load V4 static JSON assets (preferring v4.x over older cached v3.x files)
   useEffect(() => {
     let active = true;
     Promise.all([
@@ -99,17 +95,44 @@ export const App: React.FC = () => {
       fetchJsonOrNull<AudioManifest>('./audio/audio_manifest.json'),
     ]).then(([loadedScript, loadedMetrics, loadedToolpath, loadedManifest]) => {
       if (!active) return;
-      const finalScript = loadedScript ?? FALLBACK_STORY_SCRIPT;
-      if (loadedScript) setScript(loadedScript);
-      if (loadedMetrics) {
+
+      const isV4Script = Boolean(loadedScript?.version?.startsWith('4.'));
+      const finalScript = isV4Script && loadedScript ? loadedScript : FALLBACK_STORY_SCRIPT;
+      setScript(finalScript);
+
+      const isV4Metrics = Boolean(
+        loadedMetrics?.factory_manufacturing && loadedMetrics?.universal_logistics,
+      );
+      if (loadedMetrics && isV4Metrics) {
         setMetrics(loadedMetrics);
-        setThicknessMm(loadedMetrics.tile_height_mm || 60);
+      } else if (loadedMetrics) {
+        // Merge compatible fields while preserving V4 factory/logistics/two-stage thermal defaults
+        setMetrics({
+          ...FALLBACK_TILE_METRICS,
+          ...loadedMetrics,
+          presets: {
+            ...FALLBACK_TILE_METRICS.presets,
+            ...(loadedMetrics.presets ?? {}),
+          },
+          factory_manufacturing:
+            loadedMetrics.factory_manufacturing ?? FALLBACK_TILE_METRICS.factory_manufacturing,
+          universal_logistics:
+            loadedMetrics.universal_logistics ?? FALLBACK_TILE_METRICS.universal_logistics,
+          home_3level: {
+            ...FALLBACK_TILE_METRICS.home_3level!,
+            ...(loadedMetrics.home_3level ?? {}),
+            thermal_room: {
+              ...FALLBACK_TILE_METRICS.home_3level!.thermal_room,
+              ...(loadedMetrics.home_3level?.thermal_room ?? {}),
+            },
+          },
+        });
       }
+
       if (loadedToolpath) setToolpath(loadedToolpath);
 
-      controller.updateSources(finalScript, loadedManifest);
+      controller.updateSources(finalScript, isV4Script ? loadedManifest : null);
 
-      // Apply deep-link URL query parameters (?act=..., ?t=..., ?detour=..., ?sandbox=1, ?mode=calculator|home)
       const params = new URLSearchParams(window.location.search);
       const actParam = params.get('act');
       const tParam = params.get('t');
@@ -125,14 +148,18 @@ export const App: React.FC = () => {
       if (detourParam) {
         controller.enterDetour(detourParam);
       }
-      if (modeParam === 'calculator') {
+      if (modeParam === 'shelter') {
         setCalculatorOpen(true);
-        setSimulatorTab('patio');
-        controller.setUserOverride({ mode: 'patio_calculator', patio_area_m2: 100 });
-      } else if (modeParam === 'home') {
+        setSimulatorTab('shelter');
+        controller.setUserOverride({ mode: 'universal_logistics', logistics_focus: 'semi' });
+      } else if (modeParam === 'outpost' || modeParam === 'home') {
         setCalculatorOpen(true);
-        setSimulatorTab('home');
-        controller.setUserOverride({ mode: 'lego_home_3level' });
+        setSimulatorTab('outpost');
+        controller.setUserOverride({ mode: 'lego_home_3level', room_build_stage: 'all' });
+      } else if (modeParam === 'factory') {
+        controller.setUserOverride({ mode: 'factory_line' });
+      } else if (modeParam === 'logistics') {
+        controller.setUserOverride({ mode: 'universal_logistics', logistics_focus: 'flow' });
       } else if (modeParam === 'catalog') {
         controller.setUserOverride({
           mode: 'block_catalog_plug',
@@ -151,7 +178,7 @@ export const App: React.FC = () => {
     };
   }, [controller]);
 
-  // Expose lightweight controller API on window for deterministic QA / headless frame export
+  // Expose lightweight controller API on window for deterministic Playwright E2E QA
   useEffect(() => {
     (window as unknown as Record<string, unknown>).__HEXCELL_DIRECTOR__ = {
       seek: (s: number) => controller.seek(s),
@@ -162,13 +189,13 @@ export const App: React.FC = () => {
       clearOverrides: () => controller.clearUserOverrides(),
       setSimulatorTab: (tab: SimulatorTab) => setSimulatorTab(tab),
       setCalculatorOpen: (open: boolean) => setCalculatorOpen(open),
+      setAuditOpen: (open: boolean) => setAuditOpen(open),
       setDrawerOpen: (open: boolean) => setDrawerOpen(open),
       setSelectedCatalogBlock: (nodeId: CatalogBlockNodeId | null) =>
         setSelectedCatalogBlock(nodeId),
     };
   }, [controller]);
 
-  // Authoritative playback animation loop syncing HTMLAudioElement & DirectorController
   useEffect(() => {
     let rafId = 0;
     let lastTs = performance.now();
@@ -214,12 +241,10 @@ export const App: React.FC = () => {
     };
   }, [controller, audioPlayer]);
 
-  // Sync mute state
   useEffect(() => {
     audioPlayer.setMuted(muted);
   }, [audioPlayer, muted]);
 
-  // Track fullscreen state
   useEffect(() => {
     const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener('fullscreenchange', onFsChange);
@@ -234,7 +259,6 @@ export const App: React.FC = () => {
     }
   }, []);
 
-  // Cinema keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
@@ -256,12 +280,13 @@ export const App: React.FC = () => {
       } else if (e.key.toLowerCase() === 'f') {
         handleToggleFullscreen();
       } else if (e.code === 'Escape') {
-        controller.returnFromDetour();
+        if (auditOpen) setAuditOpen(false);
+        else controller.returnFromDetour();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [controller, handleToggleFullscreen]);
+  }, [controller, handleToggleFullscreen, auditOpen]);
 
   const handleUserCameraStart = useCallback(() => {
     controller.setUserCameraOverride(true);
@@ -271,33 +296,21 @@ export const App: React.FC = () => {
     controller.togglePlay();
   }, [controller]);
 
-  const handleSeek = useCallback(
-    (timeS: number) => {
-      controller.seek(timeS);
-    },
-    [controller],
-  );
+  const handleSeek = useCallback((timeS: number) => {
+    controller.seek(timeS);
+  }, [controller]);
 
-  const handleSkip = useCallback(
-    (deltaS: number) => {
-      controller.skip(deltaS);
-    },
-    [controller],
-  );
+  const handleSkip = useCallback((deltaS: number) => {
+    controller.skip(deltaS);
+  }, [controller]);
 
-  const handleSelectAct = useCallback(
-    (actId: string) => {
-      controller.seekToAct(actId, snapshot.isPlaying);
-    },
-    [controller, snapshot.isPlaying],
-  );
+  const handleSelectAct = useCallback((actId: string) => {
+    controller.seekToAct(actId, snapshot.isPlaying);
+  }, [controller, snapshot.isPlaying]);
 
-  const handleEnterDetour = useCallback(
-    (detourId: string) => {
-      controller.enterDetour(detourId);
-    },
-    [controller],
-  );
+  const handleEnterDetour = useCallback((detourId: string) => {
+    controller.enterDetour(detourId);
+  }, [controller]);
 
   const handleReturnFromDetour = useCallback(() => {
     controller.returnFromDetour();
@@ -307,60 +320,31 @@ export const App: React.FC = () => {
     controller.setUserCameraOverride(false);
   }, [controller]);
 
-  const handleSetOverride = useCallback(
-    (patch: Partial<UserOverrides>, resetCamera = false) => {
-      if (resetCamera) {
-        controller.setUserCameraOverride(false);
-      }
-      controller.setUserOverride(patch);
-    },
-    [controller],
-  );
+  const handleSetOverride = useCallback((patch: Partial<UserOverrides>, resetCamera = false) => {
+    if (resetCamera) controller.setUserCameraOverride(false);
+    controller.setUserOverride(patch);
+  }, [controller]);
 
   const handleClearOverrides = useCallback(() => {
     controller.clearUserOverrides();
-    setThicknessMm(metrics.tile_height_mm || 60);
-  }, [controller, metrics.tile_height_mm]);
+  }, [controller]);
 
-  const handleChangeSimulatorTab = useCallback(
-    (tab: SimulatorTab) => {
-      setSimulatorTab(tab);
-      controller.setUserCameraOverride(false);
-      if (tab === 'patio') {
-        controller.setUserOverride({ mode: 'patio_calculator' });
-      } else {
-        const curMode = controller.getSnapshot().effectiveSceneState.mode;
-        if (curMode !== 'lego_home_3level' && curMode !== 'basement_thermal_hvac') {
-          controller.setUserOverride({ mode: 'lego_home_3level' });
-        }
+  const handleChangeSimulatorTab = useCallback((tab: SimulatorTab) => {
+    setSimulatorTab(tab);
+    controller.setUserCameraOverride(false);
+    if (tab === 'shelter') {
+      controller.setUserOverride({ mode: 'universal_logistics', logistics_focus: 'semi' });
+    } else {
+      const curMode = controller.getSnapshot().effectiveSceneState.mode;
+      if (curMode !== 'lego_home_3level' && curMode !== 'basement_thermal_hvac') {
+        controller.setUserOverride({ mode: 'lego_home_3level', room_build_stage: 'all' });
       }
-    },
-    [controller],
-  );
+    }
+  }, [controller]);
 
   const handleToggleCalculator = useCallback(() => {
-    setCalculatorOpen((prev) => {
-      const next = !prev;
-      if (next) {
-        const curMode = controller.getSnapshot().effectiveSceneState.mode;
-        if (curMode === 'patio_calculator') {
-          setSimulatorTab('patio');
-        } else {
-          setSimulatorTab('home');
-          if (curMode !== 'lego_home_3level' && curMode !== 'basement_thermal_hvac') {
-            controller.setUserCameraOverride(false);
-            controller.setUserOverride({ mode: 'lego_home_3level' });
-          }
-        }
-      } else {
-        const ovMode = controller.getSnapshot().userOverrides.mode;
-        if (ovMode === 'patio_calculator' || ovMode === 'lego_home_3level') {
-          controller.clearUserOverrides();
-        }
-      }
-      return next;
-    });
-  }, [controller]);
+    setCalculatorOpen((prev) => !prev);
+  }, []);
 
   const handleEnterSandbox = useCallback(() => {
     setDrawerOpen(true);
@@ -372,17 +356,16 @@ export const App: React.FC = () => {
   }, [controller]);
 
   const isAct5 =
-    snapshot.activeAct?.id === 'act5_thermal_room' ||
-    snapshot.activeAct?.id === 'act5_carbon_thermal' ||
-    snapshot.activeAct?.id === 'act5_honest_physics' ||
+    snapshot.activeAct?.id === 'act5_modular_rooms' ||
     snapshot.activeAct?.index === 4;
   const rightDrawerOpen =
     !snapshot.isEnded &&
-    (calculatorOpen || snapshot.effectiveSceneState.mode === 'patio_calculator' || isAct5);
+    (calculatorOpen || snapshot.effectiveSceneState.mode === 'basement_thermal_hvac' || isAct5);
   const leftDrawerOpen =
     !snapshot.isEnded &&
     (drawerOpen ||
-      snapshot.effectiveSceneState.mode === 'shipping_pallet' ||
+      snapshot.effectiveSceneState.mode === 'factory_line' ||
+      snapshot.effectiveSceneState.mode === 'universal_logistics' ||
       snapshot.effectiveSceneState.mode === 'block_catalog_plug');
 
   return (
@@ -399,7 +382,7 @@ export const App: React.FC = () => {
         rightDrawerOpen={rightDrawerOpen}
         metrics={metrics}
         toolpath={toolpath}
-        thicknessMm={thicknessMm}
+        thicknessMm={metrics.tile_height_mm || 60}
         hotspots={snapshot.activeHotspots}
         selectedCatalogBlock={selectedCatalogBlock}
         onSelectCatalogBlock={setSelectedCatalogBlock}
@@ -423,8 +406,8 @@ export const App: React.FC = () => {
         drawerOpen={drawerOpen}
         calculatorOpen={calculatorOpen}
         simulatorTab={simulatorTab}
+        cartridgeCount={cartridgeCount}
         audienceMode={audienceMode}
-        thicknessMm={thicknessMm}
         onSelectCatalogBlock={setSelectedCatalogBlock}
         onTogglePlay={handleTogglePlay}
         onSeek={handleSeek}
@@ -438,14 +421,17 @@ export const App: React.FC = () => {
         onToggleFullscreen={handleToggleFullscreen}
         onToggleDrawer={() => setDrawerOpen((v) => !v)}
         onToggleCalculator={handleToggleCalculator}
+        onOpenAudit={() => setAuditOpen(true)}
         onChangeSimulatorTab={handleChangeSimulatorTab}
+        onChangeCartridgeCount={setCartridgeCount}
         onChangeAudienceMode={setAudienceMode}
         onSetOverride={handleSetOverride}
         onClearOverrides={handleClearOverrides}
-        onChangeThickness={setThicknessMm}
         onEnterSandbox={handleEnterSandbox}
         onExitSandbox={handleExitSandbox}
       />
+
+      <SharkAuditModal open={auditOpen} onClose={() => setAuditOpen(false)} />
     </main>
   );
 };

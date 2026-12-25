@@ -1,9 +1,9 @@
 {
-  "project": "HexCell — Four-Type Plug-Together Structural Battery LEGOs & Insulated Thermal Home",
-  "version": "3.0.0",
+  "project": "HexCell V4 — Factory-Manufactured Structural Energy Blocks & Universal Intermodal Outposts",
+  "version": "4.0.0",
   "default_fps": 30,
-  "inter_beat_pause_s": 0.30,
-  "inter_act_pause_s": 0.65,
+  "inter_beat_pause_s": 0.28,
+  "inter_act_pause_s": 0.60,
   "voices": {
     "narrator": {
       "engine": "kokoro",
@@ -18,7 +18,7 @@
       "voice": "af_heart",
       "speed": 1.08,
       "label": "Dr. Maya Chen",
-      "role": "Materials & Thermal Systems Engineer",
+      "role": "Systems & Manufacturing Engineer",
       "color": "#009E73"
     },
     "skeptic": {
@@ -26,106 +26,159 @@
       "voice": "bm_lewis",
       "speed": 1.10,
       "label": "Marcus Vance",
-      "role": "Climate-Tech Investor",
+      "role": "Shark Tank & Technical Investor",
       "color": "#E69F00"
     }
   },
   "pronunciation_lexicon": {
+    "MIL-STD-810": "Mil Standard 810",
+    "UL 9540A": "U L 95 40 A",
+    "9540A": "95 40 A",
+    "NEC Art. 604": "N E C Article six oh four",
+    "Art. 604": "Article six oh four",
+    "604": "six oh four",
+    "NFPA 211": "N F P A two eleven",
     "AFCI/GFCI": "A F C I and G F C I",
     "AC/DC": "A C and D C",
-    "ec³": "e c cubed",
-    "ec3": "e c cubed",
-    "3DCP": "3D concrete printing",
+    "per kWh_e": "per kilowatt hour electric",
+    "/kWh_e": " per kilowatt hour electric",
     "kWh_th": "kilowatt hours thermal",
     "kWh_e": "kilowatt hours electric",
     "kW_th": "kilowatts thermal",
-    "kWh": "kilowatt hours",
-    "kW": "kilowatts",
-    "Wh/L": "watt hours per liter",
-    "Wh/m²": "watt hours per square meter",
-    "Wh": "watt hours",
-    "MPa": "megapascals",
-    "Ni-Fe": "nickel iron",
-    "Ni–Fe": "nickel iron",
-    "EPDM": "E P D M",
-    "BMS": "B M S",
-    "NEMA": "neema",
+    "$/kWh_e": "dollars per kilowatt hour electric",
+    "$/blk": "dollars per block",
+    "ec³": "e c cubed",
+    "ec3": "e c cubed",
+    "3DCP": "3D concrete printing",
+    "EIS": "E I S",
+    "ISO": "I S O",
+    "SKU": "S K U",
+    "FOBs": "F O B sites",
+    "FOB": "F O B",
+    "GTM": "go to market",
+    "WIP": "W I P",
+    "UL": "U L",
+    "NEC": "N E C",
+    "NFPA": "N F P A",
+    "HSS": "H S S",
+    "MgO": "magnesium oxide",
+    "SiC": "silicon carbide",
+    "N₂": "nitrogen",
+    "N2": "nitrogen",
+    "CO": "carbon monoxide",
+    "SELV": "S E L V",
     "GFCI": "G F C I",
     "AFCI": "A F C I",
-    "USB-C": "U S B C",
-    "PD": "P D",
-    "SELV": "S E L V",
+    "DOT": "D O T",
+    "LFP": "L F P",
+    "ICF": "I C F",
     "DHW": "D H W",
     "TMV": "T M V",
     "ECM": "E C M",
-    "R-40+": "R 40 plus",
-    "R-40": "R 40",
+    "BMS": "B M S",
+    "EPDM": "E P D M",
+    "NEMA": "neema",
+    "USB-C": "U S B C",
+    "PD": "P D",
+    "HX": "heat exchanger",
+    "PT": "post-tensioned",
+    "KD": "knock-down",
+    "M20": "M 20",
+    "Ø28": "diameter 28",
+    "R-110": "R 110",
     "R-42": "R 42",
+    "310SS": "3 10 stainless steel",
+    "316L": "3 16 L",
+    "HDPE": "H D P E",
     "120 V": "120 volt",
     "120V": "120 volt",
     "100 W": "100 watt",
     "100W": "100 watt",
+    "60 V": "60 volts",
     "48 V": "48 volt",
     "48V": "48 volt",
     "15 A": "15 amp",
     "15A": "15 amp",
+    "kWh": "kilowatt hours",
+    "kW": "kilowatts",
+    "Wh/L": "watt hours per liter",
+    "Wh": "watt hours",
+    "kN": "kilonewtons",
+    "kPa": "kilopascals",
+    "MPa": "megapascals",
+    "Ni-Fe": "nickel iron",
+    "Ni–Fe": "nickel iron",
     "AC": "A C",
     "DC": "D C",
     "IP67": "I P 67",
-    "FDM": "F D M",
-    "PETG": "P E T G",
-    "TPU": "T P U",
-    "LED": "L E D",
     "PV": "P V",
     "HVAC": "H V A C",
     "CF": "carbon fiber",
     "QC": "quality control",
+    "R&D": "R and D",
     "LEGOs": "Legos",
     "LEGO": "Lego",
+    "1,200×1,000": "1200 by 1000",
+    "75×75": "75 by 75",
+    "2-O": "two O",
+    "1A": "one A",
+    "1B": "one B",
+    "%/day": " percent per day",
+    "%/d": " percent per day",
     "°C": "degrees Celsius",
     "°F": "degrees Fahrenheit",
     "%": " percent",
-    "m²": "square meters",
-    "m³": "cubic meters",
-    "316L": "3 16 L",
+    "60 m": "60 meter",
+    "m²": "square meter",
+    "m³": "cubic meter",
+    "≤": "under ",
+    "≥": "at least ",
+    "→": " to ",
+    "×": " by ",
+    "blk/hr": "blocks per hour",
+    "blk": "block",
+    "pcs": "pieces",
     "OpenSCAD": "Open SCAD",
     "CAD": "C A D",
-    "STL": "S T L"
+    "STL": "S T L",
+    "mm": "millimeter",
+    "kg": "kilograms",
+    "hr": "hour"
   },
   "acts": [
     {
-      "id": "act1_hook",
-      "title": "Stop 3D-Printing Whole Buildings",
-      "subtitle": "Act 1 — Factory LEGOs vs. Site Gantries",
+      "id": "act1_stop_printing_homes",
+      "title": "Stop Printing Homes — Start Mass-Manufacturing Blocks",
+      "subtitle": "Act 1 — High-WTP Hardened Pain vs. Site Gantries",
       "duration_hint_s": 24,
       "beats": [
         {
           "id": "a1_b1",
           "speaker": "narrator",
-          "text": "Stop hauling giant 3D concrete gantries to job sites. Monolithic printed homes crack—and you can't replace one wall.",
+          "text": "Remote outposts burn costly diesel, lithium containers catch fire, and wildfires wipe out fragile sheds.",
           "camera": {
-            "pos": [1.65, 1.05, 1.85],
-            "target": [0.0, 0.35, 0.0],
-            "fov": 35
+            "pos": [4.6, 2.2, 5.2],
+            "target": [0.0, 0.7, 0.0],
+            "fov": 36
           },
           "scene_state": {
-            "mode": "shipping_pallet",
+            "mode": "factory_line",
             "explode": 0.0,
             "cutaway": 0.0,
             "print_progress": 1.0,
             "chemistry": "chalmers_nife",
-            "highlight_nodes": ["shipping_pallet_stack"],
+            "highlight_nodes": ["factory_press_station"],
             "glow_seams": 0.25,
             "ion_flow": 0.0,
             "hotswap_lift": 0.0
           },
           "word_triggers": [
             {
-              "word": "gantries",
-              "action": { "glow_seams": 0.35 }
+              "word": "diesel",
+              "action": { "glow_seams": 0.4 }
             },
             {
-              "word": "crack",
+              "word": "wildfires",
               "action": { "glow_seams": 0.75 }
             }
           ]
@@ -133,89 +186,319 @@
         {
           "id": "a1_b2",
           "speaker": "narrator",
-          "text": "Print standardized concrete and carbon-fiber battery LEGOs in factories, then ship pallets by pickup truck, semi, or freight.",
+          "text": "On-site 3DCP gantries fail too—weather stalls prints, shells crack, and you can't swap one damaged wall.",
           "camera": {
-            "pos": [1.35, 0.82, 1.50],
-            "target": [0.0, 0.32, 0.0],
-            "fov": 34
+            "pos": [3.8, 1.9, 4.4],
+            "target": [0.0, 0.65, 0.0],
+            "fov": 35
           },
           "scene_state": {
-            "mode": "shipping_pallet",
+            "mode": "factory_line",
             "explode": 0.0,
             "cutaway": 0.0,
-            "print_progress": 1.0,
+            "print_progress": 0.55,
             "chemistry": "chalmers_nife",
-            "highlight_nodes": ["shipping_pallet_stack"],
-            "glow_seams": 0.85,
-            "ion_flow": 0.3,
+            "highlight_nodes": ["factory_press_station"],
+            "glow_seams": 0.55,
+            "ion_flow": 0.2,
             "hotswap_lift": 0.0
           },
           "word_triggers": [
             {
-              "word": "LEGOs",
-              "action": { "glow_seams": 1.0 }
+              "word": "gantries",
+              "action": { "glow_seams": 0.65 }
             },
             {
-              "word": "pickup",
-              "action": { "highlight_nodes": ["shipping_pallet_stack"], "ion_flow": 0.5 }
+              "word": "crack",
+              "action": { "glow_seams": 0.9 }
             }
           ]
         },
         {
           "id": "a1_b3",
           "speaker": "narrator",
-          "text": "Stack them into resilient homes and bunkers—fireproof, lithium-free storage where any block swaps out years later.",
+          "text": "Stop printing homes. HexCell SKU A ships factory-precast structural energy blocks anywhere—and swaps cleanly.",
           "camera": {
-            "pos": [0.95, 0.62, 1.08],
-            "target": [0.0, 0.04, 0.0],
-            "fov": 36
+            "pos": [3.2, 1.5, 3.8],
+            "target": [0.2, 0.65, 0.0],
+            "fov": 34
           },
           "scene_state": {
-            "mode": "array_7tile",
+            "mode": "factory_line",
             "explode": 0.0,
             "cutaway": 0.0,
             "print_progress": 1.0,
             "chemistry": "chalmers_nife",
-            "highlight_nodes": ["tile_wear_cap", "busbar_pos", "busbar_neg"],
-            "glow_seams": 0.9,
+            "highlight_nodes": ["factory_press_station", "factory_pallet_unit", "factory_charge_rack"],
+            "glow_seams": 1.0,
             "ion_flow": 0.65,
             "hotswap_lift": 0.0
           },
           "word_triggers": [
             {
-              "word": "bunkers",
-              "action": { "glow_seams": 1.0, "ion_flow": 0.8 }
+              "word": "HexCell",
+              "action": { "highlight_nodes": ["factory_pallet_unit", "factory_charge_rack"], "glow_seams": 1.0 }
             },
             {
               "word": "swaps",
-              "action": { "hotswap_lift": 0.45 }
+              "action": { "ion_flow": 0.9 }
             }
           ]
         }
       ],
       "hotspots": [
         {
-          "id": "detour_why_not_gantry",
-          "label": "Why Factory Blocks Beat Site Gantries",
-          "anchor_node": "shipping_pallet_stack"
+          "id": "detour_factory_vs_3dcp",
+          "label": "Why Automated Precast Beats 3DCP Gantries",
+          "anchor_node": "factory_press_station"
         },
         {
-          "id": "detour_chemistry",
-          "label": "Compare Chalmers Ni–Fe vs. MIT ec³",
-          "anchor_node": "tile_wear_cap"
+          "id": "detour_shark_phd_audit",
+          "label": "V4 Engineering & Audit Fixes",
+          "anchor_node": "factory_charge_rack"
         }
       ]
     },
     {
-      "id": "act2_four_types",
-      "title": "Four Standardized Block Types & Plug-Together Wiring",
-      "subtitle": "Act 2 — Four Block Types, Built-In Outlets & Door Power Bridges",
-      "duration_hint_s": 43,
+      "id": "act2_factory_stack_charge",
+      "title": "Factory Precision: Standardize, Stack & Pre-Charge",
+      "subtitle": "Act 2 — Automated Precast Line, Hermetic Cartridges & EIS QC",
+      "duration_hint_s": 31,
       "beats": [
         {
           "id": "a2_b1",
           "speaker": "narrator",
-          "text": "Every building snaps together from four standardized factory block types—starting with Type 1 horizontal slabs for floors and roofs.",
+          "text": "Automated vibro-compaction presses 240 blocks per hour—15-second takt, $2.02 conversion, and a 6 to 8 hour steam cure.",
+          "camera": {
+            "pos": [4.2, 2.0, 4.8],
+            "target": [-0.3, 0.7, 0.0],
+            "fov": 35
+          },
+          "scene_state": {
+            "mode": "factory_line",
+            "explode": 0.0,
+            "cutaway": 0.0,
+            "print_progress": 1.0,
+            "chemistry": "chalmers_nife",
+            "highlight_nodes": ["factory_press_station"],
+            "glow_seams": 0.75,
+            "ion_flow": 0.5,
+            "hotswap_lift": 0.0
+          },
+          "word_triggers": [
+            {
+              "word": "240",
+              "action": { "highlight_nodes": ["factory_press_station"], "glow_seams": 0.9 }
+            },
+            {
+              "word": "steam",
+              "action": { "highlight_nodes": ["factory_press_station", "factory_pallet_unit"] }
+            }
+          ]
+        },
+        {
+          "id": "a2_b2",
+          "speaker": "narrator",
+          "text": "Robots insert six-sided hermetically sealed energy cartridges into hollow shells, then run automated rapid-EIS QC on every unit.",
+          "camera": {
+            "pos": [3.5, 1.65, 4.1],
+            "target": [0.45, 0.7, 0.0],
+            "fov": 34
+          },
+          "scene_state": {
+            "mode": "factory_line",
+            "explode": 0.0,
+            "cutaway": 0.0,
+            "print_progress": 1.0,
+            "chemistry": "chalmers_nife",
+            "highlight_nodes": ["factory_pallet_unit", "factory_charge_rack"],
+            "glow_seams": 0.9,
+            "ion_flow": 0.85,
+            "hotswap_lift": 0.0
+          },
+          "word_triggers": [
+            {
+              "word": "cartridges",
+              "action": { "highlight_nodes": ["factory_pallet_unit"], "glow_seams": 1.0 }
+            },
+            {
+              "word": "rapid-EIS",
+              "action": { "highlight_nodes": ["factory_charge_rack"], "ion_flow": 1.0 }
+            }
+          ]
+        },
+        {
+          "id": "a2_b3",
+          "speaker": "narrator",
+          "text": "80-slot pogo-pin racks pre-charge below 60 V SELV—DOT non-hazmat aqueous. 3DCP is reserved for R&D mold tooling.",
+          "camera": {
+            "pos": [0.38, 0.27, 0.42],
+            "target": [0.0, 0.06, 0.0],
+            "fov": 33
+          },
+          "scene_state": {
+            "mode": "single_tile",
+            "explode": 0.75,
+            "cutaway": 0.45,
+            "print_progress": 1.0,
+            "chemistry": "chalmers_nife",
+            "highlight_nodes": ["tile_cf_cathode", "tile_electrolyte", "tile_cf_anode", "busbar_pos", "busbar_neg"],
+            "glow_seams": 0.95,
+            "ion_flow": 0.95,
+            "hotswap_lift": 0.0
+          },
+          "word_triggers": [
+            {
+              "word": "80-slot",
+              "action": { "mode": "factory_line", "highlight_nodes": ["factory_charge_rack"], "ion_flow": 1.0 }
+            },
+            {
+              "word": "SELV",
+              "action": { "mode": "single_tile", "explode": 0.78, "glow_seams": 1.0 }
+            },
+            {
+              "word": "tooling",
+              "action": { "explode": 0.45, "highlight_nodes": ["tile_wear_cap", "tile_base"] }
+            }
+          ]
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "detour_factory_vs_3dcp",
+          "label": "240 blk/hr Line vs. R&D 3DCP Tooling",
+          "anchor_node": "factory_press_station"
+        },
+        {
+          "id": "detour_shark_phd_audit",
+          "label": "Hermetic Cartridge & SELV Fixes",
+          "anchor_node": "tile_cf_cathode"
+        }
+      ]
+    },
+    {
+      "id": "act3_universal_logistics",
+      "title": "Universal Logistics: Rail, Semi & Pickup",
+      "subtitle": "Act 3 — Zero-Overhang 1,200×1,000 mm Intermodal Pallet",
+      "duration_hint_s": 30,
+      "beats": [
+        {
+          "id": "a3_b1",
+          "speaker": "narrator",
+          "text": "One universal 1,200×1,000 millimeter zero-overhang pallet holds ≤712 kg gross—no custom skids, zero site gantries.",
+          "camera": {
+            "pos": [9.5, 4.2, 11.2],
+            "target": [0.0, 0.9, 0.0],
+            "fov": 36
+          },
+          "scene_state": {
+            "mode": "universal_logistics",
+            "explode": 0.0,
+            "cutaway": 0.0,
+            "print_progress": 1.0,
+            "chemistry": "chalmers_nife",
+            "highlight_nodes": ["logistics_transfer_pallet", "logistics_rail_car", "logistics_semi_flatbed", "logistics_pickup_truck"],
+            "glow_seams": 0.65,
+            "ion_flow": 0.45,
+            "hotswap_lift": 0.0
+          },
+          "word_triggers": [
+            {
+              "word": "pallet",
+              "action": { "highlight_nodes": ["logistics_transfer_pallet"], "glow_seams": 0.95 }
+            },
+            {
+              "word": "gantries",
+              "action": { "ion_flow": 0.75 }
+            }
+          ]
+        },
+        {
+          "id": "a3_b2",
+          "speaker": "narrator",
+          "text": "One 53-foot flatbed semi, or one 40-foot ISO High-Cube rail container, delivers a 33 m², 19.1 tonne shelter.",
+          "camera": {
+            "pos": [7.8, 3.3, 9.2],
+            "target": [-0.8, 1.0, 0.0],
+            "fov": 35
+          },
+          "scene_state": {
+            "mode": "universal_logistics",
+            "explode": 0.0,
+            "cutaway": 0.0,
+            "print_progress": 1.0,
+            "chemistry": "chalmers_nife",
+            "highlight_nodes": ["logistics_rail_car", "logistics_semi_flatbed"],
+            "glow_seams": 0.9,
+            "ion_flow": 0.85,
+            "hotswap_lift": 0.0
+          },
+          "word_triggers": [
+            {
+              "word": "rail",
+              "action": { "highlight_nodes": ["logistics_rail_car"] }
+            },
+            {
+              "word": "semi",
+              "action": { "highlight_nodes": ["logistics_semi_flatbed"], "glow_seams": 1.0 }
+            }
+          ]
+        },
+        {
+          "id": "a3_b3",
+          "speaker": "narrator",
+          "text": "Two semis carry the full 3-level, 100 m², 38.9 tonne outpost—and half-ton or 1-ton pickups drop pallets last-mile.",
+          "camera": {
+            "pos": [5.8, 2.2, 6.8],
+            "target": [2.2, 0.7, 0.0],
+            "fov": 34
+          },
+          "scene_state": {
+            "mode": "universal_logistics",
+            "explode": 0.0,
+            "cutaway": 0.0,
+            "print_progress": 1.0,
+            "chemistry": "chalmers_nife",
+            "highlight_nodes": ["logistics_pickup_truck", "logistics_transfer_pallet"],
+            "glow_seams": 1.0,
+            "ion_flow": 1.0,
+            "hotswap_lift": 0.0
+          },
+          "word_triggers": [
+            {
+              "word": "outpost",
+              "action": { "highlight_nodes": ["logistics_semi_flatbed", "logistics_rail_car"] }
+            },
+            {
+              "word": "pickup",
+              "action": { "highlight_nodes": ["logistics_pickup_truck", "logistics_transfer_pallet"], "glow_seams": 1.0 }
+            }
+          ]
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "detour_universal_logistics",
+          "label": "Mixed-BOM Rail, Semi & Pickup Math",
+          "anchor_node": "logistics_semi_flatbed"
+        },
+        {
+          "id": "detour_factory_vs_3dcp",
+          "label": "Palletized Factory Output",
+          "anchor_node": "logistics_transfer_pallet"
+        }
+      ]
+    },
+    {
+      "id": "act4_four_types_plug",
+      "title": "Four Standardized Types & Built-In Outlets",
+      "subtitle": "Act 4 — Honest Cassettes, Hollow PT Walls, NEC Raceways & KD Doors",
+      "duration_hint_s": 36,
+      "beats": [
+        {
+          "id": "a4_b1",
+          "speaker": "narrator",
+          "text": "Type 1A is a 60 mm on-grade paver; Type 1B is a 160 mm PT ribbed cassette at 43 kg.",
           "camera": {
             "pos": [4.9, 2.35, 5.8],
             "target": [0.0, 1.15, 0.0],
@@ -230,72 +513,91 @@
             "print_progress": 1.0,
             "chemistry": "chalmers_nife",
             "highlight_nodes": ["cat_floor_block", "cat_roof_block"],
-            "glow_seams": 0.45,
-            "ion_flow": 0.25,
+            "glow_seams": 0.55,
+            "ion_flow": 0.3,
             "hotswap_lift": 0.0
           },
           "word_triggers": [
             {
-              "word": "four",
-              "action": {
-                "plug_explode": 1.0,
-                "highlight_nodes": ["cat_floor_block", "cat_wall_block", "cat_door_single", "cat_door_double", "cat_roof_block"]
-              }
+              "word": "Type",
+              "action": { "plug_explode": 1.0, "highlight_nodes": ["cat_floor_block", "cat_wall_block", "cat_door_single", "cat_door_double", "cat_roof_block"] }
             },
             {
-              "word": "floors",
-              "action": {
-                "highlight_nodes": ["cat_floor_block", "cat_roof_block"],
-                "glow_seams": 0.8
-              }
+              "word": "cassette",
+              "action": { "highlight_nodes": ["cat_floor_block", "cat_roof_block"], "glow_seams": 0.9 }
             }
           ]
         },
         {
-          "id": "a2_b2",
+          "id": "a4_b2",
           "speaker": "narrator",
-          "text": "Type 2 walls stack vertically, including Built-In Outlet Blocks with flush 120 V AC receptacles and 100 W USB-C PD ports.",
+          "text": "Type 2 is a 35 kg hollow-core wall with Ø28 mm M20 Duplex PT ducts and removable cartridges.",
           "camera": {
-            "pos": [3.2, 1.55, 3.8],
-            "target": [-0.35, 1.10, 0.0],
+            "pos": [3.5, 1.65, 4.1],
+            "target": [-0.55, 1.05, 0.0],
             "fov": 34
           },
           "scene_state": {
             "mode": "block_catalog_plug",
             "explode": 0.0,
-            "plug_explode": 0.78,
-            "show_outlet_power": true,
+            "plug_explode": 0.72,
+            "show_outlet_power": false,
             "cutaway": 0.0,
             "print_progress": 1.0,
             "chemistry": "chalmers_nife",
-            "highlight_nodes": ["cat_wall_block", "cat_outlet_block", "cat_plug_connectors"],
+            "highlight_nodes": ["cat_wall_block"],
             "glow_seams": 0.85,
-            "ion_flow": 0.75,
+            "ion_flow": 0.65,
             "hotswap_lift": 0.0
           },
           "word_triggers": [
             {
-              "word": "walls",
-              "action": { "highlight_nodes": ["cat_wall_block", "cat_outlet_block"] }
+              "word": "hollow-core",
+              "action": { "highlight_nodes": ["cat_wall_block"], "glow_seams": 0.95 }
             },
             {
-              "word": "Outlet",
-              "action": {
-                "highlight_nodes": ["cat_outlet_block", "cat_plug_connectors"],
-                "show_outlet_power": true,
-                "glow_seams": 1.0
-              }
-            },
-            {
-              "word": "USB-C",
-              "action": { "show_outlet_power": true, "ion_flow": 1.0 }
+              "word": "cartridges",
+              "action": { "plug_explode": 0.45, "ion_flow": 0.9 }
             }
           ]
         },
         {
-          "id": "a2_b3",
+          "id": "a4_b3",
           "speaker": "narrator",
-          "text": "Type 3 Single Door and Type 4 Double Door frames plug straight in, bridging wall power over doorways with zero wall chasing.",
+          "text": "Type 2-O Outlet Blocks add a front-accessible NEC Art. 604 steel raceway with ≥24 mm AC/DC separation.",
+          "camera": {
+            "pos": [3.1, 1.5, 3.7],
+            "target": [-0.3, 1.1, 0.0],
+            "fov": 34
+          },
+          "scene_state": {
+            "mode": "block_catalog_plug",
+            "explode": 0.0,
+            "plug_explode": 0.35,
+            "show_outlet_power": true,
+            "cutaway": 0.0,
+            "print_progress": 1.0,
+            "chemistry": "chalmers_nife",
+            "highlight_nodes": ["cat_outlet_block", "cat_plug_connectors"],
+            "glow_seams": 0.95,
+            "ion_flow": 0.95,
+            "hotswap_lift": 0.0
+          },
+          "word_triggers": [
+            {
+              "word": "Outlet",
+              "action": { "show_outlet_power": true, "highlight_nodes": ["cat_outlet_block", "cat_plug_connectors"] }
+            },
+            {
+              "word": "separation",
+              "action": { "plug_explode": 0.15, "glow_seams": 1.0, "ion_flow": 1.0 }
+            }
+          ]
+        },
+        {
+          "id": "a4_b4",
+          "speaker": "narrator",
+          "text": "Type 3 doors pack 6 pieces under 74 kg; Type 4 packs 8 under 76 kg with a spliced HSS lintel.",
           "camera": {
             "pos": [4.6, 2.15, 5.4],
             "target": [0.15, 1.25, 0.0],
@@ -304,81 +606,28 @@
           "scene_state": {
             "mode": "block_catalog_plug",
             "explode": 0.0,
-            "plug_explode": 0.65,
+            "plug_explode": 0.55,
             "show_outlet_power": true,
             "cutaway": 0.0,
             "print_progress": 1.0,
             "chemistry": "chalmers_nife",
-            "highlight_nodes": ["cat_door_single", "cat_door_double", "cat_plug_connectors", "cat_outlet_block"],
-            "glow_seams": 0.95,
-            "ion_flow": 0.95,
-            "hotswap_lift": 0.0
-          },
-          "word_triggers": [
-            {
-              "word": "Double",
-              "action": { "highlight_nodes": ["cat_door_single", "cat_door_double"] }
-            },
-            {
-              "word": "plug",
-              "action": { "plug_explode": 0.0, "show_outlet_power": true, "glow_seams": 1.0 }
-            },
-            {
-              "word": "bridging",
-              "action": {
-                "plug_explode": 0.0,
-                "show_outlet_power": true,
-                "highlight_nodes": ["cat_plug_connectors", "cat_door_single", "cat_door_double", "cat_outlet_block"],
-                "ion_flow": 1.0
-              }
-            }
-          ]
-        },
-        {
-          "id": "a2_b4",
-          "speaker": "narrator",
-          "text": "Inside each block, blind-mate 48 V SELV connectors snap Ni–Fe or MIT ec³ cells together above a plumber airflow diverter.",
-          "camera": {
-            "pos": [0.38, 0.27, 0.42],
-            "target": [0.0, 0.06, 0.0],
-            "fov": 33
-          },
-          "scene_state": {
-            "mode": "single_tile",
-            "explode": 0.80,
-            "plug_explode": 0.0,
-            "show_outlet_power": true,
-            "cutaway": 0.5,
-            "print_progress": 1.0,
-            "chemistry": "chalmers_nife",
-            "highlight_nodes": ["tile_cf_cathode", "tile_electrolyte", "tile_cf_anode", "busbar_pos", "busbar_neg", "tile_airflow_diverter"],
-            "glow_seams": 0.85,
+            "highlight_nodes": ["cat_door_single", "cat_door_double", "cat_plug_connectors"],
+            "glow_seams": 1.0,
             "ion_flow": 1.0,
             "hotswap_lift": 0.0
           },
           "word_triggers": [
             {
-              "word": "snap",
-              "action": {
-                "plug_explode": 0.0,
-                "explode": 0.62,
-                "highlight_nodes": ["busbar_pos", "busbar_neg", "tile_epdm_gasket"]
-              }
+              "word": "Type",
+              "action": { "highlight_nodes": ["cat_door_single"] }
             },
             {
-              "word": "MIT",
-              "action": {
-                "chemistry": "mit_ec3",
-                "highlight_nodes": ["tile_electrolyte", "tile_cf_cathode"]
-              }
+              "word": "4",
+              "action": { "highlight_nodes": ["cat_door_double"], "plug_explode": 0.0 }
             },
             {
-              "word": "diverter",
-              "action": {
-                "explode": 0.35,
-                "highlight_nodes": ["tile_airflow_diverter", "tile_base"],
-                "glow_seams": 1.0
-              }
+              "word": "lintel",
+              "action": { "plug_explode": 0.0, "show_outlet_power": true, "glow_seams": 1.0 }
             }
           ]
         }
@@ -386,363 +635,72 @@
       "hotspots": [
         {
           "id": "detour_four_block_types",
-          "label": "4 Standardized Block Types",
+          "label": "4 Standardized Types & KD Doors",
           "anchor_node": "cat_door_double"
         },
         {
           "id": "detour_outlet_wiring",
-          "label": "Built-In Wall Outlets & Lintel Power",
+          "label": "NEC Art. 604 Front-Accessible Raceway",
           "anchor_node": "cat_outlet_block"
-        },
-        {
-          "id": "detour_chemistry",
-          "label": "Chalmers Ni–Fe vs. MIT ec³",
-          "anchor_node": "tile_cf_cathode"
         }
       ]
     },
     {
-      "id": "act3_printing",
-      "title": "Factory 3DCP + Pickup-Truck Logistics",
-      "subtitle": "Act 3 — Automated Printing & Freight",
-      "duration_hint_s": 25,
-      "beats": [
-        {
-          "id": "a3_b1",
-          "speaker": "narrator",
-          "text": "Inside a climate-controlled factory, a twelve millimeter 3DCP nozzle prints continuous mortar loops with zero weather delays.",
-          "camera": {
-            "pos": [0.40, 0.32, 0.42],
-            "target": [0.0, 0.05, 0.0],
-            "fov": 35
-          },
-          "scene_state": {
-            "mode": "printing_3dcp",
-            "explode": 0.0,
-            "cutaway": 0.0,
-            "print_progress": 0.38,
-            "chemistry": "chalmers_nife",
-            "highlight_nodes": ["nozzle_head", "tile_base"],
-            "glow_seams": 0.4,
-            "ion_flow": 0.0,
-            "hotswap_lift": 0.0
-          },
-          "word_triggers": [
-            {
-              "word": "nozzle",
-              "action": { "highlight_nodes": ["nozzle_head"], "print_progress": 0.28 }
-            },
-            {
-              "word": "loops",
-              "action": { "print_progress": 0.52 }
-            }
-          ]
-        },
-        {
-          "id": "a3_b2",
-          "speaker": "narrator",
-          "text": "A co-extrusion guide embeds continuous carbon-fiber tows—or prints interdigitated electrode combs—straight into wet mortar.",
-          "camera": {
-            "pos": [0.34, 0.28, 0.36],
-            "target": [0.0, 0.04, 0.0],
-            "fov": 33
-          },
-          "scene_state": {
-            "mode": "printing_3dcp",
-            "explode": 0.0,
-            "cutaway": 0.0,
-            "print_progress": 0.80,
-            "chemistry": "interdigitated_3dcp",
-            "highlight_nodes": ["nozzle_head", "tile_cf_anode", "tile_cf_cathode"],
-            "glow_seams": 0.75,
-            "ion_flow": 0.45,
-            "hotswap_lift": 0.0
-          },
-          "word_triggers": [
-            {
-              "word": "tows",
-              "action": { "print_progress": 0.72, "highlight_nodes": ["tile_cf_anode", "tile_cf_cathode"] }
-            },
-            {
-              "word": "interdigitated",
-              "action": { "chemistry": "interdigitated_3dcp", "print_progress": 0.94 }
-            }
-          ]
-        },
-        {
-          "id": "a3_b3",
-          "speaker": "narrator",
-          "text": "Cured floor, wall, and door blocks band onto pallets: eighty fit a pickup truck, eighteen hundred fill a semi.",
-          "camera": {
-            "pos": [1.55, 0.96, 1.75],
-            "target": [0.0, 0.35, 0.0],
-            "fov": 35
-          },
-          "scene_state": {
-            "mode": "shipping_pallet",
-            "explode": 0.0,
-            "cutaway": 0.0,
-            "print_progress": 1.0,
-            "chemistry": "chalmers_nife",
-            "highlight_nodes": ["shipping_pallet_stack"],
-            "glow_seams": 0.85,
-            "ion_flow": 0.3,
-            "hotswap_lift": 0.0
-          },
-          "word_triggers": [
-            {
-              "word": "pallets",
-              "action": { "mode": "shipping_pallet", "highlight_nodes": ["shipping_pallet_stack"] }
-            },
-            {
-              "word": "semi",
-              "action": { "glow_seams": 1.0 }
-            }
-          ]
-        }
-      ],
-      "hotspots": [
-        {
-          "id": "detour_why_not_gantry",
-          "label": "Pickup & Semi Freight vs. Site Gantry",
-          "anchor_node": "shipping_pallet_stack"
-        },
-        {
-          "id": "detour_hotswap",
-          "label": "Swap-Out & Desktop FDM Mold",
-          "anchor_node": "nozzle_head"
-        }
-      ]
-    },
-    {
-      "id": "act4_lego_home",
-      "title": "Stack Like LEGOs: Basement, First & Second Floor",
-      "subtitle": "Act 4 — Resilient Three-Story Modular Home",
-      "duration_hint_s": 28,
-      "beats": [
-        {
-          "id": "a4_b1",
-          "speaker": "narrator",
-          "text": "Stack all four types across three stories: a Basement bunker, a First Floor with Type 4 Double Doors, and a Second Floor.",
-          "camera": {
-            "pos": [9.5, 4.5, 11.5],
-            "target": [0.0, 1.8, 0.0],
-            "fov": 38
-          },
-          "scene_state": {
-            "mode": "lego_home_3level",
-            "explode": 0.0,
-            "cutaway": 0.2,
-            "print_progress": 1.0,
-            "chemistry": "chalmers_nife",
-            "show_outlet_power": true,
-            "highlight_nodes": ["home_level_underground", "home_level_ground", "home_level_upper", "home_outlet_blocks"],
-            "glow_seams": 0.75,
-            "ion_flow": 0.65,
-            "hotswap_lift": 0.0,
-            "home_swap_offset": 0.0
-          },
-          "word_triggers": [
-            {
-              "word": "Basement",
-              "action": { "highlight_nodes": ["home_level_underground", "home_earth_cutaway"] }
-            },
-            {
-              "word": "Double",
-              "action": { "highlight_nodes": ["home_level_ground", "home_outlet_blocks"] }
-            },
-            {
-              "word": "Second",
-              "action": { "highlight_nodes": ["home_level_upper"] }
-            }
-          ]
-        },
-        {
-          "id": "a4_b2",
-          "speaker": "narrator",
-          "text": "Type 2 outlet walls power every room—and if one First Floor block wears, release its clips and slide a replacement in.",
-          "camera": {
-            "pos": [6.4, 2.1, 7.6],
-            "target": [1.2, 1.35, 0.8],
-            "fov": 34
-          },
-          "scene_state": {
-            "mode": "lego_home_3level",
-            "explode": 0.0,
-            "cutaway": 0.15,
-            "print_progress": 1.0,
-            "chemistry": "chalmers_nife",
-            "show_outlet_power": true,
-            "highlight_nodes": ["home_outlet_blocks", "home_swap_block", "home_level_ground"],
-            "glow_seams": 0.9,
-            "ion_flow": 0.6,
-            "hotswap_lift": 0.0,
-            "home_swap_offset": 0.0
-          },
-          "word_triggers": [
-            {
-              "word": "outlet",
-              "action": { "highlight_nodes": ["home_outlet_blocks"], "show_outlet_power": true, "glow_seams": 0.95 }
-            },
-            {
-              "word": "slide",
-              "action": { "hotswap_lift": 1.0, "home_swap_offset": 1.0, "highlight_nodes": ["home_swap_block"] }
-            },
-            {
-              "word": "replacement",
-              "action": { "hotswap_lift": 0.0, "home_swap_offset": 0.0, "glow_seams": 1.0 }
-            }
-          ]
-        },
-        {
-          "id": "a4_b3",
-          "speaker": "narrator",
-          "text": "On the Second Floor roof, solar PV and a compact wind turbine send surplus power into the walls and Basement.",
-          "camera": {
-            "pos": [8.8, 6.2, 9.8],
-            "target": [0.0, 4.4, 0.0],
-            "fov": 36
-          },
-          "scene_state": {
-            "mode": "lego_home_3level",
-            "explode": 0.0,
-            "cutaway": 0.25,
-            "print_progress": 1.0,
-            "chemistry": "chalmers_nife",
-            "show_outlet_power": true,
-            "highlight_nodes": ["home_solar_array", "home_wind_mast", "home_wind_rotor", "home_carbon_blocks"],
-            "glow_seams": 1.0,
-            "ion_flow": 0.95,
-            "hotswap_lift": 0.0,
-            "home_swap_offset": 0.0
-          },
-          "word_triggers": [
-            {
-              "word": "solar",
-              "action": { "highlight_nodes": ["home_solar_array"] }
-            },
-            {
-              "word": "wind",
-              "action": { "highlight_nodes": ["home_wind_mast", "home_wind_rotor"] }
-            },
-            {
-              "word": "Basement",
-              "action": { "highlight_nodes": ["home_carbon_blocks", "home_carbon_vault"] }
-            }
-          ]
-        }
-      ],
-      "hotspots": [
-        {
-          "id": "detour_hotswap",
-          "label": "Single-Block Wall Swap-Out",
-          "anchor_node": "home_swap_block"
-        },
-        {
-          "id": "detour_outlet_wiring",
-          "label": "Interior Built-In Wall Outlets",
-          "anchor_node": "home_outlet_blocks"
-        },
-        {
-          "id": "detour_carbon_thermal",
-          "label": "Solar & Wind to Basement Thermal Room",
-          "anchor_node": "home_solar_array"
-        }
-      ]
-    },
-    {
-      "id": "act5_thermal_room",
-      "title": "Insulated Basement Thermal Room: Winter Floors, On-Demand Hot Water & Pellet Burner",
-      "subtitle": "Act 5 — Thermal Isolation, Winter-Only Floors & Year-Round DHW",
-      "duration_hint_s": 43,
+      "id": "act5_modular_rooms",
+      "title": "Build Modular Rooms: Basement, Ground Floor & Second Floor",
+      "subtitle": "Act 5 — Waterproofed Basement, Optional SKU B, Shored Swap & 4.0 kW PV",
+      "duration_hint_s": 42,
       "beats": [
         {
           "id": "a5_b1",
-          "speaker": "skeptic",
-          "text": "Hold on. Put a 1,200 °C carbon battery and pellet burner in the Basement—won't they overheat the house in summer?",
+          "speaker": "narrator",
+          "text": "Start with a waterproofed monolithic Basement shell and anti-flotation heel built for full groundwater head.",
           "camera": {
-            "pos": [5.6, -0.35, 6.4],
-            "target": [0.0, -1.35, 0.0],
+            "pos": [7.8, 2.2, 9.2],
+            "target": [0.0, -0.6, 0.0],
             "fov": 37
           },
           "scene_state": {
-            "mode": "basement_thermal_hvac",
+            "mode": "lego_home_3level",
+            "room_build_stage": 1,
+            "home_level_basement": true,
+            "home_level_first": false,
+            "home_level_second": false,
             "explode": 0.0,
-            "cutaway": 0.70,
+            "cutaway": 0.35,
             "print_progress": 1.0,
             "chemistry": "chalmers_nife",
-            "season_mode": "summer_cool",
-            "dhw_demand_active": false,
-            "thermal_room_xray": false,
-            "pellet_burner_active": false,
-            "diverter_mode": "cool_floor_blocks",
-            "highlight_nodes": ["home_thermal_room_partition", "home_level_underground"],
-            "glow_seams": 0.4,
-            "ion_flow": 0.25,
+            "highlight_nodes": ["home_level_underground", "home_earth_cutaway"],
+            "glow_seams": 0.75,
+            "ion_flow": 0.5,
             "hotswap_lift": 0.0
           },
           "word_triggers": [
             {
-              "word": "1,200",
-              "action": { "highlight_nodes": ["home_carbon_vault", "home_carbon_blocks", "home_thermal_room_partition"] }
+              "word": "Basement",
+              "action": { "highlight_nodes": ["home_level_underground", "home_earth_cutaway"], "glow_seams": 0.9 }
             },
             {
-              "word": "summer",
-              "action": { "season_mode": "summer_cool", "diverter_mode": "cool_floor_blocks", "glow_seams": 0.65 }
+              "word": "anti-flotation",
+              "action": { "cutaway": 0.5 }
             }
           ]
         },
         {
           "id": "a5_b2",
           "speaker": "narrator",
-          "text": "Not inside a separate R-40+ insulated Basement Thermal Room behind a Type 3 door—isolating the carbon core, 80-gallon water heater, and pellet burner.",
+          "text": "Optional SKU B: N₂-inerted carbon canister, external HX, R-110 vault at 909 watts, R-42 room leaking 77 watts, 140 °F DHW, above-roof flue, and 60 m cooling.",
           "camera": {
             "pos": [5.0, -0.55, 5.7],
-            "target": [0.0, -1.30, 0.2],
+            "target": [0.0, -1.3, 0.2],
             "fov": 36
           },
           "scene_state": {
             "mode": "basement_thermal_hvac",
-            "explode": 0.0,
-            "cutaway": 0.80,
-            "print_progress": 1.0,
-            "chemistry": "chalmers_nife",
-            "season_mode": "summer_cool",
-            "dhw_demand_active": false,
-            "thermal_room_xray": false,
-            "pellet_burner_active": true,
-            "diverter_mode": "cool_floor_blocks",
-            "highlight_nodes": ["home_thermal_room_partition", "home_carbon_blocks", "home_water_heater", "home_pellet_burner"],
-            "glow_seams": 0.9,
-            "ion_flow": 0.85,
-            "hotswap_lift": 0.0
-          },
-          "word_triggers": [
-            {
-              "word": "R-40+",
-              "action": { "thermal_room_xray": true, "highlight_nodes": ["home_thermal_room_partition"] }
-            },
-            {
-              "word": "heater",
-              "action": { "dhw_demand_active": true, "highlight_nodes": ["home_water_heater", "home_thermal_dampers"] }
-            },
-            {
-              "word": "pellet",
-              "action": { "highlight_nodes": ["home_pellet_burner", "home_carbon_blocks", "home_water_heater"] }
-            }
-          ]
-        },
-        {
-          "id": "a5_b3",
-          "speaker": "narrator",
-          "text": "In summer, the Winter Floor Damper locks sealed while 14.5 °C earth cooling chills the floors—and an insulated loop delivers on-demand hot water year-round.",
-          "camera": {
-            "pos": [4.6, -0.65, 5.3],
-            "target": [0.05, -1.25, 0.25],
-            "fov": 35
-          },
-          "scene_state": {
-            "mode": "basement_thermal_hvac",
+            "room_build_stage": 1,
+            "home_level_basement": true,
+            "home_level_first": false,
+            "home_level_second": false,
             "explode": 0.0,
             "cutaway": 0.85,
             "print_progress": 1.0,
@@ -750,168 +708,189 @@
             "season_mode": "summer_cool",
             "dhw_demand_active": true,
             "thermal_room_xray": true,
-            "pellet_burner_active": false,
+            "pellet_burner_active": true,
             "diverter_mode": "cool_floor_blocks",
-            "highlight_nodes": ["home_thermal_dampers", "home_water_heater", "home_hvac_cooling", "tile_airflow_diverter"],
+            "highlight_nodes": ["home_carbon_vault", "home_carbon_blocks", "home_thermal_room_partition", "home_water_heater", "home_pellet_burner", "home_hvac_cooling"],
             "glow_seams": 0.95,
-            "ion_flow": 0.95,
+            "ion_flow": 0.9,
             "hotswap_lift": 0.0
           },
           "word_triggers": [
             {
-              "word": "summer",
-              "action": {
-                "season_mode": "summer_cool",
-                "diverter_mode": "cool_floor_blocks",
-                "highlight_nodes": ["home_thermal_dampers", "home_hvac_cooling"]
-              }
+              "word": "canister",
+              "action": { "highlight_nodes": ["home_carbon_vault", "home_carbon_blocks"] }
+            },
+            {
+              "word": "DHW",
+              "action": { "dhw_demand_active": true, "highlight_nodes": ["home_water_heater", "home_thermal_dampers"] }
             },
             {
               "word": "cooling",
-              "action": { "highlight_nodes": ["home_hvac_cooling", "tile_airflow_diverter"] }
+              "action": { "highlight_nodes": ["home_hvac_cooling", "home_pellet_burner"] }
+            }
+          ]
+        },
+        {
+          "id": "a5_b3",
+          "speaker": "narrator",
+          "text": "Ground Floor: Type 4 Double Door, Built-In Outlets, and shored 75×75 mm pockets for zero-load swaps or 11 kg cartridges.",
+          "camera": {
+            "pos": [6.4, 2.1, 7.6],
+            "target": [1.0, 1.2, 0.5],
+            "fov": 35
+          },
+          "scene_state": {
+            "mode": "lego_home_3level",
+            "room_build_stage": 2,
+            "home_level_basement": true,
+            "home_level_first": true,
+            "home_level_second": false,
+            "explode": 0.0,
+            "cutaway": 0.15,
+            "print_progress": 1.0,
+            "chemistry": "chalmers_nife",
+            "show_outlet_power": true,
+            "highlight_nodes": ["home_level_ground", "home_outlet_blocks", "home_swap_block"],
+            "glow_seams": 0.95,
+            "ion_flow": 0.85,
+            "hotswap_lift": 0.0,
+            "home_swap_offset": 0.0
+          },
+          "word_triggers": [
+            {
+              "word": "Ground",
+              "action": { "highlight_nodes": ["home_level_ground", "home_outlet_blocks"] }
             },
             {
-              "word": "on-demand",
-              "action": {
-                "dhw_demand_active": true,
-                "highlight_nodes": ["home_water_heater", "home_thermal_dampers"],
-                "glow_seams": 1.0
-              }
+              "word": "shored",
+              "action": { "hotswap_lift": 1.0, "home_swap_offset": 1.0, "highlight_nodes": ["home_swap_block"] }
+            },
+            {
+              "word": "cartridges",
+              "action": { "hotswap_lift": 0.0, "home_swap_offset": 0.0, "glow_seams": 1.0 }
             }
           ]
         },
         {
           "id": "a5_b4",
           "speaker": "narrator",
-          "text": "Heat enters the floors only during winter, when the damper opens across every story—with the 91% pellet burner backing up both.",
+          "text": "Top it with the Second Floor, Type 3 KD Single Door, and an honest 4.0 kW rooftop solar PV array.",
           "camera": {
-            "pos": [5.4, -0.40, 6.2],
-            "target": [0.0, -0.80, 0.0],
-            "fov": 38
+            "pos": [9.2, 5.2, 10.6],
+            "target": [0.0, 2.8, 0.0],
+            "fov": 36
           },
           "scene_state": {
-            "mode": "basement_thermal_hvac",
+            "mode": "lego_home_3level",
+            "room_build_stage": 3,
+            "home_level_basement": true,
+            "home_level_first": true,
+            "home_level_second": true,
             "explode": 0.0,
-            "cutaway": 0.80,
+            "cutaway": 0.2,
             "print_progress": 1.0,
-            "chemistry": "mit_ec3",
-            "season_mode": "summer_cool",
-            "dhw_demand_active": true,
-            "thermal_room_xray": true,
-            "pellet_burner_active": true,
-            "diverter_mode": "heat_floor",
-            "highlight_nodes": ["home_thermal_dampers", "home_hvac_hot_air", "home_carbon_blocks", "home_pellet_burner"],
+            "chemistry": "chalmers_nife",
+            "show_outlet_power": true,
+            "highlight_nodes": ["home_level_upper", "home_solar_array"],
             "glow_seams": 1.0,
             "ion_flow": 1.0,
             "hotswap_lift": 0.0,
-            "patio_area_m2": 100
+            "home_swap_offset": 0.0
           },
           "word_triggers": [
             {
-              "word": "winter",
-              "action": {
-                "season_mode": "winter_heat",
-                "diverter_mode": "heat_floor",
-                "highlight_nodes": ["home_thermal_dampers", "home_hvac_hot_air"]
-              }
+              "word": "Second",
+              "action": { "highlight_nodes": ["home_level_upper"] }
             },
             {
-              "word": "opens",
-              "action": { "season_mode": "winter_heat", "glow_seams": 1.0, "ion_flow": 1.0 }
-            },
-            {
-              "word": "pellet",
-              "action": {
-                "pellet_burner_active": true,
-                "highlight_nodes": ["home_pellet_burner", "home_carbon_blocks", "home_water_heater"]
-              }
+              "word": "solar",
+              "action": { "highlight_nodes": ["home_solar_array"], "glow_seams": 1.0 }
             }
           ]
         }
       ],
       "hotspots": [
         {
-          "id": "detour_carbon_thermal",
-          "label": "R-42 Basement Thermal Room & Carbon Core",
-          "anchor_node": "home_carbon_blocks"
+          "id": "detour_thermal_room",
+          "label": "R-110 Vault, 77 W Leak & 140 °F DHW",
+          "anchor_node": "home_carbon_vault"
         },
         {
-          "id": "detour_pellet_hvac",
-          "label": "Winter Damper, On-Demand DHW & Pellet Burner",
-          "anchor_node": "home_thermal_dampers"
-        },
-        {
-          "id": "detour_chemistry",
-          "label": "Chalmers Ni–Fe vs. MIT ec³ Shell Specs",
-          "anchor_node": "home_level_underground"
+          "id": "detour_shark_phd_audit",
+          "label": "Shored Swap & NFPA 211 Safety Fixes",
+          "anchor_node": "home_swap_block"
         }
       ]
     },
     {
-      "id": "act6_pitch_cta",
-      "title": "Standardize Four Blocks, Upgrade Every Building & Bunker",
-      "subtitle": "Act 6 — Open Standard, FDM Mold & Resilient Homes",
-      "duration_hint_s": 24,
+      "id": "act6_hardened_pitch",
+      "title": "Built for Bunkers, Off-Grid Outposts & Resilient Microgrids",
+      "subtitle": "Act 6 — Hardened Beachhead GTM, Precast Licensing & Seed Ask",
+      "duration_hint_s": 31,
       "beats": [
         {
           "id": "a6_b1",
-          "speaker": "narrator",
-          "text": "Our open-source OpenSCAD library exports factory 3DCP toolpaths plus a desktop FDM mold so labs can cast blocks tomorrow.",
+          "speaker": "skeptic",
+          "text": "At $2,683/kWh_e, how do you ever beat suburban ICF walls paired with a cheap LFP battery?",
           "camera": {
-            "pos": [0.46, 0.34, 0.50],
-            "target": [0.0, 0.04, 0.0],
-            "fov": 35
+            "pos": [9.4, 4.4, 11.2],
+            "target": [0.0, 1.9, 0.0],
+            "fov": 37
           },
           "scene_state": {
-            "mode": "mold_kit",
-            "explode": 0.4,
-            "cutaway": 0.0,
+            "mode": "lego_home_3level",
+            "room_build_stage": 3,
+            "explode": 0.0,
+            "cutaway": 0.25,
             "print_progress": 1.0,
             "chemistry": "chalmers_nife",
-            "highlight_nodes": ["mold_shell", "mold_jig"],
-            "glow_seams": 0.5,
-            "ion_flow": 0.0,
+            "show_outlet_power": true,
+            "thermal_room_xray": true,
+            "highlight_nodes": ["home_level_ground", "home_level_upper", "home_thermal_room_partition"],
+            "glow_seams": 0.65,
+            "ion_flow": 0.5,
             "hotswap_lift": 0.0
           },
           "word_triggers": [
             {
-              "word": "OpenSCAD",
-              "action": { "explode": 0.52 }
+              "word": "2,683/kWh_e",
+              "action": { "glow_seams": 0.8 }
             },
             {
-              "word": "mold",
-              "action": { "explode": 0.18, "highlight_nodes": ["mold_shell", "mold_jig"] }
+              "word": "LFP",
+              "action": { "highlight_nodes": ["home_outlet_blocks", "home_level_ground"] }
             }
           ]
         },
         {
           "id": "a6_b2",
           "speaker": "narrator",
-          "text": "Standardize four pickup-ready plug-together blocks, and every Basement, First Floor, and Second Floor becomes a fireproof home or bunker.",
+          "text": "We skip suburban patios—Defense FOBs, wildfire telecom vaults, and Arctic outposts, licensing precast plants with UL 9540A and MIL-STD-810 kits.",
           "camera": {
-            "pos": [9.5, 4.5, 11.5],
-            "target": [0.0, 1.8, 0.0],
-            "fov": 38
+            "pos": [8.6, 3.8, 10.2],
+            "target": [0.0, 1.7, 0.0],
+            "fov": 36
           },
           "scene_state": {
             "mode": "lego_home_3level",
+            "room_build_stage": 3,
             "explode": 0.0,
-            "cutaway": 0.25,
+            "cutaway": 0.2,
             "print_progress": 1.0,
             "chemistry": "chalmers_nife",
             "show_outlet_power": true,
-            "highlight_nodes": ["home_level_underground", "home_level_ground", "home_level_upper", "home_outlet_blocks"],
+            "highlight_nodes": ["home_level_underground", "home_level_ground", "home_level_upper", "home_solar_array"],
             "glow_seams": 1.0,
             "ion_flow": 0.95,
             "hotswap_lift": 0.0
           },
           "word_triggers": [
             {
-              "word": "Basement",
-              "action": { "highlight_nodes": ["home_level_underground", "home_carbon_blocks", "home_thermal_room_partition"] }
+              "word": "Defense",
+              "action": { "highlight_nodes": ["home_level_ground", "home_level_upper"] }
             },
             {
-              "word": "bunker",
+              "word": "licensing",
               "action": { "glow_seams": 1.0, "ion_flow": 1.0 }
             }
           ]
@@ -919,45 +898,30 @@
         {
           "id": "a6_b3",
           "speaker": "narrator",
-          "text": "Snap all four block types together, X-ray the Basement Thermal Room, toggle summer hot water, and simulate live.",
+          "text": "Next twelve months: certification and one paid shelter pilot. Join our Seed round—try the live simulator.",
           "camera": {
-            "pos": [8.4, 3.8, 10.2],
-            "target": [0.0, 1.5, 0.0],
+            "pos": [9.2, 4.1, 10.8],
+            "target": [0.0, 0.95, 0.0],
             "fov": 36
           },
           "scene_state": {
-            "mode": "lego_home_3level",
+            "mode": "universal_logistics",
             "explode": 0.0,
-            "cutaway": 0.3,
+            "cutaway": 0.0,
             "print_progress": 1.0,
             "chemistry": "chalmers_nife",
-            "thermal_room_xray": true,
-            "dhw_demand_active": true,
-            "show_outlet_power": true,
-            "season_mode": "summer_cool",
-            "highlight_nodes": ["home_thermal_room_partition", "home_water_heater", "home_outlet_blocks", "home_swap_block"],
-            "glow_seams": 0.95,
-            "ion_flow": 0.9,
+            "highlight_nodes": ["logistics_rail_car", "logistics_semi_flatbed", "logistics_pickup_truck", "logistics_transfer_pallet"],
+            "glow_seams": 1.0,
+            "ion_flow": 1.0,
             "hotswap_lift": 0.0
           },
           "word_triggers": [
             {
-              "word": "Thermal",
-              "action": {
-                "thermal_room_xray": true,
-                "highlight_nodes": ["home_thermal_room_partition", "home_carbon_blocks", "home_water_heater"]
-              }
+              "word": "pilot",
+              "action": { "highlight_nodes": ["logistics_semi_flatbed", "logistics_transfer_pallet"] }
             },
             {
-              "word": "water",
-              "action": {
-                "dhw_demand_active": true,
-                "season_mode": "summer_cool",
-                "highlight_nodes": ["home_water_heater", "home_thermal_dampers"]
-              }
-            },
-            {
-              "word": "live",
+              "word": "simulator",
               "action": { "glow_seams": 1.0, "ion_flow": 1.0 }
             }
           ]
@@ -965,34 +929,101 @@
       ],
       "hotspots": [
         {
-          "id": "detour_hotswap",
-          "label": "Inspect Printable Prototype Mold & Swap-Out",
-          "anchor_node": "mold_shell"
+          "id": "detour_shark_phd_audit",
+          "label": "Full Shark Tank & PhD Fixes",
+          "anchor_node": "logistics_semi_flatbed"
         },
         {
-          "id": "detour_four_block_types",
-          "label": "Explore the 4 Standardized Block Types",
-          "anchor_node": "home_outlet_blocks"
-        },
-        {
-          "id": "detour_why_not_gantry",
-          "label": "Pickup & Semi Block Standardization",
-          "anchor_node": "home_level_ground"
+          "id": "detour_universal_logistics",
+          "label": "1-Semi Shelter vs. 2-Semi Outpost",
+          "anchor_node": "logistics_rail_car"
         }
       ]
     }
   ],
   "detours": [
     {
+      "id": "detour_factory_vs_3dcp",
+      "title": "Automated Precast Scale vs. Site 3DCP Gantries",
+      "badge": "Factory Scale",
+      "speaker": "engineer",
+      "anchor_node": "factory_press_station",
+      "text": "On-site 3DCP takes fourteen to twenty-one minutes per block, needing roughly sixty printers to match one automated vibro-compaction precast line pressing 240 blocks per hour at a 15-second takt and $2.02 per block conversion. A 6 to 8 hour steam kiln shrinks curing WIP to 42 pallets. Robots drop in hermetically sealed cartridges, rapid-EIS stations check every cell, and 80-slot pogo-pin racks pre-charge below 60 volts SELV. We reserve 3DCP strictly for R&D molds and custom tooling.",
+      "camera": {
+        "pos": [4.2, 2.0, 4.8],
+        "target": [0.0, 0.7, 0.0],
+        "fov": 35
+      },
+      "scene_state": {
+        "mode": "factory_line",
+        "explode": 0.0,
+        "cutaway": 0.0,
+        "print_progress": 1.0,
+        "chemistry": "chalmers_nife",
+        "highlight_nodes": ["factory_press_station", "factory_charge_rack", "factory_pallet_unit"],
+        "glow_seams": 0.9,
+        "ion_flow": 0.9,
+        "hotswap_lift": 0.0
+      },
+      "word_triggers": [
+        {
+          "word": "240",
+          "action": { "highlight_nodes": ["factory_press_station"], "glow_seams": 1.0 }
+        },
+        {
+          "word": "rapid-EIS",
+          "action": { "highlight_nodes": ["factory_charge_rack"], "ion_flow": 1.0 }
+        }
+      ]
+    },
+    {
+      "id": "detour_universal_logistics",
+      "title": "Zero-Overhang Intermodal Rail, Semi & Pickup Logistics",
+      "badge": "Rail · Semi · Pickup",
+      "speaker": "engineer",
+      "anchor_node": "logistics_semi_flatbed",
+      "text": "Every V4 block and knock-down door kit packs flush inside one universal 1,200×1,000 millimeter pallet capped at 712 kilograms gross. One 53-foot flatbed semi, or one 40-foot ISO High-Cube rail container, moves a complete 33 square meter SKU A shelter—31 pallets at 19.1 tonnes gross. Two semis carry the entire three-level 100 square meter outpost across 60 pallets at 38.9 tonnes gross. For last-mile delivery, any single pallet rides cleanly inside a standard half-ton or one-ton pickup truck.",
+      "camera": {
+        "pos": [8.4, 3.6, 9.8],
+        "target": [0.0, 0.95, 0.0],
+        "fov": 35
+      },
+      "scene_state": {
+        "mode": "universal_logistics",
+        "explode": 0.0,
+        "cutaway": 0.0,
+        "print_progress": 1.0,
+        "chemistry": "chalmers_nife",
+        "highlight_nodes": ["logistics_rail_car", "logistics_semi_flatbed", "logistics_pickup_truck", "logistics_transfer_pallet"],
+        "glow_seams": 0.95,
+        "ion_flow": 0.9,
+        "hotswap_lift": 0.0
+      },
+      "word_triggers": [
+        {
+          "word": "ISO",
+          "action": { "highlight_nodes": ["logistics_rail_car"] }
+        },
+        {
+          "word": "Two",
+          "action": { "highlight_nodes": ["logistics_semi_flatbed"] }
+        },
+        {
+          "word": "pickup",
+          "action": { "highlight_nodes": ["logistics_pickup_truck", "logistics_transfer_pallet"], "glow_seams": 1.0 }
+        }
+      ]
+    },
+    {
       "id": "detour_four_block_types",
-      "title": "Four Standardized Plug-Together Block Types",
+      "title": "Four Standardized Block Types & Knock-Down Door Kits",
       "badge": "4 Block Types",
       "speaker": "engineer",
       "anchor_node": "cat_door_double",
-      "text": "Instead of custom site formwork, every building snaps together from four factory-printed block types. Type 1 horizontal slabs form structural floors and roofs with underside heating and cooling plenums plus a flush plumber diverter. Type 2 vertical wall blocks lock onto LEGO bosses with side dovetail keys and blind-mate power plugs. Type 3 Single Door frames span 914 millimeters, while Type 4 Double Door frames span 1,828 millimeters beneath a deep carbon-fiber box lintel—bridging power seamlessly over both openings.",
+      "text": "V4 eliminates every solid-block weight and clear-span flaw. Type 1A is a 60 millimeter on-grade paver, while Type 1B is a 160 millimeter post-tensioned ribbed cassette weighing 43 kilograms and clearing 5.44 meter spans. Type 2 is a 35 kilogram hollow-core wall block with twin Ø28 millimeter M20 Duplex PT seismic ducts and removable energy cartridges. Type 3 Single Doors break into six bolted pieces under 74 kilograms; Type 4 Double Doors pack eight pieces under 76 kilograms with a spliced HSS steel box lintel.",
       "camera": {
         "pos": [4.9, 2.35, 5.8],
-        "target": [0.0, 1.20, 0.0],
+        "target": [0.0, 1.2, 0.0],
         "fov": 37
       },
       "scene_state": {
@@ -1003,165 +1034,77 @@
         "cutaway": 0.0,
         "print_progress": 1.0,
         "chemistry": "chalmers_nife",
-        "highlight_nodes": ["cat_floor_block", "cat_wall_block", "cat_outlet_block", "cat_door_single", "cat_door_double", "cat_roof_block"],
-        "glow_seams": 0.85,
-        "ion_flow": 0.75,
+        "highlight_nodes": ["cat_floor_block", "cat_wall_block", "cat_door_single", "cat_door_double", "cat_roof_block"],
+        "glow_seams": 0.9,
+        "ion_flow": 0.8,
         "hotswap_lift": 0.0
       },
       "word_triggers": [
         {
-          "word": "snaps",
-          "action": { "plug_explode": 0.0, "show_outlet_power": true, "glow_seams": 1.0 }
-        },
-        {
-          "word": "floors",
+          "word": "cassette",
           "action": { "highlight_nodes": ["cat_floor_block", "cat_roof_block"] }
         },
         {
-          "word": "Double",
-          "action": { "highlight_nodes": ["cat_door_double", "cat_plug_connectors"], "ion_flow": 1.0 }
+          "word": "hollow-core",
+          "action": { "highlight_nodes": ["cat_wall_block"] }
+        },
+        {
+          "word": "lintel",
+          "action": { "plug_explode": 0.0, "highlight_nodes": ["cat_door_single", "cat_door_double"], "glow_seams": 1.0 }
         }
       ]
     },
     {
       "id": "detour_outlet_wiring",
-      "title": "Built-In Household Outlet Blocks & Door Power Bridges",
-      "badge": "Wall Outlets",
+      "title": "Front-Accessible NEC Art. 604 Built-In Outlet Blocks",
+      "badge": "Built-In Outlets",
       "speaker": "engineer",
       "anchor_node": "cat_outlet_block",
-      "text": "Specialized Type 2 Built-In Outlet Wall Blocks make household wiring effortless with zero concrete chasing. Each block integrates a recessed NEMA dual-gang box carrying a tamper-resistant 120 V AC, GFCI duplex receptacle alongside dual 100 W USB-C PD ports. To stay code-safe, we isolate the 48 V SELV structural battery DC bus by over twelve millimeters of dielectric sleeve from the double-insulated 120 V AC quick-connect chase—and Type 3 and Type 4 door frames carry matched jumper raceways up the jamb and over the lintel.",
+      "text": "V4 removes every buried masonry AC splice. Type 2-O Outlet Blocks integrate a front-accessible NEC Art. 604 snap-cover metallic dado raceway carrying factory-labeled plug whips so licensed electricians snap and sign off final circuits cleanly. A continuous grounded steel partition holds at least 24 millimeters of clear AC/DC separation everywhere, including inside door jamb covers and the dual-gang box, paired with derated 100 watt USB-C PD, AFCI/GFCI breakers, and under-60-volt SELV battery strings.",
       "camera": {
-        "pos": [3.1, 1.50, 3.7],
+        "pos": [3.1, 1.5, 3.7],
         "target": [-0.35, 1.12, 0.0],
         "fov": 34
       },
       "scene_state": {
         "mode": "block_catalog_plug",
         "explode": 0.0,
-        "plug_explode": 0.45,
+        "plug_explode": 0.35,
         "show_outlet_power": true,
         "cutaway": 0.0,
         "print_progress": 1.0,
         "chemistry": "chalmers_nife",
         "highlight_nodes": ["cat_outlet_block", "cat_plug_connectors", "cat_wall_block"],
-        "glow_seams": 0.9,
-        "ion_flow": 0.9,
-        "hotswap_lift": 0.0
-      },
-      "word_triggers": [
-        {
-          "word": "NEMA",
-          "action": { "highlight_nodes": ["cat_outlet_block"], "show_outlet_power": true }
-        },
-        {
-          "word": "SELV",
-          "action": { "plug_explode": 0.75, "highlight_nodes": ["cat_plug_connectors", "cat_outlet_block"] }
-        },
-        {
-          "word": "lintel",
-          "action": {
-            "plug_explode": 0.0,
-            "show_outlet_power": true,
-            "highlight_nodes": ["cat_door_single", "cat_door_double", "cat_plug_connectors", "cat_outlet_block"],
-            "glow_seams": 1.0,
-            "ion_flow": 1.0
-          }
-        }
-      ]
-    },
-    {
-      "id": "detour_why_not_gantry",
-      "title": "Why Factory Blocks Beat Site Gantries",
-      "badge": "Factory vs. Gantry",
-      "speaker": "engineer",
-      "anchor_node": "shipping_pallet_stack",
-      "text": "Hauling a giant 3D concrete gantry to every job site burns days in crane setup, calibration, and weather delays—and real-world monolithic printed homes have cracked within years with no way to replace one wall. Printing all four standardized hex LEGO block types in climate-controlled factories locks in 38 MPa quality, ships eighty blocks per pickup truck or eighteen hundred per semi flatbed, and lets any single block swap out decades later.",
-      "camera": {
-        "pos": [1.50, 0.92, 1.68],
-        "target": [0.0, 0.35, 0.0],
-        "fov": 34
-      },
-      "scene_state": {
-        "mode": "shipping_pallet",
-        "explode": 0.0,
-        "cutaway": 0.0,
-        "print_progress": 1.0,
-        "chemistry": "chalmers_nife",
-        "highlight_nodes": ["shipping_pallet_stack"],
-        "glow_seams": 0.9,
-        "ion_flow": 0.4,
-        "hotswap_lift": 0.0
-      },
-      "word_triggers": [
-        {
-          "word": "gantry",
-          "action": { "glow_seams": 0.45 }
-        },
-        {
-          "word": "pickup",
-          "action": { "highlight_nodes": ["shipping_pallet_stack"], "glow_seams": 1.0 }
-        },
-        {
-          "word": "swap",
-          "action": { "ion_flow": 0.85 }
-        }
-      ]
-    },
-    {
-      "id": "detour_carbon_thermal",
-      "title": "R-42 Insulated Basement Thermal Room & Carbon Core",
-      "badge": "Thermal Room",
-      "speaker": "engineer",
-      "anchor_node": "home_carbon_blocks",
-      "text": "To store 1,180 kWh of 1,200 °C heat without warming the cool Main Basement, we enclose the superheated carbon graphite core, the 80-gallon stainless indirect water heater, and the 91% pellet burner inside a separate R-42 composite rockwool Thermal Room behind a Type 3 insulated door. Standby heat loss across that partition stays under 120 watts—while Second Floor solar PV and wind power charge the 3,200-kilogram graphite vault for over two weeks of winter heating.",
-      "camera": {
-        "pos": [4.8, -0.60, 5.4],
-        "target": [0.0, -1.30, 0.2],
-        "fov": 35
-      },
-      "scene_state": {
-        "mode": "basement_thermal_hvac",
-        "explode": 0.0,
-        "cutaway": 0.85,
-        "print_progress": 1.0,
-        "chemistry": "chalmers_nife",
-        "season_mode": "summer_cool",
-        "dhw_demand_active": true,
-        "thermal_room_xray": false,
-        "highlight_nodes": ["home_thermal_room_partition", "home_carbon_blocks", "home_water_heater", "home_pellet_burner"],
         "glow_seams": 0.95,
-        "ion_flow": 0.9,
+        "ion_flow": 0.95,
         "hotswap_lift": 0.0
       },
       "word_triggers": [
         {
-          "word": "R-42",
-          "action": { "thermal_room_xray": true, "highlight_nodes": ["home_thermal_room_partition", "home_carbon_blocks"] }
+          "word": "raceway",
+          "action": { "highlight_nodes": ["cat_outlet_block", "cat_plug_connectors"] }
         },
         {
-          "word": "heater",
-          "action": { "dhw_demand_active": true, "highlight_nodes": ["home_water_heater", "home_thermal_dampers"] }
-        },
-        {
-          "word": "winter",
-          "action": { "season_mode": "winter_heat", "highlight_nodes": ["home_carbon_blocks", "home_hvac_hot_air"], "glow_seams": 1.0 }
+          "word": "separation",
+          "action": { "plug_explode": 0.0, "glow_seams": 1.0, "ion_flow": 1.0 }
         }
       ]
     },
     {
-      "id": "detour_pellet_hvac",
-      "title": "Winter-Only Floor Damper, On-Demand DHW & Pellet Backup",
-      "badge": "Winter, DHW & Pellet",
+      "id": "detour_thermal_room",
+      "title": "Optional SKU B: Inert Canister, R-110/R-42 Math & 140 °F DHW",
+      "badge": "Thermal Room & DHW",
       "speaker": "engineer",
-      "anchor_node": "home_thermal_dampers",
-      "text": "Two thermal gates keep summer and winter completely separate. In summer, the Winter Floor Damper locks sealed at under one percent leakage while 14.5 °C subsoil cooling and the flush plumber quarter-turn diverter chill the floors and battery blocks. Whenever a shower opens year-round, an insulated on-demand DHW loop heats the 80-gallon tank to 135 °F and delivers 120 °F water through a TMV strictly inside the Thermal Room. In winter, the damper opens for the First Floor and Second Floor—with the 91% pellet burner rated at 15 kW backing up the carbon core, hot water, and winter floors.",
+      "anchor_node": "home_carbon_vault",
+      "text": "Optional SKU B never blows house air across bare graphite. A welded 310SS canister holds 1.80 cubic meters of carbon under dry nitrogen, or swaps for air-stable 750 °C MgO ceramic bricks, transferring heat through an indirect external HX. Honest two-stage math puts the R-110 vault at 909 watts, or 1.84 percent per day, while a true six-sided R-42 room holds habitable house leakage at 77 watts via DHW preheat and a summer vent. Add 140 °F 80-gallon DHW, an above-roof NFPA 211 flue with fire-separated hopper, and 60 meter radon-sealed ground cooling.",
       "camera": {
-        "pos": [4.9, -0.60, 5.5],
-        "target": [0.0, -1.25, 0.2],
+        "pos": [4.9, -0.58, 5.5],
+        "target": [0.0, -1.28, 0.2],
         "fov": 35
       },
       "scene_state": {
         "mode": "basement_thermal_hvac",
+        "room_build_stage": 1,
         "explode": 0.0,
         "cutaway": 0.85,
         "print_progress": 1.0,
@@ -1171,163 +1114,101 @@
         "thermal_room_xray": true,
         "pellet_burner_active": true,
         "diverter_mode": "cool_floor_blocks",
-        "highlight_nodes": ["home_thermal_dampers", "home_water_heater", "home_hvac_cooling", "home_pellet_burner"],
-        "glow_seams": 0.9,
-        "ion_flow": 0.85,
+        "highlight_nodes": ["home_carbon_vault", "home_carbon_blocks", "home_thermal_room_partition", "home_water_heater", "home_pellet_burner", "home_hvac_cooling"],
+        "glow_seams": 0.95,
+        "ion_flow": 0.9,
         "hotswap_lift": 0.0
       },
       "word_triggers": [
         {
-          "word": "summer",
-          "action": {
-            "season_mode": "summer_cool",
-            "diverter_mode": "cool_floor_blocks",
-            "highlight_nodes": ["home_thermal_dampers", "home_hvac_cooling", "tile_airflow_diverter"]
-          }
+          "word": "nitrogen",
+          "action": { "highlight_nodes": ["home_carbon_vault", "home_carbon_blocks"] }
         },
         {
-          "word": "DHW",
-          "action": {
-            "dhw_demand_active": true,
-            "highlight_nodes": ["home_water_heater", "home_thermal_dampers"]
-          }
+          "word": "909",
+          "action": { "highlight_nodes": ["home_thermal_room_partition"] }
         },
         {
-          "word": "winter",
-          "action": {
-            "season_mode": "winter_heat",
-            "diverter_mode": "heat_floor",
-            "highlight_nodes": ["home_thermal_dampers", "home_hvac_hot_air"],
-            "glow_seams": 1.0
-          }
-        },
-        {
-          "word": "pellet",
-          "action": {
-            "pellet_burner_active": true,
-            "highlight_nodes": ["home_pellet_burner", "home_carbon_blocks", "home_water_heater"]
-          }
+          "word": "flue",
+          "action": { "highlight_nodes": ["home_pellet_burner", "home_hvac_cooling"], "glow_seams": 1.0 }
         }
       ]
     },
     {
-      "id": "detour_hotswap",
-      "title": "Single-Block Wall Swap-Out & Desktop FDM Mold",
-      "badge": "Swap-Out & Mold",
+      "id": "detour_shark_phd_audit",
+      "title": "All 17 P0 & 11 P1 Shark Tank and PhD Audit Fixes",
+      "badge": "Shark & PhD Fixes",
       "speaker": "engineer",
       "anchor_node": "home_swap_block",
-      "text": "Monolithic printed walls turn one crack or faded cell into a jackhammer job. Every HexCell block uses recessed LEGO alignment bosses, side jacking notches, and IP67 blind-mate connectors watched by a 48 V BMS—so any wall block on the Basement, First Floor, or Second Floor slides out and swaps in minutes. And while factories run 3DCP lines, our open-source OpenSCAD library also exports a split PETG and TPU casting mold sized for any 250 millimeter desktop FDM printer.",
+      "text": "Our adversarial panel rejected V3, so V4 closed every P0 and P1 defect in geometry and code. We split SKU A shells from optional SKU B thermal vaults, unified 280 millimeter walls and 160 millimeter decks, eliminated phantom mass multipliers, capped strings below 60 volts SELV, and added shored 75×75 millimeter jack pockets for zero-load block swaps. We replaced bloated roof solar with an honest 4.0 kilowatt array, verified active-volume energy metrics, and refocused GTM on Defense FOBs, wildfire vaults, and Arctic outposts through precast licensing.",
       "camera": {
-        "pos": [6.2, 2.0, 7.2],
-        "target": [1.2, 1.35, 0.8],
-        "fov": 34
+        "pos": [6.4, 2.1, 7.6],
+        "target": [0.9, 1.3, 0.5],
+        "fov": 35
       },
       "scene_state": {
         "mode": "lego_home_3level",
+        "room_build_stage": 3,
         "explode": 0.0,
-        "cutaway": 0.15,
-        "print_progress": 1.0,
-        "chemistry": "chalmers_nife",
-        "highlight_nodes": ["home_swap_block", "busbar_pos", "busbar_neg"],
-        "glow_seams": 1.0,
-        "ion_flow": 0.7,
-        "hotswap_lift": 1.0,
-        "home_swap_offset": 1.0
-      },
-      "word_triggers": [
-        {
-          "word": "slides",
-          "action": { "hotswap_lift": 1.0, "home_swap_offset": 1.0, "highlight_nodes": ["home_swap_block"] }
-        },
-        {
-          "word": "minutes",
-          "action": { "hotswap_lift": 0.0, "home_swap_offset": 0.0, "glow_seams": 1.0 }
-        },
-        {
-          "word": "mold",
-          "action": { "mode": "mold_kit", "explode": 0.55, "highlight_nodes": ["mold_shell", "mold_jig"] }
-        }
-      ]
-    },
-    {
-      "id": "detour_chemistry",
-      "title": "Chalmers Ni–Fe vs. MIT ec³ Structural Shell",
-      "badge": "Ni–Fe vs. MIT ec³",
-      "speaker": "engineer",
-      "anchor_node": "tile_cf_cathode",
-      "text": "Inside each 38 MPa structural LEGO block, Chalmers Ni-Fe embeds nickel and iron coated carbon-fiber meshes across five millimeters of alkaline cement electrolyte—giving 3.6 volts and 5.5 Wh per tile with zero short risk. MIT ec³ carbon-black supercapacitor cement boosts density to 2 Wh/L, nearly 9 Wh per tile across twelve thousand cycles, giving the whole home ten to sixteen kWh of fireproof 48 V DC backup feeding the wall outlets directly.",
-      "camera": {
-        "pos": [0.34, 0.25, 0.36],
-        "target": [0.0, 0.07, 0.0],
-        "fov": 32
-      },
-      "scene_state": {
-        "mode": "single_tile",
-        "explode": 0.85,
-        "cutaway": 0.5,
+        "cutaway": 0.25,
         "print_progress": 1.0,
         "chemistry": "chalmers_nife",
         "show_outlet_power": true,
-        "highlight_nodes": ["tile_cf_cathode", "tile_cf_anode", "tile_electrolyte"],
-        "glow_seams": 0.6,
-        "ion_flow": 1.0,
-        "hotswap_lift": 0.0
+        "thermal_room_xray": true,
+        "highlight_nodes": ["home_swap_block", "home_solar_array", "home_carbon_vault", "home_outlet_blocks"],
+        "glow_seams": 1.0,
+        "ion_flow": 0.9,
+        "hotswap_lift": 1.0,
+        "home_swap_offset": 0.85
       },
       "word_triggers": [
         {
-          "word": "Chalmers",
-          "action": { "chemistry": "chalmers_nife", "highlight_nodes": ["tile_cf_cathode", "tile_cf_anode"] }
+          "word": "SKU",
+          "action": { "highlight_nodes": ["home_level_ground", "home_carbon_vault"] }
         },
         {
-          "word": "MIT",
-          "action": { "chemistry": "mit_ec3", "highlight_nodes": ["tile_electrolyte"] }
+          "word": "shored",
+          "action": { "hotswap_lift": 1.0, "home_swap_offset": 1.0, "highlight_nodes": ["home_swap_block"] }
         },
         {
-          "word": "outlets",
-          "action": { "show_outlet_power": true, "glow_seams": 1.0 }
+          "word": "Defense",
+          "action": { "hotswap_lift": 0.0, "home_swap_offset": 0.0, "highlight_nodes": ["home_solar_array", "home_level_upper"], "glow_seams": 1.0 }
         }
       ]
     }
   ],
   "calculator_reactions": [
     {
-      "id": "calc_home_winter",
-      "title": "Winter Floor Heat, Carbon Core & Pellet Autonomy",
-      "threshold": { "min_temp_c": 900 },
+      "id": "calc_shelter_sku_a",
+      "title": "1-Semi Tactical FOB / Wildfire Telecom Shelter (SKU A)",
+      "threshold": { "sku": "sku_a" },
       "speaker": "narrator",
-      "text": "In winter mode, the Thermal Room floor damper opens—letting the 1,200 °C Basement carbon core deliver 1,180 kWh of radiant floor heat and 80-gallon hot water, backed by the 91% pellet burner.",
+      "text": "One 53-foot flatbed semi, or one 40-foot ISO High-Cube rail container, ships the complete 33 square meter SKU A shelter—31 zero-overhang pallets totaling 19.1 tonnes gross, with drop-in UL 9540A cartridges and zero site gantries.",
       "scene_state": {
-        "mode": "basement_thermal_hvac",
-        "season_mode": "winter_heat",
-        "dhw_demand_active": true,
-        "thermal_room_xray": true,
-        "pellet_burner_active": true,
-        "diverter_mode": "heat_floor",
-        "chemistry": "chalmers_nife"
+        "mode": "universal_logistics",
+        "chemistry": "chalmers_nife",
+        "highlight_nodes": ["logistics_semi_flatbed", "logistics_rail_car", "logistics_transfer_pallet"]
       },
       "word_triggers": [
         {
-          "word": "opens",
-          "action": { "season_mode": "winter_heat", "highlight_nodes": ["home_thermal_dampers", "home_hvac_hot_air"], "glow_seams": 1.0 }
+          "word": "semi",
+          "action": { "highlight_nodes": ["logistics_semi_flatbed"], "glow_seams": 1.0 }
         },
         {
-          "word": "carbon",
-          "action": { "highlight_nodes": ["home_carbon_blocks", "home_water_heater"] }
-        },
-        {
-          "word": "pellet",
-          "action": { "pellet_burner_active": true, "highlight_nodes": ["home_pellet_burner"] }
+          "word": "pallets",
+          "action": { "highlight_nodes": ["logistics_transfer_pallet"], "ion_flow": 0.9 }
         }
       ]
     },
     {
       "id": "calc_dhw_summer",
-      "title": "Summer On-Demand Hot Water with Sealed Floor Damper",
+      "title": "Summer Sealed Damper & 140 °F On-Demand DHW",
       "threshold": { "season_mode": "summer_cool", "dhw_demand_active": true },
       "speaker": "engineer",
-      "text": "In summer, the Winter Floor Damper stays locked sealed at zero floor heat while 14.5 °C subsoil air cools the house—yet your on-demand DHW loop still delivers 120 °F hot water straight from the insulated Basement Thermal Room.",
+      "text": "In summer mode, the floor damper locks sealed while 60 meter radon-sealed ground cooling chills the house—yet the insulated Basement Thermal Room still feeds 140 °F 80-gallon DHW year-round while rejecting excess vault heat outdoors.",
       "scene_state": {
         "mode": "basement_thermal_hvac",
+        "room_build_stage": 1,
         "season_mode": "summer_cool",
         "dhw_demand_active": true,
         "thermal_room_xray": true,
@@ -1338,41 +1219,38 @@
       "word_triggers": [
         {
           "word": "sealed",
-          "action": { "season_mode": "summer_cool", "highlight_nodes": ["home_thermal_dampers", "home_thermal_room_partition"] }
-        },
-        {
-          "word": "subsoil",
-          "action": { "highlight_nodes": ["home_hvac_cooling", "tile_airflow_diverter"] }
+          "action": { "highlight_nodes": ["home_thermal_dampers", "home_hvac_cooling"] }
         },
         {
           "word": "DHW",
-          "action": { "dhw_demand_active": true, "highlight_nodes": ["home_water_heater", "home_thermal_dampers"], "glow_seams": 1.0 }
+          "action": { "dhw_demand_active": true, "highlight_nodes": ["home_water_heater"], "glow_seams": 1.0 }
         }
       ]
     },
     {
-      "id": "calc_patio",
-      "title": "100 m² Structural Battery Patio",
-      "threshold": { "min_area_m2": 80, "max_area_m2": 300 },
+      "id": "calc_outpost_sku_b",
+      "title": "2-Semi 3-Level Outpost (SKU A + Optional SKU B)",
+      "threshold": { "sku": "sku_b", "min_temp_c": 750 },
       "speaker": "narrator",
-      "text": "One hundred square meters—twelve hundred eighty-three Type 1 factory blocks—delivers seven to eleven point three kWh of fireproof patio storage across Chalmers Ni-Fe or MIT ec³ on one semi flatbed.",
+      "text": "Two flatbed semis deliver the entire three-level 100 square meter outpost across 60 pallets at 38.9 tonnes gross. Honest two-stage thermal accounting shows 909 watts of vault self-discharge held to just 77 watts leaking into the habitable house, paired with 4.0 kilowatts of rooftop solar PV.",
       "scene_state": {
-        "mode": "patio_calculator",
-        "patio_area_m2": 100,
+        "mode": "lego_home_3level",
+        "room_build_stage": 3,
+        "season_mode": "winter_heat",
+        "dhw_demand_active": true,
+        "thermal_room_xray": true,
+        "pellet_burner_active": true,
+        "diverter_mode": "heat_floor",
         "chemistry": "chalmers_nife"
       },
       "word_triggers": [
         {
-          "word": "patio",
-          "action": { "glow_seams": 1.0 }
+          "word": "909",
+          "action": { "highlight_nodes": ["home_carbon_vault", "home_thermal_room_partition"] }
         },
         {
-          "word": "MIT",
-          "action": { "chemistry": "mit_ec3", "ion_flow": 0.9 }
-        },
-        {
-          "word": "semi",
-          "action": { "ion_flow": 0.85 }
+          "word": "77",
+          "action": { "highlight_nodes": ["home_level_ground", "home_solar_array"], "glow_seams": 1.0 }
         }
       ]
     }

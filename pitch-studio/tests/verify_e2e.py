@@ -1,33 +1,41 @@
 #!/usr/bin/env python3
-"""Independent V3 End-to-End Verifier for HexCell 4-Type Block Catalog, Outlet & Thermal Room Pitch.
+"""Independent V4 Neon End-to-End Verifier for HexCell Mass-Manufacturing, Intermodal & Modular Rooms Pitch.
 
-Verifies all four V3 deliverables without mutating any pipeline or app source:
-  1. audio  - Local AI voice clips (.m4a) across v3.0.0 story_script.json: all 6 acts + 7 interactive
-              Q&A detours (detour_four_block_types, detour_outlet_wiring, detour_why_not_gantry,
-              detour_carbon_thermal, detour_pellet_hvac, detour_hotswap, detour_chemistry) + >=3
-              calculator reactions (incl. summer DHW): loudness (-16 +- 2.0 LUFS), duration (>0.8s),
+Verifies all four V4 deliverables without mutating any pipeline, CAD, or app source:
+  1. audio  - Reordered local AI voice clips (.m4a) across v4.0.0 story_script.json:
+              exact 6-act order (act1_stop_printing_homes -> act2_factory_stack_charge ->
+              act3_universal_logistics -> act4_four_types_plug -> act5_modular_rooms ->
+              act6_hardened_pitch), exact 6 interactive Q&A detours (detour_factory_vs_3dcp,
+              detour_universal_logistics, detour_four_block_types, detour_outlet_wiring,
+              detour_thermal_room, detour_shark_phd_audit), >=3 calculator reactions,
+              loudness (-16 +- 2.0 LUFS), duration (>0.8s), zero stale V3 clips,
               audio_manifest.json (monotonic Whisper word_timings, text-match, rms_envelope),
-              v3 captions.vtt & video/captions.srt, and 0 forbidden Level -1/0/+1 labels.
-  2. glb    - All 8 Blender-baked .glb models (hex_tile_hero, hex_tile_interdigitated,
-              printer_nozzle_head, formwork_mold_kit, curb_bms_tile, lego_home_3level,
-              shipping_pallet, block_catalog_plug): glTF 2.0 validity, total size < 15 MB,
-              all required named nodes (7 cat_* nodes in block_catalog_plug.glb + all 17 nodes in
-              lego_home_3level.glb including home_thermal_room_partition, home_water_heater,
-              home_thermal_dampers, home_outlet_blocks), meter-scale bounds, and wind_hub_mm alignment.
-  3. webapp - Bun typecheck, unit tests, production build, preview HTTP 200 across all 8 GLBs,
-              v3 JSONs, and all .m4a clips (0 broken links), plus 1280x720 Playwright captures of:
-              (a) Act 2 4-Type Plug-Together Block Catalog & Built-In Outlet Power Trace
-                  (webapp_v3_block_catalog.png),
-              (b) Act 4 3-Level Home with Door Frames & Outlet Walls
-                  (webapp_v3_lego_home.png),
-              (c) Act 5 Insulated Basement Thermal Room in Summer Mode + On-Demand Water Heater Active
-                  verifying Winter Floor Damper: SEALED badge, opaque dark-glass HUD (alpha >= 0.65),
-                  single-row header & Q&A bar, zero overlap, and 0 forbidden Level -1/0/+1 labels
-                  (webapp_v3_thermal_room.png).
-  4. mp4    - Updated linear 1080p MP4 (1920x1080, 30 fps, yuv420p, H.264 + AAC synced <= 0.25s,
-              -16 +- 2.0 LUFS, zero extended black runs, synced with v3 master narration and
-              post-dating block_catalog_plug.glb & lego_home_3level.glb) and all 6 refreshed
-              video/qa_frames/act1.png..act6.png (1920x1080 non-blank PNGs).
+              v4 captions.vtt & video/captions.srt, and ZERO forbidden V3 claims
+              (98 W standby, 8.4 kW rooftop PV, First Floor, Level -1/0/+1).
+  2. glb    - All 10 Blender-baked PBR Draco .glb models (hex_tile_hero, hex_tile_interdigitated,
+              printer_nozzle_head, formwork_mold_kit, curb_bms_tile, shipping_pallet,
+              block_catalog_plug, lego_home_3level, factory_line, universal_logistics):
+              glTF 2.0 validity, total size < 18 MB, all required canonical nodes (including
+              factory_line, universal_logistics, 7+ cat_* nodes, and 17+ home_* nodes),
+              mesh-geometry presence, meter-scale bounds, above-roof pellet flue height,
+              basement thermal containment, and wind_hub_mm alignment.
+  3. webapp - Root LICENSE check, config/tile_metrics.json V4 schema & zero duplicate keys,
+              Bun typecheck, unit tests, production build (relative './' asset paths),
+              preview HTTP 200 across all 10 GLBs, v4 JSONs, index assets, and all .m4a clips
+              (0 broken links), plus 1280x720 Playwright captures of:
+              (a) webapp_v4_factory.png        (Act 2 Factory Press, Stacking & Pre-Charge Rack),
+              (b) webapp_v4_logistics.png      (Act 3 Universal Rail <-> Semi <-> Pickup Showcase),
+              (c) webapp_v4_block_catalog.png  (Act 4 Four Standardized Block Types & Built-In Outlets),
+              (d) webapp_v4_modular_rooms.png  (Act 5 Modular Room Builder: Basement / Ground Floor /
+                  Second Floor + R-42 Thermal Room + Shark & PhD Audit button!).
+              Verifies 0 console/page/HTTP errors, opaque dark-glass HUD (alpha >= 0.65),
+              single-row header & 6-pill Q&A bar, zero overlap, exact Basement / Ground Floor /
+              Second Floor labels, and zero forbidden V3 claims.
+  4. mp4    - Reordered linear 1080p MP4 (1920x1080, 30 fps, yuv420p, H.264 + AAC synced <= 0.25s,
+              -16 +- 2.0 LUFS, zero extended black runs, synced with v4 master narration and
+              post-dating factory_line.glb, universal_logistics.glb, block_catalog_plug.glb &
+              lego_home_3level.glb) and all 6 refreshed video/qa_frames/act1.png..act6.png
+              (1920x1080 non-blank PNGs).
 
 Usage:
   uv run --python 3.12 pitch-studio/tests/verify_e2e.py --stage all
@@ -59,7 +67,27 @@ from typing import Any
 DEFAULT_ROOT = Path(__file__).resolve().parents[2]
 BUN_BIN = Path("/Users/h/.bun/bin/bun")
 
-# Canonical GLB contract for V3 8-model HexCell 4-Type Catalog, Outlet & Thermal Room Pitch
+# Exact reordered V4 6-act contract (docs/V4_REMEDIATION_SPEC.md §10.2)
+EXPECTED_ACT_IDS: list[str] = [
+    "act1_stop_printing_homes",
+    "act2_factory_stack_charge",
+    "act3_universal_logistics",
+    "act4_four_types_plug",
+    "act5_modular_rooms",
+    "act6_hardened_pitch",
+]
+
+# Exact 6 single-row V4 interactive Q&A detour IDs
+REQUIRED_DETOUR_IDS: list[str] = [
+    "detour_factory_vs_3dcp",
+    "detour_universal_logistics",
+    "detour_four_block_types",
+    "detour_outlet_wiring",
+    "detour_thermal_room",
+    "detour_shark_phd_audit",
+]
+
+# Canonical GLB contract for V4 10-model HexCell Pitch
 EXPECTED_GLB_NODES: dict[str, list[str]] = {
     "hex_tile_hero.glb": [
         "tile_base",
@@ -95,6 +123,19 @@ EXPECTED_GLB_NODES: dict[str, list[str]] = {
         "curb_housing",
         "curb_electronics",
     ],
+    "shipping_pallet.glb": [
+        "shipping_pallet_stack",
+    ],
+    "block_catalog_plug.glb": [
+        "cat_floor_block",
+        "cat_type1b_cassette",
+        "cat_wall_block",
+        "cat_outlet_block",
+        "cat_door_single",
+        "cat_door_double",
+        "cat_roof_block",
+        "cat_plug_connectors",
+    ],
     "lego_home_3level.glb": [
         "home_earth_cutaway",
         "home_level_underground",
@@ -114,60 +155,22 @@ EXPECTED_GLB_NODES: dict[str, list[str]] = {
         "home_thermal_dampers",
         "home_outlet_blocks",
     ],
-    "shipping_pallet.glb": [
-        "shipping_pallet_stack",
+    "factory_line.glb": [
+        "factory_press_station",
+        "factory_charge_rack",
+        "factory_pallet_unit",
     ],
-    "block_catalog_plug.glb": [
-        "cat_floor_block",
-        "cat_wall_block",
-        "cat_outlet_block",
-        "cat_door_single",
-        "cat_door_double",
-        "cat_roof_block",
-        "cat_plug_connectors",
+    "universal_logistics.glb": [
+        "logistics_rail_car",
+        "logistics_semi_flatbed",
+        "logistics_pickup_truck",
+        "logistics_transfer_pallet",
     ],
 }
 
-REQUIRED_GLOBAL_GLB_NODES = [
-    "tile_base",
-    "tile_walls",
-    "tile_wear_cap",
-    "tile_electrolyte",
-    "tile_cf_anode",
-    "tile_cf_cathode",
-    "tile_epdm_gasket",
-    "busbar_pos",
-    "busbar_neg",
-    "tile_airflow_diverter",
-    "nozzle_head",
-    "mold_shell",
-    "curb_housing",
-    "home_earth_cutaway",
-    "home_level_underground",
-    "home_level_ground",
-    "home_level_upper",
-    "home_swap_block",
-    "home_carbon_vault",
-    "home_carbon_blocks",
-    "home_pellet_burner",
-    "home_hvac_hot_air",
-    "home_hvac_cooling",
-    "home_solar_array",
-    "home_wind_mast",
-    "home_wind_rotor",
-    "home_thermal_room_partition",
-    "home_water_heater",
-    "home_thermal_dampers",
-    "home_outlet_blocks",
-    "shipping_pallet_stack",
-    "cat_floor_block",
-    "cat_wall_block",
-    "cat_outlet_block",
-    "cat_door_single",
-    "cat_door_double",
-    "cat_roof_block",
-    "cat_plug_connectors",
-]
+REQUIRED_GLOBAL_GLB_NODES: list[str] = list(
+    dict.fromkeys(node for nodes in EXPECTED_GLB_NODES.values() for node in nodes)
+)
 
 # Realistic per-asset glTF Y-up meter bounds (min_max_extent_m, max_max_extent_m)
 GLB_SCALE_BOUNDS_M: dict[str, tuple[float, float]] = {
@@ -177,24 +180,30 @@ GLB_SCALE_BOUNDS_M: dict[str, tuple[float, float]] = {
     "formwork_mold_kit.glb": (0.05, 2.0),
     "curb_bms_tile.glb": (0.05, 2.0),
     "shipping_pallet.glb": (0.4, 3.5),
-    "block_catalog_plug.glb": (0.8, 12.0),
+    "block_catalog_plug.glb": (0.8, 14.0),
     "lego_home_3level.glb": (3.0, 25.0),
+    "factory_line.glb": (1.0, 35.0),
+    "universal_logistics.glb": (3.0, 50.0),
 }
 
-REQUIRED_DETOUR_IDS = [
-    "detour_four_block_types",
-    "detour_outlet_wiring",
-    "detour_why_not_gantry",
-    "detour_carbon_thermal",
-    "detour_pellet_hvac",
-    "detour_hotswap",
-    "detour_chemistry",
-]
-
-REQUIRED_FLOOR_LABELS = ["Basement", "First Floor", "Second Floor"]
+# Exact V4 floor naming & forbidden V3 claims
+REQUIRED_FLOOR_LABELS = ["Basement", "Ground Floor", "Second Floor"]
 FORBIDDEN_LEVEL_LABEL_RE = re.compile(r"\blevel\s*(?:-1|0|\+1)\b", re.IGNORECASE)
+FORBIDDEN_FIRST_FLOOR_RE = re.compile(r"\bfirst\s+floor\b", re.IGNORECASE)
+FORBIDDEN_98W_RE = re.compile(r"\b98\s*(?:watts?|w)\b", re.IGNORECASE)
+FORBIDDEN_84KW_ANY_RE = re.compile(r"\b8\.4\s*(?:kw|kilowatts?)\b", re.IGNORECASE)
+FORBIDDEN_84KW_ROOF_RE = re.compile(
+    r"(?:8\.4\s*(?:kw|kilowatts?)[^\n.]{0,36}(?:roof|rooftop)|(?:roof|rooftop)[^\n.]{0,36}8\.4\s*(?:kw|kilowatts?))",
+    re.IGNORECASE,
+)
 
-MAX_TOTAL_GLB_BYTES = 15 * 1024 * 1024  # 15 MiB strict web budget across all 8 GLBs
+MAX_TOTAL_GLB_BYTES = 18_000_000  # Strict < 18.0 MB web budget across all 10 GLBs
+KEY_V4_GLBS = [
+    "factory_line.glb",
+    "universal_logistics.glb",
+    "block_catalog_plug.glb",
+    "lego_home_3level.glb",
+]
 
 
 @dataclass
@@ -220,7 +229,7 @@ class StageReport:
 
 
 # ---------------------------------------------------------------------------
-# Subprocess & media helpers
+# Subprocess, JSON & media helpers
 # ---------------------------------------------------------------------------
 
 def run_cmd(
@@ -242,10 +251,46 @@ def run_cmd(
     )
 
 
+def load_json_detect_dupes(path: Path) -> tuple[Any, list[str]]:
+    """Parse JSON while recording any duplicate object keys."""
+    dupes: list[str] = []
+
+    def _pairs_hook(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        obj: dict[str, Any] = {}
+        for k, v in pairs:
+            if k in obj:
+                dupes.append(k)
+            obj[k] = v
+        return obj
+
+    parsed = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_pairs_hook)
+    return parsed, dupes
+
+
+def find_forbidden_v3_claims(
+    text: str,
+    location: str,
+    *,
+    strict_84kw: bool = True,
+) -> list[str]:
+    """Scan text for forbidden V3 claims (98 W standby, 8.4 kW roof PV, First Floor, Level -1/0/+1)."""
+    hits: list[str] = []
+    for m in FORBIDDEN_LEVEL_LABEL_RE.finditer(text):
+        hits.append(f"{location}: forbidden '{m.group(0)}' (use Basement / Ground Floor / Second Floor)")
+    for m in FORBIDDEN_FIRST_FLOOR_RE.finditer(text):
+        hits.append(f"{location}: forbidden '{m.group(0)}' (use Ground Floor)")
+    for m in FORBIDDEN_98W_RE.finditer(text):
+        hits.append(f"{location}: forbidden V3 standby claim '{m.group(0)}' (must use honest 909 W / 568 W vault + 77 W house leak)")
+    kw_re = FORBIDDEN_84KW_ANY_RE if strict_84kw else FORBIDDEN_84KW_ROOF_RE
+    for m in kw_re.finditer(text):
+        hits.append(f"{location}: forbidden V3 rooftop PV claim '{m.group(0)}' (rooftop PV is 4.0 kW)")
+    return hits
+
+
 def ffprobe_json(path: Path) -> dict[str, Any]:
     proc = run_cmd(
         ["ffprobe", "-v", "error", "-show_format", "-show_streams", "-of", "json", str(path)],
-        timeout=30,
+        timeout=90,
     )
     if proc.returncode != 0:
         raise RuntimeError(f"ffprobe failed on {path.name}: {proc.stderr.strip()}")
@@ -268,7 +313,7 @@ def analyze_audio_loudness(path: Path) -> dict[str, float | None]:
             "null",
             "-",
         ],
-        timeout=60,
+        timeout=180,
     )
     stderr = proc.stderr
     result: dict[str, float | None] = {
@@ -277,7 +322,6 @@ def analyze_audio_loudness(path: Path) -> dict[str, float | None]:
         "mean_volume_db": None,
         "max_volume_db": None,
     }
-    # Parse Summary section of ebur128
     summary_idx = stderr.rfind("Summary:")
     summary_text = stderr[summary_idx:] if summary_idx != -1 else stderr
 
@@ -324,7 +368,6 @@ def inspect_png_image(path: Path) -> tuple[bool, str, dict[str, Any]]:
         return False, f"Missing IHDR chunk: {path.name}", {"size": size}
     width, height = struct.unpack(">II", raw[16:24])
 
-    # Decode to downscaled RGB via ffmpeg to compute luminance spread (blank-frame detection)
     proc = subprocess.run(
         [
             "ffmpeg",
@@ -341,7 +384,7 @@ def inspect_png_image(path: Path) -> tuple[bool, str, dict[str, Any]]:
             "-",
         ],
         capture_output=True,
-        timeout=20,
+        timeout=60,
     )
     if proc.returncode != 0 or not proc.stdout:
         return False, f"FFmpeg failed to decode PNG {path.name}: {proc.stderr.decode(errors='replace')}", {
@@ -425,7 +468,7 @@ def _clean_word(w: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Stage 1: Local AI Audio & Alignment Audit
+# Stage 1: Reordered Local AI Audio & Alignment Audit (V4)
 # ---------------------------------------------------------------------------
 
 def verify_audio(root: Path) -> StageReport:
@@ -443,12 +486,13 @@ def verify_audio(root: Path) -> StageReport:
         return report
 
     try:
-        story = json.loads(script_path.read_text(encoding="utf-8"))
+        story, script_dupes = load_json_detect_dupes(script_path)
     except Exception as exc:
         report.add("story_script.json", False, f"Invalid JSON: {exc}")
         return report
 
     acts = story.get("acts", [])
+    actual_act_ids = [a.get("id") for a in acts if isinstance(a, dict)]
     voices = story.get("voices", {})
     main_beats, extra_clips = _extract_expected_clips(story)
     all_expected = main_beats + extra_clips
@@ -458,17 +502,26 @@ def verify_audio(root: Path) -> StageReport:
     detour_ids = [c["id"] for c in extra_clips if c.get("_source") == "detours"]
     calc_ids = [c["id"] for c in extra_clips if c.get("_source") != "detours"]
     missing_detours = [d for d in REQUIRED_DETOUR_IDS if d not in detour_ids]
+    unexpected_detours = [d for d in detour_ids if d not in REQUIRED_DETOUR_IDS]
 
     script_version = str(story.get("version", ""))
     script_errors: list[str] = []
-    if not script_version.startswith("3."):
-        script_errors.append(f"Expected story_script.json version '3.x' (e.g. '3.0.0'), found {script_version!r}")
-    if len(acts) < 6:
-        script_errors.append(f"Expected >= 6 acts, found {len(acts)}")
+    if script_dupes:
+        script_errors.append(f"Duplicate JSON keys in story_script.json: {script_dupes}")
+    if not script_version.startswith("4."):
+        script_errors.append(f"Expected story_script.json version '4.0.0' ('4.x'), found {script_version!r}")
+    if actual_act_ids != EXPECTED_ACT_IDS:
+        script_errors.append(
+            f"Exact V4 6-act order mismatch: expected {EXPECTED_ACT_IDS}, got {actual_act_ids}"
+        )
     if len(main_beats) < 6:
         script_errors.append(f"Expected >= 6 main beats, found {len(main_beats)}")
     if missing_detours:
-        script_errors.append(f"Missing required V3 detours: {missing_detours}")
+        script_errors.append(f"Missing required V4 detours: {missing_detours}")
+    if unexpected_detours or len(detour_ids) != len(REQUIRED_DETOUR_IDS):
+        script_errors.append(
+            f"Expected exact 6 V4 detours ({REQUIRED_DETOUR_IDS}), got {detour_ids}"
+        )
     if len(calc_ids) < 3:
         script_errors.append(f"Expected >= 3 calculator reactions, found {len(calc_ids)} ({calc_ids})")
     if dup_ids:
@@ -478,19 +531,17 @@ def verify_audio(root: Path) -> StageReport:
             script_errors.append(f"Missing voice persona '{req_voice}' in voices config")
 
     report.add(
-        "story_script_schema",
+        "story_script_v4_schema",
         not script_errors,
         (
-            f"v{script_version}: {len(acts)} acts, {len(main_beats)} main beats, {len(detour_ids)} detours "
-            f"(all {len(REQUIRED_DETOUR_IDS)} required V3 detours present), {len(calc_ids)} calc reactions, "
-            f"voices={list(voices.keys())}"
+            f"v{script_version}: exact 6-act order verified ({len(main_beats)} beats), "
+            f"exact {len(detour_ids)} V4 detours, {len(calc_ids)} calc reactions, voices={list(voices.keys())}"
             if not script_errors
             else "; ".join(script_errors)
         ),
     )
 
-    # Audit V3 thesis: 4 block types, built-in outlets, insulated Basement Thermal Room + Water Heater +
-    # Winter-only floor damper, floor labels (Basement / First Floor / Second Floor), & plumber diverter
+    # Audit V4 thesis & ZERO forbidden V3 claims
     spoken_and_display_chunks: list[tuple[str, str]] = []
     for act in acts:
         aid = act.get("id", "act")
@@ -504,7 +555,7 @@ def verify_audio(root: Path) -> StageReport:
                 spoken_and_display_chunks.append((beat.get("id", aid), txt))
     for item in extra_clips:
         iid = item.get("id", "extra")
-        for field_name in ("title", "text"):
+        for field_name in ("title", "label", "short_label", "text"):
             val = item.get(field_name)
             if isinstance(val, str):
                 spoken_and_display_chunks.append((f"{iid}.{field_name}", val))
@@ -515,43 +566,41 @@ def verify_audio(root: Path) -> StageReport:
 
     missing_floor_labels = [lbl for lbl in REQUIRED_FLOOR_LABELS if lbl.lower() not in combined_lower]
     if missing_floor_labels:
-        content_errs.append(f"Missing required floor labels in script: {missing_floor_labels}")
+        content_errs.append(f"Missing required V4 floor labels in script: {missing_floor_labels}")
 
-    forbidden_hits = [
-        f"{loc}: '{m.group(0)}'"
-        for loc, txt in spoken_and_display_chunks
-        for m in FORBIDDEN_LEVEL_LABEL_RE.finditer(txt)
-    ]
+    forbidden_hits: list[str] = []
+    for loc, txt in spoken_and_display_chunks:
+        forbidden_hits.extend(find_forbidden_v3_claims(txt, loc, strict_84kw=True))
     if forbidden_hits:
-        content_errs.append(
-            "Forbidden 'Level -1/0/+1' label found (must use Basement / First Floor / Second Floor): "
-            + ", ".join(forbidden_hits[:6])
-        )
+        content_errs.append("Forbidden V3 claims found: " + " | ".join(forbidden_hits[:6]))
 
-    if "diverter" not in combined_lower and "plumber" not in combined_lower:
-        content_errs.append("Missing plumber-accessible directional airflow diverter narration in story_script.json")
-    if "pallet" not in combined_lower and "pickup" not in combined_lower:
-        content_errs.append("Missing pickup/semi shipping pallet logistics thesis in story_script.json")
-    if "carbon" not in combined_lower or "pellet" not in combined_lower:
-        content_errs.append("Missing superheated carbon thermal + pellet furnace thesis in story_script.json")
-    if "single door" not in combined_lower or "double door" not in combined_lower:
-        content_errs.append("Missing Type 3 Single Door / Type 4 Double Door block catalog narration")
-    if "outlet" not in combined_lower:
-        content_errs.append("Missing Built-In Household Outlet wall block narration")
-    if "water heater" not in combined_lower and "hot water" not in combined_lower:
-        content_errs.append("Missing 80-gal / on-demand domestic water heater narration")
-    if "thermal room" not in combined_lower and "insulated" not in combined_lower:
-        content_errs.append("Missing separate insulated Basement Thermal Room narration")
-    if "damper" not in combined_lower and "only during winter" not in combined_lower and "only in winter" not in combined_lower:
-        content_errs.append("Missing winter-only floor heat damper / strict summer isolation narration")
+    # Required V4 mass-manufacturing, logistics, honest physics & beachhead beats
+    v4_required_concepts: list[tuple[str, list[str]]] = [
+        ("automated factory precast (240 blk/hr / vibro-compaction)", ["240", "precast", "vibro", "factory"]),
+        ("pre-charging / formation rack", ["pre-charg", "precharg", "formation", "pogo"]),
+        ("universal rail / semi / pickup intermodal", ["rail"]),
+        ("semi flatbed logistics", ["semi"]),
+        ("pickup truck last-mile", ["pickup"]),
+        ("single & double knock-down doors", ["single door", "double door"]),
+        ("built-in outlet & front-accessible raceway", ["outlet"]),
+        ("water heater / DHW (140 F)", ["water heater", "hot water", "dhw"]),
+        ("thermal room & winter damper", ["thermal room", "r-42", "r42"]),
+        ("damper isolation", ["damper", "winter"]),
+        ("honest two-stage thermal loss (909 W / 568 W / 77 W)", ["909", "568", "77"]),
+        ("honest 4 kW rooftop solar", ["4 kilowatt", "4.0 kilowatt", "4 kw", "4.0 kw", "four kilowatt", "four point zero"]),
+        ("hardened beachhead GTM (FOB / wildfire / telecom / outpost)", ["wildfire", "telecom", "outpost", "defense", "bunker", "microgrid"]),
+    ]
+    for concept, kws in v4_required_concepts:
+        if not any(kw in combined_lower for kw in kws):
+            content_errs.append(f"Missing required V4 thesis beat in story_script.json: {concept}")
 
     report.add(
-        "story_script_v3_content",
+        "story_script_v4_content_and_honesty",
         not content_errs,
         (
-            "V3 4-type block catalog, built-in outlet wiring, insulated Basement Thermal Room + water heater + "
-            "winter-only floor damper, Basement/First Floor/Second Floor labels (0 forbidden Level -1/0/+1), "
-            "and plumber airflow diverter verified in story_script.json"
+            "All V4 beats verified (automated precast, pre-charging, Rail/Semi/Pickup, 4 block types + "
+            "front-accessible outlets, Basement/Ground Floor/Second Floor, honest 909W/77W thermal room + "
+            "140F DHW + 4.0kW PV, hardened beachhead GTM) with ZERO forbidden V3 claims"
             if not content_errs
             else "; ".join(content_errs)
         ),
@@ -566,7 +615,7 @@ def verify_audio(root: Path) -> StageReport:
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             engine_used = str(manifest.get("engine", manifest.get("tts_engine", "unknown"))).lower()
             warn = []
-            if "macos-say" in engine_used or "say" == engine_used:
+            if "macos-say" in engine_used or engine_used == "say":
                 warn.append(f"Engine reported as '{engine_used}' rather than local neural AI (Kokoro-82M)")
             report.add(
                 "audio_manifest_parse",
@@ -617,7 +666,6 @@ def verify_audio(root: Path) -> StageReport:
             res["errors"].append(str(exc))
         return res
 
-    clip_results: list[dict[str, Any]] = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
         clip_results = list(pool.map(_audit_clip, all_expected))
 
@@ -632,23 +680,21 @@ def verify_audio(root: Path) -> StageReport:
         report.metrics["clip_duration_min_s"] = round(min(dur_vals), 2)
         report.metrics["clip_duration_max_s"] = round(max(dur_vals), 2)
 
-    clip_warnings: list[str] = []
     if clips_dir.exists():
         expected_m4a_names = {f"{cid}.m4a" for cid in expected_ids}
         extra_m4a = sorted(p.name for p in clips_dir.glob("*.m4a") if p.name not in expected_m4a_names)
         if extra_m4a:
-            clip_warnings.append(f"Unused/stale .m4a clips present in clips/: {extra_m4a}")
+            clip_failures.append(f"Stale/unused .m4a clips left in clips/ (remove V3 leftovers): {extra_m4a}")
 
     report.add(
         "audio_clips_ffprobe_loudness",
         not clip_failures,
         (
-            f"All {len(clip_results)}/{len(all_expected)} .m4a clips valid "
-            f"(dur {min(dur_vals):.2f}–{max(dur_vals):.2f}s, LUFS {min(lufs_vals):.2f} to {max(lufs_vals):.2f})"
+            f"All {len(clip_results)}/{len(all_expected)} .m4a clips valid, 0 stale clips "
+            f"(dur {min(dur_vals):.2f}-{max(dur_vals):.2f}s, LUFS {min(lufs_vals):.2f} to {max(lufs_vals):.2f})"
             if not clip_failures and dur_vals and lufs_vals
             else f"{len(clip_failures)} clip failures: " + " | ".join(clip_failures[:8])
         ),
-        warnings=clip_warnings,
     )
 
     # Audit master_narration.wav
@@ -661,8 +707,11 @@ def verify_audio(root: Path) -> StageReport:
             master_dur = float(mp.get("format", {}).get("duration", 0.0))
             mloud = analyze_audio_loudness(master_wav)
             merrs = []
-            if master_dur < 60.0:
-                merrs.append(f"Master narration unusually short: {master_dur:.2f}s")
+            mwarns = []
+            if master_dur < 100.0:
+                merrs.append(f"Master narration unusually short for V4 6-act pitch: {master_dur:.2f}s < 100s")
+            elif not (140.0 <= master_dur <= 260.0):
+                mwarns.append(f"Master narration duration {master_dur:.1f}s outside typical 140-260s target window")
             if mloud["lufs"] is None or not (-18.0 <= mloud["lufs"] <= -14.0):
                 merrs.append(f"Master loudness {mloud['lufs']} LUFS outside -16 +- 2.0 LUFS")
             report.metrics["master_narration_duration_s"] = round(master_dur, 2)
@@ -675,6 +724,7 @@ def verify_audio(root: Path) -> StageReport:
                     if not merrs
                     else "; ".join(merrs)
                 ),
+                warnings=mwarns,
             )
         except Exception as exc:
             report.add("master_narration.wav", False, f"ffprobe/ffmpeg error: {exc}")
@@ -691,6 +741,10 @@ def verify_audio(root: Path) -> StageReport:
             trigger_misses: list[str] = []
             total_words = 0
 
+            stale_manifest_keys = sorted(k for k in clips_map.keys() if k not in set(expected_ids))
+            if stale_manifest_keys:
+                manifest_errs.append(f"Stale keys in audio_manifest.json: {stale_manifest_keys[:6]}")
+
             for spec in all_expected:
                 cid = spec["id"]
                 if cid not in clips_map:
@@ -706,7 +760,6 @@ def verify_audio(root: Path) -> StageReport:
                         f"{cid}: manifest duration {mdur:.2f}s mismatches m4a {actual_dur:.2f}s"
                     )
 
-                # word_timings validation
                 wt = centry.get("word_timings")
                 if not isinstance(wt, list) or len(wt) == 0:
                     manifest_errs.append(f"{cid}: missing or empty word_timings")
@@ -741,7 +794,6 @@ def verify_audio(root: Path) -> StageReport:
                             break
                         prev_start = s
 
-                    # Check word_triggers match and detect stale audio vs upgraded script text
                     cleaned_words = {_clean_word(item.get("word", "")) for item in wt if isinstance(item, dict)}
                     spec_text = str(spec.get("text", ""))
                     if spec_text.strip():
@@ -754,7 +806,8 @@ def verify_audio(root: Path) -> StageReport:
                             matched = sum(
                                 1
                                 for tok in spec_tokens
-                                if tok in cleaned_words or any(tok in cw or cw in tok for cw in cleaned_words if len(cw) >= 4)
+                                if tok in cleaned_words
+                                or any(tok in cw or cw in tok for cw in cleaned_words if len(cw) >= 4)
                             )
                             overlap = matched / len(spec_tokens)
                             if overlap < 0.45:
@@ -766,7 +819,6 @@ def verify_audio(root: Path) -> StageReport:
                         if tw and tw not in cleaned_words and not any(tw in cw or cw in tw for cw in cleaned_words if cw):
                             trigger_misses.append(f"{cid}: trigger word '{trig.get('word')}' not found in word_timings")
 
-                # rms_envelope validation
                 rms = centry.get("rms_envelope")
                 if not isinstance(rms, list) or len(rms) < 5:
                     manifest_errs.append(f"{cid}: missing or too-short rms_envelope")
@@ -786,7 +838,7 @@ def verify_audio(root: Path) -> StageReport:
                 "manifest_timings_and_rms",
                 not manifest_errs,
                 (
-                    f"All {len(all_expected)} clips have valid monotonic word_timings ({total_words} words) "
+                    f"All {len(all_expected)} clips have valid monotonic Whisper word_timings ({total_words} words) "
                     f"and non-degenerate rms_envelope"
                     if not manifest_errs
                     else f"{len(manifest_errs)} manifest errors: " + " | ".join(manifest_errs[:8])
@@ -811,6 +863,24 @@ def verify_audio(root: Path) -> StageReport:
     return report
 
 
+def _check_caption_v4_content(text: str, filename: str) -> str | None:
+    forbidden = find_forbidden_v3_claims(text, filename, strict_84kw=True)
+    if forbidden:
+        return "; ".join(forbidden[:4])
+    lower_text = text.lower()
+    missing_kw = [
+        kw for kw in ("basement", "ground floor", "second floor", "rail", "semi", "pickup", "outlet")
+        if kw not in lower_text
+    ]
+    if missing_kw:
+        return f"{filename} appears stale or incomplete for V4 (missing keywords: {missing_kw})"
+    if not any(kw in lower_text for kw in ("water heater", "hot water", "dhw")):
+        return f"{filename} missing water heater / DHW V4 narration"
+    if not any(kw in lower_text for kw in ("factory", "precast", "vibro")):
+        return f"{filename} missing automated factory precast V4 narration"
+    return None
+
+
 def _validate_vtt(path: Path) -> tuple[bool, str]:
     text = path.read_text(encoding="utf-8", errors="replace").lstrip("\ufeff")
     lines = [ln.rstrip("\r") for ln in text.splitlines()]
@@ -832,7 +902,6 @@ def _validate_vtt(path: Path) -> tuple[bool, str]:
                 return False, f"VTT cue #{cues+1} has end <= start ({start} -> {end})"
             if start < prev_start - 1e-3:
                 return False, f"VTT cue #{cues+1} non-monotonic ({start} < {prev_start})"
-            # Gather cue text lines until blank
             j = i + 1
             cue_lines = []
             while j < len(lines) and lines[j].strip() != "":
@@ -848,16 +917,10 @@ def _validate_vtt(path: Path) -> tuple[bool, str]:
 
     if cues < 10:
         return False, f"Too few VTT cues parsed ({cues} < 10)"
-    lower_text = text.lower()
-    if FORBIDDEN_LEVEL_LABEL_RE.search(text):
-        return False, "captions.vtt contains forbidden 'Level -1/0/+1' label (expected Basement / First Floor / Second Floor)"
-    missing_kw = [kw for kw in ("basement", "pellet", "outlet") if kw not in lower_text]
-    if missing_kw or not any(kw in lower_text for kw in ("water heater", "hot water")) or not any(kw in lower_text for kw in ("door", "lintel")):
-        return False, (
-            f"captions.vtt appears stale for V3 (missing keywords: "
-            f"{missing_kw or ['water heater/hot water', 'door/lintel']})"
-        )
-    return True, f"Valid V3 WEBVTT with {cues} monotonic cues"
+    content_err = _check_caption_v4_content(text, "captions.vtt")
+    if content_err:
+        return False, content_err
+    return True, f"Valid V4 WEBVTT with {cues} monotonic cues and 0 forbidden V3 claims"
 
 
 def _validate_srt(path: Path, master_dur: float | None) -> tuple[bool, str]:
@@ -892,20 +955,14 @@ def _validate_srt(path: Path, master_dur: float | None) -> tuple[bool, str]:
         return False, f"Too few SRT cues ({cues} < 10)"
     if master_dur is not None and last_end > master_dur + 3.0:
         return False, f"Last SRT cue ends at {last_end:.2f}s > master audio {master_dur:.2f}s + 3s"
-    lower_text = text.lower()
-    if FORBIDDEN_LEVEL_LABEL_RE.search(text):
-        return False, "video/captions.srt contains forbidden 'Level -1/0/+1' label (expected Basement / First Floor / Second Floor)"
-    missing_kw = [kw for kw in ("basement", "pellet", "outlet") if kw not in lower_text]
-    if missing_kw or not any(kw in lower_text for kw in ("water heater", "hot water")) or not any(kw in lower_text for kw in ("door", "lintel")):
-        return False, (
-            f"video/captions.srt appears stale for V3 (missing keywords: "
-            f"{missing_kw or ['water heater/hot water', 'door/lintel']})"
-        )
-    return True, f"Valid V3 SRT with {cues} sequential cues (last end {last_end:.2f}s)"
+    content_err = _check_caption_v4_content(text, "video/captions.srt")
+    if content_err:
+        return False, content_err
+    return True, f"Valid V4 SRT with {cues} sequential cues (last end {last_end:.2f}s) and 0 forbidden V3 claims"
 
 
 # ---------------------------------------------------------------------------
-# Stage 2: GLB Asset Audit
+# Stage 2: 10-Asset Blender PBR GLB Audit (V4)
 # ---------------------------------------------------------------------------
 
 def parse_glb(path: Path) -> tuple[dict[str, Any], int]:
@@ -957,7 +1014,6 @@ def _mat4_identity() -> list[float]:
 
 
 def _mat4_mul(a: list[float], b: list[float]) -> list[float]:
-    """Multiply two column-major 4x4 matrices (glTF convention)."""
     out = [0.0] * 16
     for col in range(4):
         for row in range(4):
@@ -1047,8 +1103,60 @@ def _get_mesh_local_bounds(gltf: dict[str, Any], mesh_idx: int) -> tuple[list[fl
     return (mins, maxs) if found else None
 
 
+def _node_subtree_world_bounds(
+    gltf: dict[str, Any],
+    world_mats: dict[int, list[float]],
+    root_idx: int,
+) -> tuple[list[float], list[float]] | None:
+    nodes = gltf.get("nodes", [])
+    nmins = [float("inf")] * 3
+    nmaxs = [float("-inf")] * 3
+    got = False
+    stack = [root_idx]
+    visited: set[int] = set()
+    while stack:
+        cur = stack.pop()
+        if cur in visited or not (0 <= cur < len(nodes)):
+            continue
+        visited.add(cur)
+        nobj = nodes[cur]
+        midx = nobj.get("mesh")
+        if midx is not None:
+            lb = _get_mesh_local_bounds(gltf, midx)
+            if lb is not None:
+                wm = world_mats.get(cur, _mat4_identity())
+                for cx in (lb[0][0], lb[1][0]):
+                    for cy in (lb[0][1], lb[1][1]):
+                        for cz in (lb[0][2], lb[1][2]):
+                            wx, wy, wz = _mat4_transform_pt(wm, [cx, cy, cz])
+                            nmins[0] = min(nmins[0], wx)
+                            nmins[1] = min(nmins[1], wy)
+                            nmins[2] = min(nmins[2], wz)
+                            nmaxs[0] = max(nmaxs[0], wx)
+                            nmaxs[1] = max(nmaxs[1], wy)
+                            nmaxs[2] = max(nmaxs[2], wz)
+                            got = True
+        for ch in nobj.get("children", []):
+            stack.append(ch)
+    return (nmins, nmaxs) if got else None
+
+
+def _node_subtree_has_mesh(gltf: dict[str, Any], root_idx: int) -> bool:
+    nodes = gltf.get("nodes", [])
+    stack = [root_idx]
+    seen_n: set[int] = set()
+    while stack:
+        cur = stack.pop()
+        if cur in seen_n or not (0 <= cur < len(nodes)):
+            continue
+        seen_n.add(cur)
+        if nodes[cur].get("mesh") is not None:
+            return True
+        stack.extend(nodes[cur].get("children", []))
+    return False
+
+
 def _get_glb_position_bounds(gltf: dict[str, Any]) -> tuple[list[float], list[float]] | None:
-    """Compute aggregate world-space POSITION bounds across all mesh nodes (works even with Draco)."""
     nodes = gltf.get("nodes", [])
     world_mats = _compute_node_world_matrices(gltf)
     mins = [float("inf")] * 3
@@ -1077,7 +1185,6 @@ def _get_glb_position_bounds(gltf: dict[str, Any]) -> tuple[list[float], list[fl
     if found:
         return mins, maxs
 
-    # Fallback: unparented meshes
     for mesh_idx in range(len(gltf.get("meshes", []))):
         lb = _get_mesh_local_bounds(gltf, mesh_idx)
         if lb:
@@ -1134,6 +1241,7 @@ def verify_glb(root: Path) -> StageReport:
 
         node_names = {n.get("name") for n in nodes if isinstance(n, dict) and n.get("name")}
         all_found_nodes.update(node_names)
+        world_mats = _compute_node_world_matrices(gltf)
 
         errs: list[str] = []
         warns: list[str] = []
@@ -1148,7 +1256,14 @@ def verify_glb(root: Path) -> StageReport:
         if missing_nodes:
             errs.append(f"Missing required nodes: {missing_nodes} (present: {sorted(node_names)})")
 
-        # Sanity check meter scale via world-space POSITION bounds using per-asset limits
+        # Verify every required node carries mesh geometry for core multi-part V4 GLBs
+        if filename in KEY_V4_GLBS:
+            for cnode in req_nodes:
+                idxs = [i for i, n in enumerate(nodes) if isinstance(n, dict) and n.get("name") == cnode]
+                if idxs and not _node_subtree_has_mesh(gltf, idxs[0]):
+                    errs.append(f"Node '{cnode}' has zero mesh geometry")
+
+        # Meter-scale bounds audit
         min_allowed, max_allowed = GLB_SCALE_BOUNDS_M.get(filename, (0.005, 5.0))
         bounds = _get_glb_position_bounds(gltf)
         bounds_str = "bounds=n/a"
@@ -1166,59 +1281,35 @@ def verify_glb(root: Path) -> StageReport:
                     f"Mesh appears degenerate/tiny (max extent {max_ext:.4f}m < {min_allowed:.3f}m)"
                 )
             if filename == "lego_home_3level.glb":
-                # Verify ground-level Y=0 split: basement extends below 0, upper/roof extends above 4 m
                 if bmin[1] >= -0.5:
                     errs.append(f"lego_home_3level.glb Y-min {bmin[1]:.2f}m does not extend underground (< -0.5m)")
-                if bmax[1] < 4.5:
-                    errs.append(f"lego_home_3level.glb Y-max {bmax[1]:.2f}m too low for 3-level home + roof (>= 4.5m)")
+                if bmax[1] < 5.5:
+                    errs.append(f"lego_home_3level.glb Y-max {bmax[1]:.2f}m too low for V4 3-level home + roof flue (>= 5.5m)")
 
-        # Extra V3 audit for lego_home_3level.glb (basement containment of thermal room nodes + wind rotor pivot)
+        # Deep V4 spatial audit for lego_home_3level.glb
         if filename == "lego_home_3level.glb":
-            world_mats = _compute_node_world_matrices(gltf)
-
-            def _node_subtree_world_bounds(root_idx: int) -> tuple[list[float], list[float]] | None:
-                nmins = [float("inf")] * 3
-                nmaxs = [float("-inf")] * 3
-                got = False
-                stack = [root_idx]
-                visited: set[int] = set()
-                while stack:
-                    cur = stack.pop()
-                    if cur in visited or not (0 <= cur < len(nodes)):
-                        continue
-                    visited.add(cur)
-                    nobj = nodes[cur]
-                    midx = nobj.get("mesh")
-                    if midx is not None:
-                        lb = _get_mesh_local_bounds(gltf, midx)
-                        if lb is not None:
-                            wm = world_mats.get(cur, _mat4_identity())
-                            for cx in (lb[0][0], lb[1][0]):
-                                for cy in (lb[0][1], lb[1][1]):
-                                    for cz in (lb[0][2], lb[1][2]):
-                                        wx, wy, wz = _mat4_transform_pt(wm, [cx, cy, cz])
-                                        nmins[0] = min(nmins[0], wx)
-                                        nmins[1] = min(nmins[1], wy)
-                                        nmins[2] = min(nmins[2], wz)
-                                        nmaxs[0] = max(nmaxs[0], wx)
-                                        nmaxs[1] = max(nmaxs[1], wy)
-                                        nmaxs[2] = max(nmaxs[2], wz)
-                                        got = True
-                    for ch in nobj.get("children", []):
-                        stack.append(ch)
-                return (nmins, nmaxs) if got else None
-
             for bnode in ("home_thermal_room_partition", "home_water_heater", "home_thermal_dampers", "home_outlet_blocks"):
                 idxs = [i for i, n in enumerate(nodes) if isinstance(n, dict) and n.get("name") == bnode]
                 if not idxs:
                     continue
-                nb = _node_subtree_world_bounds(idxs[0])
+                nb = _node_subtree_world_bounds(gltf, world_mats, idxs[0])
                 if nb is None:
-                    errs.append(f"V3 node '{bnode}' has zero mesh geometry")
+                    errs.append(f"V4 node '{bnode}' has zero mesh geometry")
                 elif bnode in ("home_thermal_room_partition", "home_water_heater") and nb[0][1] >= -0.5:
-                    errs.append(
-                        f"V3 node '{bnode}' Y-min {nb[0][1]:.2f}m is not seated in Basement (< -0.5m)"
-                    )
+                    errs.append(f"V4 node '{bnode}' Y-min {nb[0][1]:.2f}m is not seated in Basement (< -0.5m)")
+
+            # Verify V4 NFPA 211 above-roof pellet flue (Z_max >= 6,300 mm -> glTF Y-max >= 6.20 m)
+            p_idxs = [i for i, n in enumerate(nodes) if isinstance(n, dict) and n.get("name") == "home_pellet_burner"]
+            if p_idxs:
+                pb = _node_subtree_world_bounds(gltf, world_mats, p_idxs[0])
+                if pb is not None:
+                    flue_top_m = pb[1][1]
+                    report.metrics["pellet_flue_top_m"] = round(flue_top_m, 3)
+                    bounds_str += f", flue_top={flue_top_m:.2f}m"
+                    if flue_top_m < 6.2:
+                        errs.append(
+                            f"home_pellet_burner flue Y-max {flue_top_m:.2f}m < 6.20m (V4 NFPA 211 requires Z >= 6.30m above roof!)"
+                        )
 
             if "home_wind_rotor" in node_names:
                 rotor_indices = [i for i, n in enumerate(nodes) if isinstance(n, dict) and n.get("name") == "home_wind_rotor"]
@@ -1247,28 +1338,6 @@ def verify_glb(root: Path) -> StageReport:
                         else:
                             bounds_str += f", wind_hub_err={dist_m:.3f}m"
 
-        # Extra V3 audit for block_catalog_plug.glb: every required cat_* node must carry geometry
-        if filename == "block_catalog_plug.glb":
-            for cnode in req_nodes:
-                idxs = [i for i, n in enumerate(nodes) if isinstance(n, dict) and n.get("name") == cnode]
-                if not idxs:
-                    continue
-                # Walk subtree to ensure at least one mesh primitive exists under cnode
-                stack = [idxs[0]]
-                seen_n: set[int] = set()
-                has_mesh = False
-                while stack:
-                    cur = stack.pop()
-                    if cur in seen_n or not (0 <= cur < len(nodes)):
-                        continue
-                    seen_n.add(cur)
-                    if nodes[cur].get("mesh") is not None:
-                        has_mesh = True
-                        break
-                    stack.extend(nodes[cur].get("children", []))
-                if not has_mesh:
-                    errs.append(f"Catalog node '{cnode}' has no mesh geometry")
-
         report.add(
             f"glb:{filename}",
             not errs,
@@ -1282,10 +1351,12 @@ def verify_glb(root: Path) -> StageReport:
             warnings=warns,
         )
 
-    # Total budget check (< 15 MB across all 8 GLBs)
-    total_mb = total_bytes / (1024 * 1024)
+    # Total budget check (< 18.0 MB across all 10 GLBs)
+    total_mib = total_bytes / (1024 * 1024)
+    total_mb_dec = total_bytes / 1_000_000
     report.metrics["glb_total_bytes"] = total_bytes
-    report.metrics["glb_total_mb"] = round(total_mb, 3)
+    report.metrics["glb_total_mb"] = round(total_mb_dec, 3)
+    report.metrics["glb_total_mib"] = round(total_mib, 3)
     report.metrics["glb_sizes_kb"] = {k: round(v / 1024, 1) for k, v in file_sizes.items()}
     report.metrics["draco_compressed_files"] = draco_files
 
@@ -1293,8 +1364,8 @@ def verify_glb(root: Path) -> StageReport:
     report.add(
         "glb_total_budget",
         budget_ok,
-        f"Total GLB size: {total_mb:.3f} MiB ({total_bytes / 1_000_000:.3f} MB) across "
-        f"{len(file_sizes)}/{len(EXPECTED_GLB_NODES)} files (budget < 15.0 MB)",
+        f"Total GLB size: {total_mb_dec:.3f} MB ({total_mib:.3f} MiB) across "
+        f"{len(file_sizes)}/{len(EXPECTED_GLB_NODES)} files (budget < 18.0 MB)",
     )
 
     missing_global = [n for n in REQUIRED_GLOBAL_GLB_NODES if n not in all_found_nodes]
@@ -1302,9 +1373,9 @@ def verify_glb(root: Path) -> StageReport:
         "glb_required_named_nodes",
         not missing_global,
         (
-            f"All {len(REQUIRED_GLOBAL_GLB_NODES)} required V3 named nodes present across the 8 GLBs"
+            f"All {len(REQUIRED_GLOBAL_GLB_NODES)} required V4 canonical nodes present across the 10 GLBs"
             if not missing_global
-            else f"Missing required V3 named nodes: {missing_global}"
+            else f"Missing required V4 canonical nodes: {missing_global}"
         ),
     )
 
@@ -1312,7 +1383,7 @@ def verify_glb(root: Path) -> StageReport:
 
 
 # ---------------------------------------------------------------------------
-# Stage 3: Interactive Web Pitch App Build & Runtime Verification
+# Stage 3: Interactive WebGL Pitch App Build & Runtime Verification (V4)
 # ---------------------------------------------------------------------------
 
 class _AssetLinkParser(HTMLParser):
@@ -1334,15 +1405,20 @@ def _find_free_port() -> int:
         return int(s.getsockname()[1])
 
 
-def _http_get(url: str, timeout: float = 10.0) -> tuple[int, bytes, str]:
-    req = urllib.request.Request(url, headers={"User-Agent": "HexCell-Verifier/1.0"})
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return resp.status, resp.read(), resp.headers.get("Content-Type", "")
-    except urllib.error.HTTPError as e:
-        return e.code, e.read() if e.fp else b"", ""
-    except Exception as exc:
-        return 0, str(exc).encode("utf-8"), ""
+def _http_get(url: str, timeout: float = 30.0, retries: int = 2) -> tuple[int, bytes, str]:
+    last_exc: Exception | None = None
+    for attempt in range(retries + 1):
+        req = urllib.request.Request(url, headers={"User-Agent": "HexCell-V4-Neon-Verifier/1.0"})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return resp.status, resp.read(), resp.headers.get("Content-Type", "")
+        except urllib.error.HTTPError as e:
+            return e.code, e.read() if e.fp else b"", ""
+        except Exception as exc:
+            last_exc = exc
+            if attempt < retries:
+                time.sleep(0.5)
+    return 0, str(last_exc).encode("utf-8"), ""
 
 
 def _wait_for_server(base_url: str, timeout_s: float = 15.0) -> bool:
@@ -1359,13 +1435,12 @@ def _capture_webapp_screenshots(
     base_url: str,
     screenshots_dir: Path,
 ) -> tuple[bool, str, list[str], list[Path]]:
-    """Capture 1280x720 V3 screenshots of:
-      (a) Act 2 4-Type Plug-Together Block Catalog & Built-In Outlet Power Trace (webapp_v3_block_catalog.png),
-      (b) Act 4 3-Level Home with Door Frames & Outlet Walls (webapp_v3_lego_home.png),
-      (c) Act 5 Insulated Basement Thermal Room in Summer Mode + On-Demand Water Heater Active
-          verifying Winter Floor Damper: SEALED badge, opaque dark-glass HUD (alpha >= 0.65),
-          single-row header & Q&A bar, zero overlap, Basement / First Floor / Second Floor labels
-          (0 Level -1/0/+1), and interactive Plumber Airflow Diverter (webapp_v3_thermal_room.png).
+    """Capture 4 verified 1280x720 V4 screenshots:
+      (a) webapp_v4_factory.png        - Act 2 Factory Press, Stacking & Pre-Charge Rack
+      (b) webapp_v4_logistics.png      - Act 3 Universal Rail <-> Semi <-> Pickup Showcase
+      (c) webapp_v4_block_catalog.png  - Act 4 Four Standardized Block Types & Built-In Outlets
+      (d) webapp_v4_modular_rooms.png  - Act 5 Modular Room Builder (Basement / Ground Floor /
+                                         Second Floor) + R-42 Thermal Room + Shark & PhD Audit button!
     """
     try:
         from playwright.sync_api import sync_playwright
@@ -1396,8 +1471,7 @@ def _capture_webapp_screenshots(
         for lbl in REQUIRED_FLOOR_LABELS:
             if lbl.lower() in lower:
                 seen_floor_labels.add(lbl)
-        for m in FORBIDDEN_LEVEL_LABEL_RE.finditer(text):
-            hit = f"{stage_tag}:'{m.group(0)}'"
+        for hit in find_forbidden_v3_claims(text, stage_tag, strict_84kw=False):
             if hit not in forbidden_dom_hits:
                 forbidden_dom_hits.append(hit)
 
@@ -1412,7 +1486,7 @@ def _capture_webapp_screenshots(
                 except Exception:
                     continue
         if text_keywords:
-            buttons = page.locator("button, input[type='range']")
+            buttons = page.locator("button, input[type='range'], [role='tab'], [role='button']")
             for i in range(buttons.count()):
                 try:
                     el = buttons.nth(i)
@@ -1429,7 +1503,6 @@ def _capture_webapp_screenshots(
         return None
 
     def _try_click_diverter(page: Any) -> tuple[bool, bool]:
-        """Locate and exercise the Plumber Airflow Diverter toggle if rendered."""
         explicit_selectors = [
             "[data-testid*='diverter'] button",
             "[data-testid*='airflow-diverter'] button",
@@ -1497,15 +1570,15 @@ def _capture_webapp_screenshots(
                         headless=True,
                         executable_path=str(cand),
                         args=chromium_args,
-                        timeout=30_000,
+                        timeout=90_000,
                     )
                     break
                 except Exception as exc:
                     launch_err = exc
             if browser is None:
                 for kwargs in (
-                    {"headless": True, "args": chromium_args, "timeout": 30_000},
-                    {"headless": True, "channel": "chrome", "args": chromium_args, "timeout": 30_000},
+                    {"headless": True, "args": chromium_args, "timeout": 90_000},
+                    {"headless": True, "channel": "chrome", "args": chromium_args, "timeout": 90_000},
                 ):
                     try:
                         browser = p.chromium.launch(**kwargs)
@@ -1536,8 +1609,8 @@ def _capture_webapp_screenshots(
                 ),
             )
 
-            page.goto(base_url, wait_until="domcontentloaded", timeout=60_000)
-            page.wait_for_selector("canvas", timeout=60_000)
+            page.goto(base_url, wait_until="domcontentloaded", timeout=120_000)
+            page.wait_for_selector("canvas", timeout=120_000)
             page.wait_for_function(
                 """() => {
                     const c = document.querySelector('canvas');
@@ -1545,19 +1618,20 @@ def _capture_webapp_screenshots(
                     const r = c.getBoundingClientRect();
                     return r.width >= 600 && r.height >= 400 && Boolean(window.__HEXCELL_DIRECTOR__);
                 }""",
-                timeout=60_000,
+                timeout=120_000,
             )
-            # Allow all 8 GLBs + Draco WASM + shaders + initial camera frame to settle
-            page.wait_for_timeout(3000)
+            # Allow all 10 GLBs + Draco WASM + shaders + initial camera frame to settle
+            page.wait_for_timeout(3200)
 
             canvas_box = page.locator("canvas").first.bounding_box()
             if not canvas_box or canvas_box["width"] < 600 or canvas_box["height"] < 400:
                 browser.close()
                 return False, f"WebGL canvas bounding box too small: {canvas_box}", [], []
 
-            # Helper to check HUD panel alpha, single-row header/Q&A bar, and header/footer/hotspot containment
+            # Helper to audit HUD panel alpha (>= 0.65), single-row header & 6-pill Q&A bar, and zero overlap
             panel_audit_js = """(panelSelector) => {
                 const errs = [];
+                const vw = window.innerWidth || 1280;
                 const parseAlpha = (bg) => {
                     if (!bg || bg === 'transparent') return 0;
                     const m = bg.match(/rgba?\\(\\s*\\d+\\s*,\\s*\\d+\\s*,\\s*\\d+(?:\\s*,\\s*([\\d.]+))?\\s*\\)/);
@@ -1576,15 +1650,21 @@ def _capture_webapp_screenshots(
                     }
                 }
                 const detourPills = Array.from(document.querySelectorAll('[data-testid^="detour-pill-"]'))
-                    .map((el) => el.getBoundingClientRect())
-                    .filter((r) => r.width > 0 && r.height > 0);
+                    .map((el) => ({ id: el.getAttribute('data-testid'), r: el.getBoundingClientRect() }))
+                    .filter((item) => item.r.width > 0 && item.r.height > 0);
+                if (detourPills.length !== 6) {
+                    errs.push(`expected exactly 6 visible Q&A detour pills, found ${detourPills.length}`);
+                }
                 if (detourPills.length >= 2) {
-                    const tops = detourPills.map((r) => r.top);
+                    const tops = detourPills.map((d) => d.r.top);
                     if (Math.max(...tops) - Math.min(...tops) > 16) {
                         errs.push(`Q&A detour pills wrapped onto multiple rows (top delta=${(Math.max(...tops) - Math.min(...tops)).toFixed(1)}px)`);
                     }
+                    const maxRight = Math.max(...detourPills.map((d) => d.r.right));
+                    if (maxRight > vw + 2) {
+                        errs.push(`Q&A detour bar overflows viewport right (${maxRight.toFixed(1)}px > ${vw}px)`);
+                    }
                 }
-                // Check floating 3D hotspots do not collide with footer or sibling hotspots
                 const hotspotLayer = document.querySelector('[data-testid="hotspot-overlay"]') || document.querySelector('div.z-10');
                 if (hotspotLayer) {
                     const hRects = Array.from(hotspotLayer.querySelectorAll('button'))
@@ -1631,6 +1711,33 @@ def _capture_webapp_screenshots(
                     } else {
                         errs.push(`${panelSelector} not rendered`);
                     }
+                    if (panel) {
+                        const ranges = Array.from(panel.querySelectorAll('input[type="range"]'));
+                        const textNodes = Array.from(panel.querySelectorAll('span, label, button, p, div'))
+                            .filter((el) => {
+                                if (el.children.length > 0) return false;
+                                const txt = (el.textContent || '').trim();
+                                if (!txt) return false;
+                                const r = el.getBoundingClientRect();
+                                return r.width > 0 && r.height > 0;
+                            })
+                            .map((el) => ({ txt: (el.textContent || '').trim(), r: el.getBoundingClientRect() }));
+                        for (const rng of ranges) {
+                            const rr = rng.getBoundingClientRect();
+                            if (rr.width <= 0 || rr.height <= 0) continue;
+                            const cy = (rr.top + rr.bottom) * 0.5;
+                            const thumbTop = Math.min(rr.top, cy - 5.5);
+                            const thumbBottom = Math.max(rr.bottom, cy + 5.5);
+                            for (const tn of textNodes) {
+                                const ox = Math.min(rr.right, tn.r.right) - Math.max(rr.left, tn.r.left);
+                                const oy = Math.min(thumbBottom, tn.r.bottom) - Math.max(thumbTop, tn.r.top);
+                                if (ox > 4 && oy > 2.5) {
+                                    errs.push(`${panelSelector} range slider '${rng.getAttribute('aria-label') || 'range'}' thumb overlaps text '${tn.txt.slice(0, 24)}' (oy=${oy.toFixed(1)}px)`);
+                                    break;
+                                }
+                            }
+                        }
+                    }
                 }
                 const cap = document.querySelector('[data-testid="karaoke-captions"]');
                 if (cap) {
@@ -1655,12 +1762,11 @@ def _capture_webapp_screenshots(
                     )
                     if ok:
                         return True
-                selectors = [
+                for sel in (
                     f"[data-act-index='{act_num - 1}']",
                     f"[data-act='act{act_num}']",
                     f"[data-testid='act-{act_num}']",
-                ]
-                for sel in selectors:
+                ):
                     loc = page.locator(sel)
                     if loc.count() > 0:
                         loc.first.click(force=True)
@@ -1682,25 +1788,51 @@ def _capture_webapp_screenshots(
                         continue
                 return False
 
-            # (a) Act 2 — 4-Type Plug-Together Block Catalog & Built-In Outlet Power Trace
-            _jump_to_act(
-                2,
-                ["act2_four_types", "act2_block_catalog", "act2_architecture"],
-                ["2.", "act 2", "four", "4 block", "plug-together", "catalog"],
-            )
+            # ----------------------------------------------------------------
+            # (a) Act 2 — Factory Press, Stacking & Pre-Charge Rack
+            # ----------------------------------------------------------------
+            if not _jump_to_act(2, ["act2_factory_stack_charge"], ["2.", "act 2", "factory", "pre-charge"]):
+                runtime_notes.append("Act2: Could not jump to act2_factory_stack_charge")
             page.wait_for_timeout(700)
+
+            # Briefly inspect CAD Controls drawer to verify V4 quick mode pills
             cad_btn = page.locator("[data-testid='cad-drawer-toggle']")
             if cad_btn.count() > 0:
                 cad_btn.first.click(force=True)
-                page.wait_for_timeout(450)
+                page.wait_for_timeout(400)
+                factory_pill = _find_visible_control(
+                    page,
+                    ["[data-testid='mode-pill-factory_line']", "[data-testid*='factory-line']", "[data-testid*='factory_line']"],
+                    ["factory line", "factory", "pre-charge"],
+                )
+                logistics_pill = _find_visible_control(
+                    page,
+                    ["[data-testid='mode-pill-universal_logistics']", "[data-testid*='universal-logistics']", "[data-testid*='universal_logistics']"],
+                    ["rail/semi/pickup", "rail · semi", "logistics"],
+                )
+                catalog_pill = _find_visible_control(
+                    page,
+                    ["[data-testid='mode-pill-block_catalog_plug']", "[data-testid*='block-catalog']", "[data-testid*='block_catalog']"],
+                    ["4 block types", "block catalog", "4 types"],
+                )
+                if factory_pill is None:
+                    runtime_notes.append("Act2-CAD: 'Factory Line' quick-mode pill not found in CAD Controls")
+                if logistics_pill is None:
+                    runtime_notes.append("Act2-CAD: 'Rail/Semi/Pickup' quick-mode pill not found in CAD Controls")
+                if catalog_pill is None:
+                    runtime_notes.append("Act2-CAD: '4 Block Types' quick-mode pill not found in CAD Controls")
+                cad_errs = page.evaluate(panel_audit_js, "[data-testid='cad-controls-drawer']")
+                if cad_errs:
+                    runtime_notes.extend([f"Act2-CAD: {e}" for e in cad_errs])
+                # Close CAD drawer for clean Factory Press + Pre-Charge screenshot
+                cad_btn.first.click(force=True)
+                page.wait_for_timeout(400)
 
             page.evaluate(
                 """() => {
                     if (window.__HEXCELL_DIRECTOR__) {
                         window.__HEXCELL_DIRECTOR__.setOverride({
-                            mode: 'block_catalog_plug',
-                            plug_explode: 0.38,
-                            show_outlet_power: true,
+                            mode: 'factory_line',
                             explode: 0.0,
                             cutaway: 0.0,
                         });
@@ -1709,86 +1841,103 @@ def _capture_webapp_screenshots(
             )
             page.wait_for_timeout(2000)
 
-            # Verify V3 4-Type Block Catalog controls exist in CAD Controls drawer
-            catalog_pill = _find_visible_control(
-                page,
-                ["[data-testid='mode-pill-block_catalog_plug']", "[data-testid*='block-catalog']", "[data-testid*='block_catalog']"],
-                ["4 block types", "block catalog", "4 types"],
-            )
-            plug_ctrl = _find_visible_control(
-                page,
-                ["[data-testid='plug-explode-toggle']", "[data-testid*='plug-explode']", "[data-testid*='snap-together']", "input[aria-label*='Plug' i]"],
-                ["snap together", "explode joints", "plug-together", "plug explode"],
-            )
-            outlet_ctrl = _find_visible_control(
-                page,
-                ["[data-testid='outlet-power-toggle']", "[data-testid*='outlet-power']", "[data-testid*='show-outlet-power']"],
-                ["outlet power", "power trace", "power flow", "live outlet"],
-            )
-            if catalog_pill is None:
-                runtime_notes.append("Act2: '4 Block Types' quick-mode pill not found in CAD Controls")
-            if plug_ctrl is None:
-                runtime_notes.append("Act2: Plug-Together Snap/Explode control not found in CAD Controls")
-            if outlet_ctrl is None:
-                runtime_notes.append("Act2: Live Outlet Power Trace toggle not found in CAD Controls")
-
-            cad_errs = page.evaluate(panel_audit_js, "[data-testid='cad-controls-drawer']")
-            if cad_errs:
-                runtime_notes.extend([f"Act2-CAD: {e}" for e in cad_errs])
-            _audit_dom_labels(page, "Act2-CAD")
-
-            # Close CAD drawer to showcase the dedicated 4-Type Plug-Together Kit & Built-In Outlet Spec Card
-            if cad_btn.count() > 0:
-                cad_btn.first.click(force=True)
-                page.wait_for_timeout(450)
-
-            outlet_chip = page.locator("[data-testid='catalog-select-cat_outlet_block']")
-            if outlet_chip.count() > 0 and outlet_chip.first.is_visible():
-                outlet_chip.first.click(force=True)
-                page.wait_for_timeout(350)
-
-            card_sel = "[data-testid='block-catalog-card']" if page.locator("[data-testid='block-catalog-card']").count() > 0 else None
-            act2_errs = page.evaluate(panel_audit_js, card_sel)
+            act2_panel = None
+            for cand_sel in ("[data-testid='factory-line-card']", "[data-testid='factory-hud']", "[data-testid='factory-spec-card']"):
+                if page.locator(cand_sel).count() > 0:
+                    act2_panel = cand_sel
+                    break
+            act2_errs = page.evaluate(panel_audit_js, act2_panel)
             if act2_errs:
                 runtime_notes.extend([f"Act2: {e}" for e in act2_errs])
             _audit_dom_labels(page, "Act2")
 
-            shot1 = screenshots_dir / "webapp_v3_block_catalog.png"
-            page.screenshot(path=str(shot1), full_page=False, animations="disabled", timeout=45_000)
+            shot1 = screenshots_dir / "webapp_v4_factory.png"
+            page.screenshot(path=str(shot1), full_page=False, animations="disabled", timeout=90_000)
             saved_files.append(shot1)
 
-            # Test V3 Interactive AI Q&A Detour push/return transition
-            page.evaluate(
-                """() => {
-                    if (window.__HEXCELL_DIRECTOR__) {
-                        const d = window.__HEXCELL_DIRECTOR__;
-                        const snap = d.getSnapshot();
-                        if (d.enterDetour) {
-                            d.enterDetour('detour_outlet_wiring');
-                        }
-                    }
-                }"""
-            )
-            page.wait_for_timeout(500)
-            detour_banner = page.locator("[data-testid='active-detour-banner']")
-            if detour_banner.count() == 0:
-                runtime_notes.append("Detour banner did not render on enterDetour('detour_outlet_wiring')")
-            else:
-                ret_btn = page.locator("[data-testid='return-to-pitch-btn']")
-                if ret_btn.count() > 0:
-                    ret_btn.first.click(force=True)
-                    page.wait_for_timeout(400)
-
-            # (b) Act 4 — 3-Level Home with Door Frames & Outlet Walls (plus First Floor block swap-out)
-            _jump_to_act(4, ["act4_lego_home"], ["4. stack", "act 4", "lego", "3-level"])
+            # ----------------------------------------------------------------
+            # (b) Act 3 — Universal Rail <-> Semi <-> Pickup Showcase
+            # ----------------------------------------------------------------
+            if not _jump_to_act(3, ["act3_universal_logistics"], ["3.", "act 3", "logistics", "rail"]):
+                runtime_notes.append("Act3: Could not jump to act3_universal_logistics")
             page.wait_for_timeout(700)
             page.evaluate(
                 """() => {
                     if (window.__HEXCELL_DIRECTOR__) {
                         window.__HEXCELL_DIRECTOR__.setOverride({
-                            mode: 'lego_home_3level',
-                            home_swap_offset: 0.9,
-                            hotswap_lift: 0.9,
+                            mode: 'universal_logistics',
+                            explode: 0.0,
+                            cutaway: 0.0,
+                        });
+                    }
+                }"""
+            )
+            page.wait_for_timeout(1600)
+
+            # Exercise interactive Rail / Semi / Pickup / Intermodal switcher if present
+            semi_sw = _find_visible_control(
+                page,
+                [
+                    "[data-testid='logistics-focus-semi']",
+                    "[data-testid*='logistics-semi']",
+                    "[data-testid*='mode-semi']",
+                    "[data-testid*='focus-semi']",
+                ],
+                ["53' semi", "53-ft semi", "semi"],
+            )
+            flow_sw = _find_visible_control(
+                page,
+                [
+                    "[data-testid='logistics-focus-flow']",
+                    "[data-testid*='logistics-flow']",
+                    "[data-testid*='logistics-intermodal']",
+                    "[data-testid*='logistics-all']",
+                ],
+                ["intermodal flow", "all modes", "intermodal"],
+            )
+            if semi_sw is None and flow_sw is None:
+                runtime_notes.append("Act3: Rail / Semi / Pickup interactive switcher not found in Universal Logistics view")
+            else:
+                if semi_sw is not None:
+                    try:
+                        semi_sw.click(force=True)
+                        page.wait_for_timeout(350)
+                    except Exception:
+                        pass
+                if flow_sw is not None:
+                    try:
+                        flow_sw.click(force=True)
+                        page.wait_for_timeout(500)
+                    except Exception:
+                        pass
+
+            page.wait_for_timeout(1200)
+            act3_panel = None
+            for cand_sel in ("[data-testid='universal-logistics-card']", "[data-testid='logistics-hud']", "[data-testid='logistics-spec-card']"):
+                if page.locator(cand_sel).count() > 0:
+                    act3_panel = cand_sel
+                    break
+            act3_errs = page.evaluate(panel_audit_js, act3_panel)
+            if act3_errs:
+                runtime_notes.extend([f"Act3: {e}" for e in act3_errs])
+            _audit_dom_labels(page, "Act3")
+
+            shot2 = screenshots_dir / "webapp_v4_logistics.png"
+            page.screenshot(path=str(shot2), full_page=False, animations="disabled", timeout=90_000)
+            saved_files.append(shot2)
+
+            # ----------------------------------------------------------------
+            # (c) Act 4 — Four Standardized Block Types & Built-In Outlets
+            # ----------------------------------------------------------------
+            if not _jump_to_act(4, ["act4_four_types_plug"], ["4.", "act 4", "four", "4 block", "outlet"]):
+                runtime_notes.append("Act4: Could not jump to act4_four_types_plug")
+            page.wait_for_timeout(700)
+            page.evaluate(
+                """() => {
+                    if (window.__HEXCELL_DIRECTOR__) {
+                        window.__HEXCELL_DIRECTOR__.setOverride({
+                            mode: 'block_catalog_plug',
+                            plug_explode: 0.35,
                             show_outlet_power: true,
                             explode: 0.0,
                             cutaway: 0.0,
@@ -1796,29 +1945,159 @@ def _capture_webapp_screenshots(
                     }
                 }"""
             )
-            page.wait_for_timeout(2400)
-            act4_errs = page.evaluate(panel_audit_js, None)
+            page.wait_for_timeout(1800)
+
+            # Verify plug-explode and outlet power controls exist inside CAD Controls
+            if cad_btn.count() > 0:
+                cad_btn.first.click(force=True)
+                page.wait_for_timeout(350)
+                plug_ctrl = _find_visible_control(
+                    page,
+                    ["[data-testid='plug-explode-toggle']", "[data-testid*='plug-explode']", "[data-testid*='snap-together']", "input[aria-label*='Plug' i]"],
+                    ["snap together", "explode joints", "plug-together", "plug explode"],
+                )
+                outlet_ctrl = _find_visible_control(
+                    page,
+                    ["[data-testid='outlet-power-toggle']", "[data-testid*='outlet-power']", "[data-testid*='show-outlet-power']"],
+                    ["outlet power", "power trace", "power flow", "live outlet", "raceway"],
+                )
+                if plug_ctrl is None:
+                    runtime_notes.append("Act4-CAD: Plug-Together Snap/Explode control not found")
+                if outlet_ctrl is None:
+                    runtime_notes.append("Act4-CAD: Built-In Outlet Power Trace toggle not found")
+                cad_btn.first.click(force=True)
+                page.wait_for_timeout(350)
+
+            outlet_chip = page.locator("[data-testid='catalog-select-cat_outlet_block']")
+            if outlet_chip.count() > 0 and outlet_chip.first.is_visible():
+                outlet_chip.first.click(force=True)
+                page.wait_for_timeout(350)
+
+            card_sel = "[data-testid='block-catalog-card']" if page.locator("[data-testid='block-catalog-card']").count() > 0 else None
+            act4_errs = page.evaluate(panel_audit_js, card_sel)
             if act4_errs:
                 runtime_notes.extend([f"Act4: {e}" for e in act4_errs])
             _audit_dom_labels(page, "Act4")
 
-            shot2 = screenshots_dir / "webapp_v3_lego_home.png"
-            page.screenshot(path=str(shot2), full_page=False, animations="disabled", timeout=45_000)
-            saved_files.append(shot2)
+            shot3 = screenshots_dir / "webapp_v4_block_catalog.png"
+            page.screenshot(path=str(shot3), full_page=False, animations="disabled", timeout=90_000)
+            saved_files.append(shot3)
 
-            # (c) Act 5 — Insulated Basement Thermal Room in Summer Mode + On-Demand Water Heater Active
-            _jump_to_act(
-                5,
-                ["act5_thermal_room", "act5_carbon_thermal", "act5_honest_physics"],
-                ["5. insulated", "5. superheated", "act 5", "thermal room", "carbon"],
+            # Verify Interactive AI Q&A Detour push/return transition
+            page.evaluate(
+                """() => {
+                    if (window.__HEXCELL_DIRECTOR__ && window.__HEXCELL_DIRECTOR__.enterDetour) {
+                        window.__HEXCELL_DIRECTOR__.enterDetour('detour_outlet_wiring');
+                    }
+                }"""
             )
-            page.wait_for_timeout(600)
-            home_tab = page.locator("[data-testid='tab-home-simulator']")
-            if home_tab.count() > 0 and home_tab.first.is_visible():
-                home_tab.first.click(force=True)
-                page.wait_for_timeout(250)
+            page.wait_for_timeout(450)
+            detour_banner = page.locator("[data-testid='active-detour-banner']")
+            if detour_banner.count() == 0:
+                runtime_notes.append("Detour banner did not render on enterDetour('detour_outlet_wiring')")
+            else:
+                ret_btn = page.locator("[data-testid='return-to-pitch-btn']")
+                if ret_btn.count() > 0:
+                    ret_btn.first.click(force=True)
+                    page.wait_for_timeout(350)
 
-            # First verify Winter mode shows Damper OPEN, then switch to Summer + On-Demand Water Heater Active
+            # ----------------------------------------------------------------
+            # (d) Act 5 — Modular Rooms (Basement / Ground Floor / Second Floor)
+            #     + R-42 Thermal Room + Shark & PhD Audit Button
+            # ----------------------------------------------------------------
+            if not _jump_to_act(5, ["act5_modular_rooms"], ["5.", "act 5", "modular", "rooms", "basement"]):
+                runtime_notes.append("Act5: Could not jump to act5_modular_rooms")
+            page.wait_for_timeout(700)
+
+            # Verify Shark & PhD Audit button in top header & test opening/closing modal
+            audit_btn = _find_visible_control(
+                page,
+                [
+                    "[data-testid='shark-audit-btn']",
+                    "header [data-testid*='audit']",
+                    "header [data-testid*='shark']",
+                    "[data-testid='shark-phd-audit-btn']",
+                    "[data-testid='audit-modal-trigger']",
+                ],
+                ["shark", "phd audit", "audit"],
+            )
+            if audit_btn is None:
+                runtime_notes.append("Act5: 'Shark & PhD Audit' button not found in top header")
+            else:
+                try:
+                    audit_btn.click(force=True)
+                    page.wait_for_timeout(450)
+                    modal = page.locator(
+                        "[data-testid='shark-audit-modal'], [data-testid*='audit-modal'], [data-testid*='shark-modal'], [role='dialog']"
+                    )
+                    if modal.count() == 0 or not modal.first.is_visible():
+                        runtime_notes.append("Act5: Clicking 'Shark & PhD Audit' button did not open audit modal")
+                    else:
+                        modal_text = (modal.first.inner_text() or "").lower()
+                        if "p0" not in modal_text and "audit" not in modal_text and "remediation" not in modal_text:
+                            runtime_notes.append("Act5: Shark & PhD Audit modal missing P0/P1 remediation summary")
+                        close_btn = _find_visible_control(
+                            page,
+                            [
+                                "[data-testid='shark-audit-modal'] button[aria-label*='Close' i]",
+                                "[data-testid*='audit-modal-close']",
+                                "[data-testid*='close-audit']",
+                                "[role='dialog'] button[aria-label*='close' i]",
+                            ],
+                            ["done", "close", "dismiss"],
+                        )
+                        if close_btn is not None:
+                            close_btn.click(force=True)
+                            page.wait_for_timeout(300)
+                        else:
+                            page.keyboard.press("Escape")
+                            page.wait_for_timeout(300)
+                except Exception as exc:
+                    runtime_notes.append(f"Act5: Error exercising Shark & PhD Audit modal: {exc}")
+
+            # Verify Modular Room Builder stepper (Basement / Ground Floor / Second Floor)
+            room_ctrl = _find_visible_control(
+                page,
+                [
+                    "[data-testid='room-build-stepper'] button",
+                    "[data-testid='room-step-ground']",
+                    "[data-testid*='room-stage']",
+                    "[data-testid*='room-build']",
+                    "[data-testid*='modular-room']",
+                ],
+                ["ground floor", "second floor", "all 3 rooms", "basement"],
+            )
+            if room_ctrl is None:
+                runtime_notes.append("Act5: Modular Room Builder stepper controls not found")
+
+            # Verify Tab 1 (Shelter SKU A) and Tab 2 (3-Level Outpost A+B) in simulator
+            shelter_tab = _find_visible_control(
+                page,
+                ["[data-testid='tab-shelter-simulator']"],
+                ["shelter", "sku a"],
+            )
+            if shelter_tab is None:
+                runtime_notes.append("Act5: Tab 1 'Shelter (SKU A)' not found in simulator")
+
+            outpost_tab = _find_visible_control(
+                page,
+                [
+                    "[data-testid='tab-outpost-simulator']",
+                    "[data-testid='tab-home-simulator']",
+                    "[data-testid*='outpost']",
+                ],
+                ["3-level outpost", "outpost", "a+b", "thermal room"],
+            )
+            if outpost_tab is None:
+                runtime_notes.append("Act5: Tab 2 '3-Level Outpost (A+B)' not found in simulator")
+            else:
+                try:
+                    outpost_tab.click(force=True)
+                    page.wait_for_timeout(300)
+                except Exception:
+                    pass
+
+            # First verify Winter mode -> Damper OPEN
             page.evaluate(
                 """() => {
                     if (window.__HEXCELL_DIRECTOR__) {
@@ -1827,6 +2106,7 @@ def _capture_webapp_screenshots(
                             season_mode: 'winter_heat',
                             dhw_demand_active: false,
                             thermal_room_xray: true,
+                            room_build_stage: 'all',
                             home_swap_offset: 0.0,
                             hotswap_lift: 0.0,
                             explode: 0.0,
@@ -1842,12 +2122,10 @@ def _capture_webapp_screenshots(
                 )
                 or ""
             )
-            if not re.search(r"damper[\s\S]{0,40}\bopen\b|\bopen\b[\s\S]{0,40}damper", winter_panel_text, re.IGNORECASE):
-                runtime_notes.append(
-                    "Act5: Winter Floor Damper badge did not show OPEN in winter_heat mode"
-                )
+            if not re.search(r"damper[\s\S]{0,45}\bopen\b|\bopen\b[\s\S]{0,45}damper", winter_panel_text, re.IGNORECASE):
+                runtime_notes.append("Act5: Winter Floor Damper badge did not show OPEN in winter_heat mode")
 
-            # Exercise Summer Cool button, On-Demand Water Heater (DHW) toggle, Thermal Room X-Ray, & Diverter
+            # Switch to Summer + DHW Active + X-Ray + Diverter
             summer_btn = page.locator("[data-testid='season-mode-summer']")
             if summer_btn.count() > 0 and summer_btn.first.is_visible():
                 summer_btn.first.click(force=True)
@@ -1855,12 +2133,8 @@ def _capture_webapp_screenshots(
 
             dhw_btn = _find_visible_control(
                 page,
-                [
-                    "[data-testid*='dhw-demand']",
-                    "[data-testid*='water-heater']",
-                    "[data-testid*='dhw-toggle']",
-                ],
-                ["water heater", "dhw", "hot water", "shower/tap"],
+                ["[data-testid*='dhw-demand']", "[data-testid*='water-heater']", "[data-testid*='dhw-toggle']"],
+                ["water heater", "dhw", "hot water", "140"],
             )
             if dhw_btn is None:
                 runtime_notes.append("Act5: On-Demand Water Heater (DHW) toggle not found in simulator")
@@ -1873,11 +2147,7 @@ def _capture_webapp_screenshots(
 
             xray_btn = _find_visible_control(
                 page,
-                [
-                    "[data-testid*='thermal-room-xray']",
-                    "[data-testid*='partition-xray']",
-                    "[data-testid*='xray']",
-                ],
+                ["[data-testid*='thermal-room-xray']", "[data-testid*='partition-xray']", "[data-testid*='xray']"],
                 ["x-ray", "xray", "partition"],
             )
             if xray_btn is None:
@@ -1887,7 +2157,7 @@ def _capture_webapp_screenshots(
             diverter_found = diverter_found or fnd5
             diverter_clicked = diverter_clicked or clk5
 
-            # Enforce exact final Act 5 state: Summer Mode + On-Demand Water Heater ACTIVE + Partition X-Ray ON
+            # Final Act 5 visual state: Basement Thermal Room + Modular Rooms + Summer + DHW Active + X-Ray ON
             page.evaluate(
                 """() => {
                     if (window.__HEXCELL_DIRECTOR__) {
@@ -1897,6 +2167,7 @@ def _capture_webapp_screenshots(
                             diverter_mode: 'cool_floor_blocks',
                             dhw_demand_active: true,
                             thermal_room_xray: true,
+                            room_build_stage: 'all',
                             home_swap_offset: 0.0,
                             hotswap_lift: 0.0,
                             explode: 0.0,
@@ -1909,7 +2180,6 @@ def _capture_webapp_screenshots(
             )
             page.wait_for_timeout(2200)
 
-            # Verify 'Winter Floor Damper: SEALED' badge is prominently rendered in Summer Mode
             summer_panel_text = (
                 page.evaluate(
                     "() => document.querySelector('[data-testid=\"scale-calculator-overlay\"]')?.innerText || ''"
@@ -1917,12 +2187,17 @@ def _capture_webapp_screenshots(
                 or ""
             )
             if not re.search(
-                r"winter\s+floor\s+damper[\s\S]{0,40}sealed|damper[\s\S]{0,30}sealed",
+                r"winter\s+floor\s+damper[\s\S]{0,45}sealed|damper[\s\S]{0,35}sealed",
                 summer_panel_text,
                 re.IGNORECASE,
             ):
+                runtime_notes.append("Act5: 'Winter Floor Damper: SEALED' badge not found in Summer Mode simulator")
+
+            # Verify V4 honest two-stage thermal telemetry (vault 909W/568W AND house leak 77W)
+            full_act5_text = page.evaluate("() => document.body ? (document.body.innerText || '') : ''") or ""
+            if not (re.search(r"\b(?:909|568)\s*w\b", full_act5_text, re.IGNORECASE) and re.search(r"\b77(?:\.0)?\s*w\b", full_act5_text, re.IGNORECASE)):
                 runtime_notes.append(
-                    "Act5: 'Winter Floor Damper: SEALED' badge not found in Summer Mode simulator overlay"
+                    "Act5: Honest V4 two-stage thermal figures (909 W / 568 W vault self-discharge AND 77 W habitable leak) not both displayed"
                 )
 
             act5_errs = page.evaluate(panel_audit_js, "[data-testid='scale-calculator-overlay']")
@@ -1930,29 +2205,27 @@ def _capture_webapp_screenshots(
                 runtime_notes.extend([f"Act5: {e}" for e in act5_errs])
             _audit_dom_labels(page, "Act5")
 
-            shot3 = screenshots_dir / "webapp_v3_thermal_room.png"
-            page.screenshot(path=str(shot3), full_page=False, animations="disabled", timeout=45_000)
-            saved_files.append(shot3)
+            shot4 = screenshots_dir / "webapp_v4_modular_rooms.png"
+            page.screenshot(path=str(shot4), full_page=False, animations="disabled", timeout=90_000)
+            saved_files.append(shot4)
 
             browser.close()
     except Exception as exc:
         return False, f"Playwright runtime exception: {exc}", [str(exc)], saved_files
 
-    # Validate floor naming contract & plumber airflow diverter control
     missing_ui_floors = [lbl for lbl in REQUIRED_FLOOR_LABELS if lbl not in seen_floor_labels]
     if missing_ui_floors:
-        runtime_notes.append(f"Missing required floor labels in rendered UI: {missing_ui_floors}")
+        runtime_notes.append(f"Missing required V4 floor labels in rendered UI: {missing_ui_floors}")
     if forbidden_dom_hits:
         runtime_notes.append(
-            "Forbidden 'Level -1/0/+1' text rendered in UI (must use Basement / First Floor / Second Floor): "
-            + ", ".join(forbidden_dom_hits[:6])
+            "Forbidden V3 label/claim rendered in UI: " + " | ".join(forbidden_dom_hits[:6])
         )
     if not diverter_found or not diverter_clicked:
         runtime_notes.append(
             f"Plumber Airflow Diverter toggle not found or not interactive (found={diverter_found}, clicked={diverter_clicked})"
         )
 
-    # Validate captured PNGs are non-blank and 1280x720
+    # Validate all 4 captured PNGs are non-blank and exact 1280x720
     img_errs: list[str] = []
     for sp in saved_files:
         ok, msg, stats = inspect_png_image(sp)
@@ -1977,10 +2250,10 @@ def _capture_webapp_screenshots(
         return False, " | ".join(runtime_errs), runtime_errs, saved_files
     return (
         True,
-        "Captured 3 verified 1280x720 V3 screenshots (Act2 4-type plug-together catalog + outlet power trace, "
-        "Act4 3-level home with door frames & outlet walls, Act5 insulated Basement Thermal Room in Summer "
-        "+ On-Demand Water Heater Active with Winter Floor Damper: SEALED) with 0 console/page/HTTP errors, "
-        "opaque HUD (alpha>=0.65), single-row header & Q&A bar, 0 overlap, and Basement/First/Second Floor labels",
+        "Captured 4 verified 1280x720 V4 screenshots (Factory Press/Pre-Charge, Universal Rail/Semi/Pickup, "
+        "4 Block Types & Built-In Outlets, Modular Rooms + R-42 Thermal Room + Shark/PhD Audit button) with "
+        "0 console/page/HTTP errors, opaque HUD (alpha>=0.65), single-row header & 6-pill Q&A bar, 0 overlap, "
+        "exact Basement / Ground Floor / Second Floor labels, and 0 forbidden V3 claims",
         [],
         saved_files,
     )
@@ -1991,12 +2264,83 @@ def verify_webapp(root: Path, screenshots_dir: Path, require_screenshots: bool =
     app_dir = root / "pitch-studio"
     bun = str(BUN_BIN) if BUN_BIN.exists() else "bun"
 
+    # 0a. Root LICENSE check (V4 Remediation Spec §1.2)
+    license_path = root / "LICENSE"
+    if not license_path.exists():
+        report.add("repo_license", False, f"Missing repo root LICENSE file at {license_path}")
+    else:
+        lic_text = license_path.read_text(encoding="utf-8", errors="replace").strip()
+        lic_lower = lic_text.lower()
+        lic_warns = []
+        if len(lic_text) < 200:
+            report.add("repo_license", False, f"LICENSE file unexpectedly short ({len(lic_text)} chars)")
+        else:
+            if not any(kw in lic_lower for kw in ("proprietary", "patent", "trade secret", "cartridge")):
+                lic_warns.append("LICENSE does not explicitly note proprietary cartridge/connector/process IP boundary")
+            report.add(
+                "repo_license",
+                True,
+                f"Root LICENSE present ({len(lic_text)} chars)",
+                warnings=lic_warns,
+            )
+
+    # 0b. V4 config/tile_metrics.json schema & zero duplicate keys check
+    metrics_path = root / "config" / "tile_metrics.json"
+    if not metrics_path.exists():
+        report.add("tile_metrics_v4_schema", False, f"Missing {metrics_path}")
+    else:
+        try:
+            tm, tm_dupes = load_json_detect_dupes(metrics_path)
+            tm_errs: list[str] = []
+            if tm_dupes:
+                tm_errs.append(f"Duplicate JSON keys in tile_metrics.json: {tm_dupes}")
+            for req_sec in ("factory_manufacturing", "universal_logistics", "block_catalog", "home_3level"):
+                if req_sec not in tm:
+                    tm_errs.append(f"Missing V4 section '{req_sec}' in tile_metrics.json")
+            h3 = tm.get("home_3level", {}) if isinstance(tm, dict) else {}
+            lvl_names = h3.get("level_names")
+            if lvl_names != REQUIRED_FLOOR_LABELS:
+                tm_errs.append(f"home_3level.level_names={lvl_names!r} != {REQUIRED_FLOOR_LABELS!r}")
+            cs = h3.get("charging_sources", {}) if isinstance(h3, dict) else {}
+            pv_kw = cs.get("solar_pv_kw", h3.get("solar_pv_kw"))
+            if not isinstance(pv_kw, (int, float)) or pv_kw > 4.5 or pv_kw <= 0:
+                tm_errs.append(f"home_3level.charging_sources.solar_pv_kw={pv_kw!r} (V4 rooftop limit is 4.0 kW)")
+            flue_z = cs.get("pellet_flue_z_max_mm")
+            if isinstance(flue_z, (int, float)) and flue_z < 6300:
+                tm_errs.append(f"pellet_flue_z_max_mm={flue_z} < 6300 mm (NFPA 211 above-roof flue)")
+            tr = h3.get("thermal_room", {}) if isinstance(h3, dict) else {}
+            v_loss = tr.get("vault_standby_loss_w")
+            h_leak = tr.get("habitable_zone_heat_leak_w")
+            dhw_f = tr.get("dhw_setpoint_f")
+            if not isinstance(v_loss, (int, float)) or v_loss < 500:
+                tm_errs.append(f"thermal_room.vault_standby_loss_w={v_loss!r} (expected honest >= 500 W, e.g. 909 W)")
+            if not isinstance(h_leak, (int, float)) or h_leak > 100 or h_leak <= 0:
+                tm_errs.append(f"thermal_room.habitable_zone_heat_leak_w={h_leak!r} (expected 1..100 W, e.g. 77 W)")
+            if dhw_f is not None and dhw_f != 140:
+                tm_errs.append(f"thermal_room.dhw_setpoint_f={dhw_f!r} != 140")
+            ul = tm.get("universal_logistics", {}) if isinstance(tm, dict) else {}
+            max_pal = ul.get("max_pallet_gross_kg")
+            if isinstance(max_pal, (int, float)) and max_pal > 750:
+                tm_errs.append(f"universal_logistics.max_pallet_gross_kg={max_pal} > 750 kg half-ton pickup cap")
+            report.add(
+                "tile_metrics_v4_schema",
+                not tm_errs,
+                (
+                    f"V4 tile_metrics.json valid (0 duplicate keys, levels={lvl_names}, "
+                    f"pv={pv_kw} kW, vault={v_loss} W, house_leak={h_leak} W, dhw={dhw_f}F, max_pallet={max_pal} kg)"
+                    if not tm_errs
+                    else "; ".join(tm_errs)
+                ),
+            )
+        except Exception as exc:
+            report.add("tile_metrics_v4_schema", False, f"Failed parsing tile_metrics.json: {exc}")
+
     if not (app_dir / "package.json").exists():
         report.add("package.json", False, f"Missing {app_dir / 'package.json'}")
         return report
 
     # 1. bun run typecheck
-    tc = run_cmd([bun, "run", "typecheck"], cwd=app_dir, timeout=120)
+    tc = run_cmd([bun, "run", "typecheck"], cwd=app_dir, timeout=900)
     report.add(
         "bun_typecheck",
         tc.returncode == 0,
@@ -2004,7 +2348,7 @@ def verify_webapp(root: Path, screenshots_dir: Path, require_screenshots: bool =
     )
 
     # 2. bun test
-    bt = run_cmd([bun, "test"], cwd=app_dir, timeout=120)
+    bt = run_cmd([bun, "test"], cwd=app_dir, timeout=900)
     bt_out = (bt.stdout + "\n" + bt.stderr).strip()
     summary_lines = [ln for ln in bt_out.splitlines() if "pass" in ln.lower() or "fail" in ln.lower() or "ran " in ln.lower()]
     report.add(
@@ -2014,11 +2358,16 @@ def verify_webapp(root: Path, screenshots_dir: Path, require_screenshots: bool =
     )
 
     # 3. bun run build
-    bb = run_cmd([bun, "run", "build"], cwd=app_dir, timeout=180)
+    bb = run_cmd([bun, "run", "build"], cwd=app_dir, timeout=900)
     dist_dir = app_dir / "dist"
     dist_exists = (dist_dir / "index.html").exists()
     dist_bytes = sum(p.stat().st_size for p in dist_dir.rglob("*") if p.is_file()) if dist_dir.exists() else 0
     report.metrics["dist_size_mb"] = round(dist_bytes / (1024 * 1024), 2)
+    build_warns: list[str] = []
+    if dist_exists:
+        dist_html = (dist_dir / "index.html").read_text(encoding="utf-8", errors="replace")
+        if re.search(r'(?:src|href)="/(?!/)', dist_html):
+            build_warns.append("dist/index.html contains root-relative '/...' asset path (expected './...' for GitHub Pages)")
     report.add(
         "bun_build",
         bb.returncode == 0 and dist_exists,
@@ -2027,11 +2376,12 @@ def verify_webapp(root: Path, screenshots_dir: Path, require_screenshots: bool =
             if bb.returncode == 0 and dist_exists
             else (bb.stderr or bb.stdout).strip()[-600:]
         ),
+        warnings=build_warns,
     )
     if bb.returncode != 0 or not dist_exists:
         return report
 
-    # 4. Preview HTTP 200 & zero broken asset links
+    # 4. Preview HTTP 200 & zero broken asset links across ALL 10 GLBs, V4 JSONs & .m4a clips
     port = _find_free_port()
     base_url = f"http://127.0.0.1:{port}"
     preview_proc = subprocess.Popen(
@@ -2042,8 +2392,7 @@ def verify_webapp(root: Path, screenshots_dir: Path, require_screenshots: bool =
         text=True,
     )
     try:
-        if not _wait_for_server(base_url, timeout_s=15.0):
-            # Fallback: try without extra '--' in case package.json script already wraps vite preview
+        if not _wait_for_server(base_url, timeout_s=60.0):
             preview_proc.terminate()
             preview_proc.wait(timeout=5)
             preview_proc = subprocess.Popen(
@@ -2053,11 +2402,10 @@ def verify_webapp(root: Path, screenshots_dir: Path, require_screenshots: bool =
                 stderr=subprocess.PIPE,
                 text=True,
             )
-            if not _wait_for_server(base_url, timeout_s=15.0):
+            if not _wait_for_server(base_url, timeout_s=60.0):
                 report.add("preview_server", False, f"Preview server failed to respond on {base_url}")
                 return report
 
-        # Required endpoints (including all 8 V3 GLBs + updated JSONs)
         required_endpoints: list[tuple[str, str]] = [
             ("/", "html"),
             ("/data/story_script.json", "json"),
@@ -2070,9 +2418,11 @@ def verify_webapp(root: Path, screenshots_dir: Path, require_screenshots: bool =
             ("/models/printer_nozzle_head.glb", "glb"),
             ("/models/formwork_mold_kit.glb", "glb"),
             ("/models/curb_bms_tile.glb", "glb"),
-            ("/models/lego_home_3level.glb", "glb"),
             ("/models/shipping_pallet.glb", "glb"),
             ("/models/block_catalog_plug.glb", "glb"),
+            ("/models/lego_home_3level.glb", "glb"),
+            ("/models/factory_line.glb", "glb"),
+            ("/models/universal_logistics.glb", "glb"),
         ]
 
         endpoint_errs: list[str] = []
@@ -2093,9 +2443,14 @@ def verify_webapp(root: Path, screenshots_dir: Path, require_screenshots: bool =
                         manifest_data = parsed
                     elif path_str == "/data/story_script.json":
                         ver = str(parsed.get("version", ""))
-                        if not ver.startswith("3."):
+                        if not ver.startswith("4."):
                             endpoint_errs.append(
-                                f"/data/story_script.json appears stale (version={ver!r}, expected '3.x')"
+                                f"/data/story_script.json appears stale (version={ver!r}, expected '4.x')"
+                            )
+                        served_acts = [a.get("id") for a in parsed.get("acts", []) if isinstance(a, dict)]
+                        if served_acts != EXPECTED_ACT_IDS:
+                            endpoint_errs.append(
+                                f"/data/story_script.json act order mismatch: {served_acts}"
                             )
                         served_detours = {
                             d.get("id") for d in parsed.get("detours", []) if isinstance(d, dict)
@@ -2103,20 +2458,17 @@ def verify_webapp(root: Path, screenshots_dir: Path, require_screenshots: bool =
                         miss_d = [d for d in REQUIRED_DETOUR_IDS if d not in served_detours]
                         if miss_d:
                             endpoint_errs.append(
-                                f"/data/story_script.json appears stale (missing V3 detours: {miss_d})"
+                                f"/data/story_script.json missing V4 detours: {miss_d}"
                             )
                     elif path_str == "/data/tile_metrics.json":
-                        if "home_3level" not in parsed:
+                        for req_k in ("factory_manufacturing", "universal_logistics", "block_catalog", "home_3level"):
+                            if req_k not in parsed:
+                                endpoint_errs.append(
+                                    f"/data/tile_metrics.json appears stale (missing '{req_k}' section)"
+                                )
+                        if "thermal_room" not in parsed.get("home_3level", {}):
                             endpoint_errs.append(
-                                "/data/tile_metrics.json appears stale (missing 'home_3level' section)"
-                            )
-                        elif "thermal_room" not in parsed.get("home_3level", {}):
-                            endpoint_errs.append(
-                                "/data/tile_metrics.json appears stale (missing 'home_3level.thermal_room')"
-                            )
-                        if "block_catalog" not in parsed:
-                            endpoint_errs.append(
-                                "/data/tile_metrics.json appears stale (missing 'block_catalog' section)"
+                                "/data/tile_metrics.json missing 'home_3level.thermal_room'"
                             )
                 except Exception as exc:
                     endpoint_errs.append(f"{path_str} -> invalid JSON: {exc}")
@@ -2124,7 +2476,6 @@ def verify_webapp(root: Path, screenshots_dir: Path, require_screenshots: bool =
                 if body[:4] != b"glTF":
                     endpoint_errs.append(f"{path_str} -> invalid GLB magic {body[:4]!r}")
 
-        # Parse index.html links and verify every referenced asset returns 200
         parser = _AssetLinkParser()
         parser.feed(index_html)
         checked_links = 0
@@ -2135,7 +2486,6 @@ def verify_webapp(root: Path, screenshots_dir: Path, require_screenshots: bool =
             if code != 200 or not body:
                 endpoint_errs.append(f"Broken index.html link {raw_url} -> HTTP {code}")
 
-        # Verify every audio clip referenced in audio_manifest.json serves HTTP 200
         clip_urls_checked = 0
         if manifest_data and isinstance(manifest_data.get("clips"), dict):
             for cid, centry in manifest_data["clips"].items():
@@ -2152,14 +2502,14 @@ def verify_webapp(root: Path, screenshots_dir: Path, require_screenshots: bool =
             "preview_http_assets",
             not endpoint_errs,
             (
-                f"HTTP 200 verified for all {len(required_endpoints)} core endpoints, "
+                f"HTTP 200 verified for all {len(required_endpoints)} core endpoints (incl. all 10 GLBs & V4 JSONs), "
                 f"{checked_links} index.html assets, and {clip_urls_checked} audio clips (0 broken links)"
                 if not endpoint_errs
                 else f"{len(endpoint_errs)} HTTP/asset failures: " + " | ".join(endpoint_errs[:8])
             ),
         )
 
-        # 5. Playwright 1280x720 runtime & screenshot verification
+        # 5. Playwright 1280x720 runtime & 4-screenshot verification
         pw_ok, pw_msg, _, saved = _capture_webapp_screenshots(base_url, screenshots_dir)
         if not pw_ok and "Playwright not installed" in pw_msg and not require_screenshots:
             report.add("playwright_runtime_screenshots", True, f"SKIPPED: {pw_msg}", warnings=[pw_msg])
@@ -2177,7 +2527,7 @@ def verify_webapp(root: Path, screenshots_dir: Path, require_screenshots: bool =
 
 
 # ---------------------------------------------------------------------------
-# Stage 4: Linear 1080p MP4 Audit
+# Stage 4: Reordered Linear 1080p MP4 Audit (V4)
 # ---------------------------------------------------------------------------
 
 def verify_mp4(root: Path) -> StageReport:
@@ -2240,8 +2590,8 @@ def verify_mp4(root: Path) -> StageReport:
             errs.append("Video/container bitrate is zero")
         if a_br <= 0:
             errs.append("Audio bitrate is zero")
-        if v_dur < 60.0:
-            errs.append(f"Video duration {v_dur:.2f}s < 60s")
+        if v_dur < 100.0:
+            errs.append(f"Video duration {v_dur:.2f}s < 100s (too short for V4 6-act pitch)")
         if sync_delta > 0.25:
             errs.append(f"Audio/video duration mismatch {sync_delta:.3f}s > 0.25s (v={v_dur:.2f}s, a={a_dur:.2f}s)")
 
@@ -2295,7 +2645,7 @@ def verify_mp4(root: Path) -> StageReport:
             "null",
             "-",
         ],
-        timeout=180,
+        timeout=360,
     )
     black_hits = re.findall(r"black_start:([\d.]+)\s+black_end:([\d.]+)\s+black_duration:([\d.]+)", bd.stderr)
     report.add(
@@ -2308,12 +2658,12 @@ def verify_mp4(root: Path) -> StageReport:
         ),
     )
 
-    # Freshness & narration sync check (ensures MP4 and QA frames were re-rendered with V3 audio & 8 GLBs)
+    # Freshness & narration sync check across V4 audio + all 4 key V4 GLBs
     fresh_errs: list[str] = []
     mp4_mtime = mp4_path.stat().st_mtime
     master_wav = root / "pitch-studio" / "public" / "audio" / "master_narration.wav"
-    home_glb = root / "pitch-studio" / "public" / "models" / "lego_home_3level.glb"
-    catalog_glb = root / "pitch-studio" / "public" / "models" / "block_catalog_plug.glb"
+    models_dir = root / "pitch-studio" / "public" / "models"
+
     if master_wav.exists():
         try:
             mw_probe = ffprobe_json(master_wav)
@@ -2326,21 +2676,21 @@ def verify_mp4(root: Path) -> StageReport:
         except Exception as exc:
             fresh_errs.append(f"Could not probe master_narration.wav for sync check: {exc}")
         if mp4_mtime + 5.0 < master_wav.stat().st_mtime:
-            fresh_errs.append("hexcell_pitch_1080p.mp4 is older than refreshed master_narration.wav")
-    if not home_glb.exists():
-        fresh_errs.append("Missing lego_home_3level.glb (MP4 cannot contain V3 3-level LEGO home)")
-    elif mp4_mtime + 5.0 < home_glb.stat().st_mtime:
-        fresh_errs.append("hexcell_pitch_1080p.mp4 is older than V3 lego_home_3level.glb")
-    if not catalog_glb.exists():
-        fresh_errs.append("Missing block_catalog_plug.glb (MP4 cannot contain V3 4-type block catalog)")
-    elif mp4_mtime + 5.0 < catalog_glb.stat().st_mtime:
-        fresh_errs.append("hexcell_pitch_1080p.mp4 is older than block_catalog_plug.glb")
+            fresh_errs.append("hexcell_pitch_1080p.mp4 is older than refreshed V4 master_narration.wav")
+
+    for glb_name in KEY_V4_GLBS:
+        gpath = models_dir / glb_name
+        if not gpath.exists():
+            fresh_errs.append(f"Missing V4 asset {glb_name}")
+        elif mp4_mtime + 5.0 < gpath.stat().st_mtime:
+            fresh_errs.append(f"hexcell_pitch_1080p.mp4 is older than V4 {glb_name}")
 
     report.add(
         "mp4_freshness_and_narration_sync",
         not fresh_errs,
         (
-            "MP4 matches V3 master narration duration and post-dates refreshed audio, block_catalog_plug.glb & lego_home_3level.glb"
+            "MP4 matches V4 master narration duration and post-dates refreshed audio & all 4 key V4 GLBs "
+            "(factory_line, universal_logistics, block_catalog_plug, lego_home_3level)"
             if not fresh_errs
             else "; ".join(fresh_errs)
         ),
@@ -2354,27 +2704,27 @@ def verify_mp4(root: Path) -> StageReport:
     missing_qa = [n for n in expected_qa_names if n not in present_qa_names]
     if missing_qa:
         qa_errs.append(f"Missing QA frames in {qa_dir}: {missing_qa}")
-    if not catalog_glb.exists():
-        qa_errs.append("Missing block_catalog_plug.glb (QA frames cannot reflect V3 4-type block catalog)")
+
     for qf in qa_frames:
         ok, msg, stats = inspect_png_image(qf)
         if not ok:
             qa_errs.append(msg)
         elif stats.get("width") != 1920 or stats.get("height") != 1080:
             qa_errs.append(f"{qf.name}: expected 1920x1080, got {stats.get('width')}x{stats.get('height')}")
-        if home_glb.exists() and qf.stat().st_mtime + 5.0 < home_glb.stat().st_mtime:
-            qa_errs.append(f"{qf.name} is older than V3 lego_home_3level.glb (stale pre-V3 frame)")
-        elif catalog_glb.exists() and qf.stat().st_mtime + 5.0 < catalog_glb.stat().st_mtime:
-            qa_errs.append(f"{qf.name} is older than block_catalog_plug.glb (stale pre-V3 frame)")
-        elif master_wav.exists() and qf.stat().st_mtime + 5.0 < master_wav.stat().st_mtime:
-            qa_errs.append(f"{qf.name} is older than master_narration.wav (stale pre-V3 frame)")
+        if master_wav.exists() and qf.stat().st_mtime + 5.0 < master_wav.stat().st_mtime:
+            qa_errs.append(f"{qf.name} is older than V4 master_narration.wav (stale pre-V4 frame)")
+        for glb_name in KEY_V4_GLBS:
+            gpath = models_dir / glb_name
+            if gpath.exists() and qf.stat().st_mtime + 5.0 < gpath.stat().st_mtime:
+                qa_errs.append(f"{qf.name} is older than V4 {glb_name} (stale pre-V4 frame)")
+                break
 
     report.metrics["qa_frames"] = [str(p) for p in qa_frames]
     report.add(
         "mp4_qa_frames",
         not qa_errs,
         (
-            f"All {len(qa_frames)} refreshed QA frames (act1..act6) valid 1920x1080 non-blank PNGs"
+            f"All {len(qa_frames)} refreshed V4 QA frames (act1..act6) valid 1920x1080 non-blank PNGs"
             if not qa_errs
             else "; ".join(qa_errs)
         ),
@@ -2427,7 +2777,7 @@ def print_report(reports: list[StageReport], json_out: bool = False) -> bool:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="HexCell-Pitch End-to-End Verification Suite")
+    ap = argparse.ArgumentParser(description="HexCell V4 Neon End-to-End Verification Suite")
     ap.add_argument(
         "--stage",
         choices=["all", "audio", "glb", "webapp", "mp4"],

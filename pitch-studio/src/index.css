@@ -23,7 +23,7 @@ input[type='range'] {
 }
 
 input[type='range']::-webkit-slider-runnable-track {
-  height: 6px;
+  height: 5px;
   border-radius: 9999px;
   background: rgba(30, 41, 59, 0.95);
 }
@@ -31,13 +31,13 @@ input[type='range']::-webkit-slider-runnable-track {
 input[type='range']::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  height: 14px;
-  width: 14px;
+  height: 12px;
+  width: 12px;
   border-radius: 9999px;
   background: #f8fafc;
   border: 2px solid #38bdf8;
-  margin-top: -4px;
-  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
+  margin-top: -3.5px;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.65);
   transition: transform 0.12s ease;
 }
 

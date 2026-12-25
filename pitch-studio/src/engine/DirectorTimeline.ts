@@ -6,45 +6,53 @@ import type {
   DetourDefinition,
   DiverterMode,
   HotspotDefinition,
+  LogisticsFocusMode,
+  RoomBuildStage,
   SceneMode,
   SceneState,
   SceneStatePatch,
   SeasonHvacMode,
   SpeakerId,
   StoryScript,
+  ThermalCoreMode,
   UserOverrides,
   WordTiming,
   WordTrigger,
 } from '../types/pitch';
 
 export const DEFAULT_CAMERA: CameraPose = {
-  pos: [1.85, 1.25, 2.15],
-  target: [0, 0.4, 0],
-  fov: 36,
+  pos: [7.2, 4.2, 8.6],
+  target: [0, 1.3, 0],
+  fov: 38,
 };
 
 export const DEFAULT_SCENE_STATE: SceneState = {
-  mode: 'shipping_pallet',
+  mode: 'factory_line',
   explode: 0,
   cutaway: 0,
   print_progress: 1,
-  chemistry: 'chalmers_nife',
-  highlight_nodes: ['shipping_pallet_stack'],
-  glow_seams: 0.25,
-  ion_flow: 0,
+  chemistry: 'hybrid_lfp',
+  highlight_nodes: ['factory_press_station'],
+  glow_seams: 0.4,
+  ion_flow: 0.3,
   hotswap_lift: 0,
   patio_area_m2: 100,
   home_level_second: true,
-  home_level_first: true,
+  home_level_ground: true,
   home_level_basement: true,
+  room_build_stage: 'all',
   home_peel: 0,
   home_swap_offset: 0,
-  solar_pv_kw: 8.4,
-  wind_turbine_kw: 2.5,
+  solar_pv_kw: 4.0,
+  ground_pv_kw: 0,
+  wind_turbine_kw: 0.75,
   carbon_temp_c: 1200,
+  thermal_core_mode: 'n2_graphite',
   pellet_burner_active: true,
   season_mode: 'dual_flow',
   diverter_mode: 'heat_floor',
+  factory_charge_progress: 0.85,
+  logistics_focus: 'flow',
   plug_explode: 0,
   show_outlet_power: true,
   dhw_demand_active: false,
@@ -52,6 +60,8 @@ export const DEFAULT_SCENE_STATE: SceneState = {
 };
 
 const DETOUR_MODE_DEFAULT_CAMERAS: Record<SceneMode, CameraPose> = {
+  factory_line: { pos: [6.4, 3.4, 7.6], target: [0.2, 1.2, 0], fov: 37 },
+  universal_logistics: { pos: [11.2, 4.5, 12.6], target: [0, 1.0, 0], fov: 38 },
   single_tile: { pos: [0.42, 0.3, 0.46], target: [0, 0.06, 0], fov: 34 },
   array_7tile: { pos: [0.95, 0.62, 1.08], target: [0, 0.04, 0], fov: 36 },
   printing_3dcp: { pos: [0.4, 0.32, 0.42], target: [0, 0.05, 0], fov: 35 },
@@ -61,7 +71,7 @@ const DETOUR_MODE_DEFAULT_CAMERAS: Record<SceneMode, CameraPose> = {
   shipping_pallet: { pos: [1.65, 1.05, 1.85], target: [0, 0.35, 0], fov: 35 },
   lego_home_3level: { pos: [13.2, 5.2, 16.0], target: [0, 1.65, 0], fov: 40 },
   basement_thermal_hvac: { pos: [5.2, -0.55, 5.8], target: [0, -1.35, -0.3], fov: 37 },
-  block_catalog_plug: { pos: [3.8, 2.2, 4.8], target: [0.1, 1.15, 0], fov: 38 },
+  block_catalog_plug: { pos: [4.8, 2.3, 5.9], target: [-0.35, 1.2, 0], fov: 38 },
 };
 
 export function clamp(value: number, min: number, max: number): number {
@@ -112,6 +122,32 @@ function normalizeDiverterMode(val?: string): DiverterMode | undefined {
   return undefined;
 }
 
+export function levelsForBuildStage(stage: RoomBuildStage): {
+  home_level_basement: boolean;
+  home_level_ground: boolean;
+  home_level_second: boolean;
+} {
+  switch (stage) {
+    case 'basement':
+      return { home_level_basement: true, home_level_ground: false, home_level_second: false };
+    case 'ground':
+      return { home_level_basement: true, home_level_ground: true, home_level_second: false };
+    case 'second':
+    case 'all':
+    default:
+      return { home_level_basement: true, home_level_ground: true, home_level_second: true };
+  }
+}
+
+export function normalizeRoomBuildStage(val?: RoomBuildStage | number | string): RoomBuildStage | undefined {
+  if (val === undefined || val === null) return undefined;
+  if (val === 1 || val === '1' || val === 'basement') return 'basement';
+  if (val === 2 || val === '2' || val === 'ground') return 'ground';
+  if (val === 3 || val === '3' || val === 'second') return 'second';
+  if (val === 4 || val === '4' || val === 'all') return 'all';
+  return undefined;
+}
+
 export function normalizePatch(patch?: SceneStatePatch): Partial<SceneState> {
   if (!patch) return {};
   const out: Partial<SceneState> = {};
@@ -131,14 +167,25 @@ export function normalizePatch(patch?: SceneStatePatch): Partial<SceneState> {
   else if (patch.lift_center_tile !== undefined) out.hotswap_lift = patch.lift_center_tile;
   if (patch.patio_area_m2 !== undefined) out.patio_area_m2 = patch.patio_area_m2;
 
-  // 3-Level LEGO Home & Thermal Core aliases
+  const stage = normalizeRoomBuildStage(patch.room_build_stage ?? patch.roomBuildStage);
+  if (stage !== undefined) {
+    out.room_build_stage = stage;
+    const levels = levelsForBuildStage(stage);
+    out.home_level_basement = levels.home_level_basement;
+    out.home_level_ground = levels.home_level_ground;
+    out.home_level_second = levels.home_level_second;
+  }
+
+  // Floor visibility (Basement / Ground Floor / Second Floor)
   if (patch.home_level_second !== undefined) out.home_level_second = patch.home_level_second;
   else if (patch.show_second_floor !== undefined) out.home_level_second = patch.show_second_floor;
   else if (patch.show_upper !== undefined) out.home_level_second = patch.show_upper;
 
-  if (patch.home_level_first !== undefined) out.home_level_first = patch.home_level_first;
-  else if (patch.show_first_floor !== undefined) out.home_level_first = patch.show_first_floor;
-  else if (patch.show_ground !== undefined) out.home_level_first = patch.show_ground;
+  if (patch.home_level_ground !== undefined) out.home_level_ground = patch.home_level_ground;
+  else if (patch.home_level_first !== undefined) out.home_level_ground = patch.home_level_first;
+  else if (patch.show_ground_floor !== undefined) out.home_level_ground = patch.show_ground_floor;
+  else if (patch.show_first_floor !== undefined) out.home_level_ground = patch.show_first_floor;
+  else if (patch.show_ground !== undefined) out.home_level_ground = patch.show_ground;
 
   if (patch.home_level_basement !== undefined) out.home_level_basement = patch.home_level_basement;
   else if (patch.show_basement !== undefined) out.home_level_basement = patch.show_basement;
@@ -153,11 +200,15 @@ export function normalizePatch(patch?: SceneStatePatch): Partial<SceneState> {
   else if (patch.wall_swap_offset !== undefined) out.home_swap_offset = patch.wall_swap_offset;
 
   if (patch.solar_pv_kw !== undefined) out.solar_pv_kw = patch.solar_pv_kw;
+  if (patch.ground_pv_kw !== undefined) out.ground_pv_kw = patch.ground_pv_kw;
   if (patch.wind_turbine_kw !== undefined) out.wind_turbine_kw = patch.wind_turbine_kw;
 
   if (patch.carbon_temp_c !== undefined) out.carbon_temp_c = patch.carbon_temp_c;
   else if (patch.thermal_temp_c !== undefined) out.carbon_temp_c = patch.thermal_temp_c;
   else if (patch.core_temp_c !== undefined) out.carbon_temp_c = patch.core_temp_c;
+
+  const coreMode = patch.thermal_core_mode ?? patch.thermalCoreMode;
+  if (coreMode !== undefined) out.thermal_core_mode = coreMode;
 
   if (patch.pellet_burner_active !== undefined) out.pellet_burner_active = patch.pellet_burner_active;
   else if (patch.pellet_active !== undefined) out.pellet_burner_active = patch.pellet_active;
@@ -168,7 +219,14 @@ export function normalizePatch(patch?: SceneStatePatch): Partial<SceneState> {
   const diverter = normalizeDiverterMode(patch.diverter_mode ?? patch.airflow_diverter);
   if (diverter !== undefined) out.diverter_mode = diverter;
 
-  // V3 4-Type Block Catalog & Insulated Thermal Room aliases
+  // V4 Factory & Logistics
+  const chargeProg = patch.factory_charge_progress ?? patch.factoryChargeProgress;
+  if (chargeProg !== undefined) out.factory_charge_progress = clamp(chargeProg, 0, 1);
+
+  const logFocus = patch.logistics_focus ?? patch.logisticsFocus;
+  if (logFocus !== undefined) out.logistics_focus = logFocus;
+
+  // Block Catalog & Thermal Room aliases
   if (patch.plug_explode !== undefined) out.plug_explode = clamp(patch.plug_explode, 0, 1);
   else if (patch.plugExplode !== undefined) out.plug_explode = clamp(patch.plugExplode, 0, 1);
   else if (patch.catalog_explode !== undefined) out.plug_explode = clamp(patch.catalog_explode, 0, 1);
@@ -206,16 +264,21 @@ export function mergeSceneState(base: SceneState, patch?: SceneStatePatch): Scen
     hotswap_lift: p.hotswap_lift ?? base.hotswap_lift,
     patio_area_m2: p.patio_area_m2 ?? base.patio_area_m2,
     home_level_second: p.home_level_second ?? base.home_level_second,
-    home_level_first: p.home_level_first ?? base.home_level_first,
+    home_level_ground: p.home_level_ground ?? base.home_level_ground,
     home_level_basement: p.home_level_basement ?? base.home_level_basement,
+    room_build_stage: p.room_build_stage ?? base.room_build_stage,
     home_peel: p.home_peel ?? base.home_peel,
     home_swap_offset: p.home_swap_offset ?? base.home_swap_offset,
     solar_pv_kw: p.solar_pv_kw ?? base.solar_pv_kw,
+    ground_pv_kw: p.ground_pv_kw ?? base.ground_pv_kw,
     wind_turbine_kw: p.wind_turbine_kw ?? base.wind_turbine_kw,
     carbon_temp_c: p.carbon_temp_c ?? base.carbon_temp_c,
+    thermal_core_mode: p.thermal_core_mode ?? base.thermal_core_mode,
     pellet_burner_active: p.pellet_burner_active ?? base.pellet_burner_active,
     season_mode: p.season_mode ?? base.season_mode,
     diverter_mode: p.diverter_mode ?? base.diverter_mode,
+    factory_charge_progress: p.factory_charge_progress ?? base.factory_charge_progress,
+    logistics_focus: p.logistics_focus ?? base.logistics_focus,
     plug_explode: p.plug_explode ?? base.plug_explode,
     show_outlet_power: p.show_outlet_power ?? base.show_outlet_power,
     dhw_demand_active: p.dhw_demand_active ?? base.dhw_demand_active,
@@ -237,16 +300,21 @@ export function interpolateSceneState(from: SceneState, to: SceneState, rawT: nu
     hotswap_lift: lerp(from.hotswap_lift, to.hotswap_lift, t),
     patio_area_m2: lerp(from.patio_area_m2, to.patio_area_m2, t),
     home_level_second: t < 0.4 ? from.home_level_second : to.home_level_second,
-    home_level_first: t < 0.4 ? from.home_level_first : to.home_level_first,
+    home_level_ground: t < 0.4 ? from.home_level_ground : to.home_level_ground,
     home_level_basement: t < 0.4 ? from.home_level_basement : to.home_level_basement,
+    room_build_stage: t < 0.4 ? from.room_build_stage : to.room_build_stage,
     home_peel: lerp(from.home_peel, to.home_peel, t),
     home_swap_offset: lerp(from.home_swap_offset, to.home_swap_offset, t),
     solar_pv_kw: lerp(from.solar_pv_kw, to.solar_pv_kw, t),
+    ground_pv_kw: lerp(from.ground_pv_kw, to.ground_pv_kw, t),
     wind_turbine_kw: lerp(from.wind_turbine_kw, to.wind_turbine_kw, t),
     carbon_temp_c: lerp(from.carbon_temp_c, to.carbon_temp_c, t),
+    thermal_core_mode: t < 0.4 ? from.thermal_core_mode : to.thermal_core_mode,
     pellet_burner_active: t < 0.4 ? from.pellet_burner_active : to.pellet_burner_active,
     season_mode: t < 0.4 ? from.season_mode : to.season_mode,
     diverter_mode: t < 0.4 ? from.diverter_mode : to.diverter_mode,
+    factory_charge_progress: lerp(from.factory_charge_progress, to.factory_charge_progress, t),
+    logistics_focus: t < 0.4 ? from.logistics_focus : to.logistics_focus,
     plug_explode: lerp(from.plug_explode, to.plug_explode, t),
     show_outlet_power: t < 0.4 ? from.show_outlet_power : to.show_outlet_power,
     dhw_demand_active: t < 0.4 ? from.dhw_demand_active : to.dhw_demand_active,
@@ -263,7 +331,6 @@ export function normalizeAudioUrl(clip?: AudioClipMeta, fallbackId?: string): st
   const raw = clip.url || clip.file || clip.path;
   if (!raw) return fallbackId ? `./audio/clips/${fallbackId}.m4a` : null;
   if (raw.startsWith('http://') || raw.startsWith('https://') || raw.startsWith('./') || raw.startsWith('/')) {
-    // Convert root-relative /audio/... into ./audio/... so base: './' works under any subpath
     if (raw.startsWith('/audio/')) return `.${raw}`;
     return raw;
   }
@@ -358,7 +425,6 @@ export function buildTimeline(script: StoryScript, manifest: AudioManifest | nul
   const interActPause = script.inter_act_pause_s ?? 0.7;
   const defaultRmsFps = manifest?.rms_fps ?? 30;
 
-  // Build quick lookup for manifest act/beat start times if provided
   const manifestBeatTimes = new Map<string, { start_s: number; end_s: number }>();
   if (manifest?.acts) {
     for (const actEntry of manifest.acts) {
@@ -389,14 +455,8 @@ export function buildTimeline(script: StoryScript, manifest: AudioManifest | nul
         clipMeta?.duration ??
         (manifestTiming ? Math.max(0.5, manifestTiming.end_s - manifestTiming.start_s) : estimatedDuration);
 
-      const startS =
-        clipMeta?.start_s ??
-        manifestTiming?.start_s ??
-        cursor;
-      const endS =
-        clipMeta?.end_s ??
-        manifestTiming?.end_s ??
-        startS + durationS;
+      const startS = clipMeta?.start_s ?? manifestTiming?.start_s ?? cursor;
+      const endS = clipMeta?.end_s ?? manifestTiming?.end_s ?? startS + durationS;
 
       runningState = mergeSceneState(runningState, beat.scene_state);
 
@@ -581,7 +641,6 @@ function sampleRmsBars(envelope: number[], localTimeS: number, fps: number, numB
   for (let i = 0; i < numBars; i++) {
     const idx = clamp(centerIdx + (i - half), 0, envelope.length - 1);
     const v = clamp(envelope[idx] ?? level, 0.05, 1);
-    // Subtle spectral shaping so center bars feel energetic
     const shape = 0.72 + 0.28 * Math.cos(((i - half) / half) * (Math.PI * 0.5));
     bars.push(clamp(v * shape, 0.06, 1));
   }
@@ -595,7 +654,6 @@ function findActiveWordIndex(timings: WordTiming[], localTimeS: number): number 
       return i;
     }
   }
-  // If between words, highlight the most recently started word
   let last = -1;
   for (let i = 0; i < timings.length; i++) {
     if (localTimeS >= timings[i].start) last = i;
@@ -631,10 +689,6 @@ function evaluateWordTriggers(
   return { state, firedWords, triggered };
 }
 
-/**
- * Pure evaluation of main timeline at an arbitrary timestamp `timeS`.
- * Deterministic and side-effect free (easy to unit test and scrub!).
- */
 export function evaluateMainTimeline(
   timeline: CompiledTimeline,
   rawTimeS: number,
@@ -670,7 +724,6 @@ export function evaluateMainTimeline(
     };
   }
 
-  // Locate active beat (or previous beat during brief inter-beat pause)
   let beatIdx = beats.length - 1;
   for (let i = 0; i < beats.length; i++) {
     if (timeS < beats[i].endS) {
@@ -679,12 +732,10 @@ export function evaluateMainTimeline(
     }
   }
 
-  // If we're in the pause gap before beat[beatIdx].startS, treat previous beat as outgoing and blend smoothly
   const currentBeat = beats[beatIdx];
   const prevBeat = beatIdx > 0 ? beats[beatIdx - 1] : null;
   const localTimeS = Math.max(0, timeS - currentBeat.startS);
 
-  // Smooth transition from previous beat's pose/state over the first 1.25s of the beat (or across the gap)
   const transitionWindow = 1.25;
   let camera = currentBeat.camera;
   let baseState = currentBeat.sceneState;
@@ -694,9 +745,6 @@ export function evaluateMainTimeline(
       prevBeat.actId !== currentBeat.actId || prevBeat.sceneState.mode !== currentBeat.sceneState.mode;
 
     if (isActOrModeChange && timeS >= currentBeat.startS) {
-      // Switching into a new Act or 3D scene mode: immediately activate the new beat's mode,
-      // state, and target camera so chapter clicks / seeks frame the exact Act scene cleanly
-      // (Three.js CameraAndProjectorRig smoothly damps live camera motion between frames).
       camera = currentBeat.camera;
       baseState = currentBeat.sceneState;
     } else {
@@ -707,7 +755,6 @@ export function evaluateMainTimeline(
         : Math.max(transitionWindow, currentBeat.startS - gapStart + 0.9);
       const t = clamp((timeS - blendStart) / blendDuration, 0, 1);
 
-      // Compute previous beat's settled end state (including its word triggers)
       const prevSettled = evaluateWordTriggers(
         prevBeat.sceneState,
         prevBeat.wordTriggers,
@@ -720,7 +767,6 @@ export function evaluateMainTimeline(
     }
   }
 
-  // Continuous Act 3 print progress sweep across printing beats so nozzle never sits static
   if (currentBeat.sceneState.mode === 'printing_3dcp') {
     const prevPrint = prevBeat && prevBeat.sceneState.mode === 'printing_3dcp' ? prevBeat.sceneState.print_progress : 0.04;
     const targetPrint = currentBeat.sceneState.print_progress;
@@ -731,7 +777,6 @@ export function evaluateMainTimeline(
     };
   }
 
-  // Apply real-time word triggers for the active beat
   const isInsideAudio = timeS >= currentBeat.startS;
   const triggerEval = isInsideAudio
     ? evaluateWordTriggers(baseState, currentBeat.wordTriggers, currentBeat.wordTimings, localTimeS)
@@ -762,13 +807,6 @@ export function evaluateMainTimeline(
 export type SnapshotListener = (snapshot: DirectorSnapshot) => void;
 export type WordTriggerListener = (event: WordTriggerEvent) => void;
 
-/**
- * Stateful interactive pitch video controller with:
- * - Audio-clock-synced main timeline
- * - Word-trigger event bus
- * - Push/pop interactive Q&A detour stack
- * - Non-destructive user CAD / thermal / floor-peel / diverter overrides
- */
 export class DirectorController {
   private timeline: CompiledTimeline;
   private isPlaying = false;
@@ -871,7 +909,6 @@ export class DirectorController {
   public seekToAct(actId: string, autoPlay = false): void {
     const act = this.timeline.acts.find((a) => a.id === actId);
     if (!act) return;
-    // Clear mode override on explicit act navigation so the chosen act's 3D scene displays!
     if (this.userOverrides.mode !== undefined) {
       const next = { ...this.userOverrides };
       delete next.mode;
@@ -889,13 +926,12 @@ export class DirectorController {
     const detour = this.timeline.detours[detourId];
     if (!detour) return false;
 
-    // Push main pitch position only when leaving main timeline (nested detours keep original main return point)
     if (!this.activeDetour) {
       const evalMain = evaluateMainTimeline(this.timeline, this.mainTimeS);
       this.detourStack.push({
         mainTimeS: this.mainTimeS,
         wasPlaying: this.isPlaying,
-        actId: evalMain.activeAct?.id ?? this.timeline.acts[0]?.id ?? 'act1_hook',
+        actId: evalMain.activeAct?.id ?? this.timeline.acts[0]?.id ?? 'act1_stop_printing_homes',
       });
     }
 
@@ -936,7 +972,14 @@ export class DirectorController {
   }
 
   public setUserOverride(patch: Partial<UserOverrides>): void {
-    this.userOverrides = { ...this.userOverrides, ...patch };
+    const next: UserOverrides = { ...this.userOverrides, ...patch };
+    if (patch.room_build_stage !== undefined) {
+      const levels = levelsForBuildStage(patch.room_build_stage);
+      next.home_level_basement = levels.home_level_basement;
+      next.home_level_ground = levels.home_level_ground;
+      next.home_level_second = levels.home_level_second;
+    }
+    this.userOverrides = next;
     this.notify();
   }
 
@@ -962,9 +1005,6 @@ export class DirectorController {
     this.notify();
   }
 
-  /**
-   * Advances playback by dtS (or snaps local beat/detour time to authoritative audioClockS).
-   */
   public tick(dtS: number, audioClockS?: number | null): void {
     if (!this.isPlaying) return;
 
@@ -995,7 +1035,6 @@ export class DirectorController {
       this.mainTimeS >= before.activeBeat.startS
     ) {
       const synced = before.activeBeat.startS + audioClockS;
-      // Only allow monotonic forward progress inside the current beat; after beat ends advance across pause via dtS
       if (synced >= this.mainTimeS && synced <= before.activeBeat.endS + 0.05) {
         this.mainTimeS = Math.min(this.timeline.totalDurationS, synced);
       } else {
@@ -1079,7 +1118,6 @@ export class DirectorController {
       }
     }
 
-    // Apply non-destructive interactive user overrides on top of director scene state
     const effectiveSceneState: SceneState = {
       ...sceneState,
       mode: (this.userOverrides.mode ?? sceneState.mode) as SceneMode,
@@ -1090,16 +1128,21 @@ export class DirectorController {
       hotswap_lift: this.userOverrides.hotswap_lift ?? sceneState.hotswap_lift,
       patio_area_m2: this.userOverrides.patio_area_m2 ?? sceneState.patio_area_m2,
       home_level_second: this.userOverrides.home_level_second ?? sceneState.home_level_second,
-      home_level_first: this.userOverrides.home_level_first ?? sceneState.home_level_first,
+      home_level_ground: this.userOverrides.home_level_ground ?? sceneState.home_level_ground,
       home_level_basement: this.userOverrides.home_level_basement ?? sceneState.home_level_basement,
+      room_build_stage: (this.userOverrides.room_build_stage ?? sceneState.room_build_stage) as RoomBuildStage,
       home_peel: this.userOverrides.home_peel ?? sceneState.home_peel,
       home_swap_offset: this.userOverrides.home_swap_offset ?? sceneState.home_swap_offset,
       solar_pv_kw: this.userOverrides.solar_pv_kw ?? sceneState.solar_pv_kw,
+      ground_pv_kw: this.userOverrides.ground_pv_kw ?? sceneState.ground_pv_kw,
       wind_turbine_kw: this.userOverrides.wind_turbine_kw ?? sceneState.wind_turbine_kw,
       carbon_temp_c: this.userOverrides.carbon_temp_c ?? sceneState.carbon_temp_c,
+      thermal_core_mode: (this.userOverrides.thermal_core_mode ?? sceneState.thermal_core_mode) as ThermalCoreMode,
       pellet_burner_active: this.userOverrides.pellet_burner_active ?? sceneState.pellet_burner_active,
       season_mode: (this.userOverrides.season_mode ?? sceneState.season_mode) as SeasonHvacMode,
       diverter_mode: (this.userOverrides.diverter_mode ?? sceneState.diverter_mode) as DiverterMode,
+      factory_charge_progress: this.userOverrides.factory_charge_progress ?? sceneState.factory_charge_progress,
+      logistics_focus: (this.userOverrides.logistics_focus ?? sceneState.logistics_focus) as LogisticsFocusMode,
       plug_explode: this.userOverrides.plug_explode ?? sceneState.plug_explode,
       show_outlet_power: this.userOverrides.show_outlet_power ?? sceneState.show_outlet_power,
       dhw_demand_active: this.userOverrides.dhw_demand_active ?? sceneState.dhw_demand_active,
@@ -1119,9 +1162,10 @@ export class DirectorController {
       activeBeat: mainEval.activeBeat,
       activeDetour: this.activeDetour,
       detourTimeS: this.detourTimeS,
-      detourProgress: this.activeDetour && this.activeDetour.durationS > 0
-        ? clamp(this.detourTimeS / this.activeDetour.durationS, 0, 1)
-        : 0,
+      detourProgress:
+        this.activeDetour && this.activeDetour.durationS > 0
+          ? clamp(this.detourTimeS / this.activeDetour.durationS, 0, 1)
+          : 0,
       detourStackDepth: this.detourStack.length,
       activeClipId,
       activeClipLocalTimeS,

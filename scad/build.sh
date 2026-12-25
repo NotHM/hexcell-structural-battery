@@ -119,6 +119,12 @@ PARTS=(
     home_water_heater
     home_thermal_dampers
     home_outlet_blocks
+    block_type1b_cassette
+    factory_press_station
+    factory_charge_rack
+    logistics_rail_car
+    logistics_semi_flatbed
+    logistics_pickup_truck
 )
 
 for part in "${PARTS[@]}"; do
@@ -137,6 +143,8 @@ export_assembly_stl "demo_cutaway_plate"
 export_assembly_stl "lego_home_3level_assembled"
 export_assembly_stl "shipping_pallet_assembled"
 export_assembly_stl "block_catalog_plug_assembled"
+export_assembly_stl "factory_line_assembled"
+export_assembly_stl "universal_logistics_assembled"
 
 echo "-> Exporting exports/assemblies/hex_tile_cutaway.3mf ..."
 "$OPENSCAD" --backend=Manifold \
@@ -202,7 +210,7 @@ render_png "10_basement_carbon_thermal_hvac" "5200,-9600,3200,-550,200,-1250" \
 render_png "11_pickup_pallet_logistics" "1650,-1950,1280,0,0,340" \
     -D 'view_mode="shipping_pallet"'
 
-render_png "12_four_block_types_catalog" "550,-11800,3900,200,0,1150" \
+render_png "12_four_block_types_catalog" "-200,-13800,4100,-100,0,1150" \
     -D 'view_mode="block_catalog_4types"'
 
 render_png "13_plug_together_outlet_assembly" "-2100,-10800,3750,0,0,1320" \
@@ -210,6 +218,15 @@ render_png "13_plug_together_outlet_assembly" "-2100,-10800,3750,0,0,1320" \
 
 render_png "14_basement_insulated_thermal_room" "3200,-8800,2600,0,150,-1220" \
     -D 'view_mode="basement_thermal_room"'
+
+render_png "15_factory_mass_mfg_charge" "8200,-20500,7200,800,0,1800" \
+    -D 'view_mode="factory_line"'
+
+render_png "16_universal_logistics_rail_semi_pickup" "15000,-28500,11500,0,600,1600" \
+    -D 'view_mode="universal_logistics"'
+
+render_png "17_modular_rooms_exploded" "18500,-27500,11800,0,200,2600" \
+    -D 'view_mode="modular_rooms_exploded"'
 
 # ---- 6. Quick STL Watertight / Signed-Volume Summary ----
 echo "-> Checking exported binary STL triangle counts, bounds & signed volumes..."
@@ -250,4 +267,4 @@ if [[ -f "scripts/verify_scad.py" ]]; then
     "$UV_BIN" run --python 3.12 --with numpy --with trimesh --with scipy scripts/verify_scad.py
 fi
 
-echo "Done! All 44 parts, 9 assemblies, 14 renders, and JSON configs built cleanly."
+echo "Done! All 50 parts, 10 assemblies, 17 renders, and V4 JSON configs built cleanly."

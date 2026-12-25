@@ -1,52 +1,44 @@
-# HexCell — 4-Type Plug-Together Structural Battery Blocks, Built-In Outlets & Insulated Carbon-Thermal Home
+# HexCell V4 — Mass-Manufactured Structural Battery Blocks, Universal Intermodal Logistics & Modular Rooms
 
 **Live Interactive 3D Pitch Video:** https://nothm.github.io/hexcell-structural-battery/  
-**1080p Broadcast Pitch Video (MP4 + SRT + 3MF):** [Release `v3.0.0`](https://github.com/NotHM/hexcell-structural-battery/releases/tag/v3.0.0)
+**1080p Broadcast Pitch Video (MP4 + SRT + 3MF + Logistics STL):** [Release `v4.0.0`](https://github.com/NotHM/hexcell-structural-battery/releases/tag/v4.0.0)  
+**Adversarial Shark Tank & PhD Audit:** [`docs/SHARK_TANK_AND_PHD_CRITIQUE.md`](docs/SHARK_TANK_AND_PHD_CRITIQUE.md) · [`docs/V4_REMEDIATION_SPEC.md`](docs/V4_REMEDIATION_SPEC.md)
 
-> **Thesis:** Stop hauling giant 3D concrete gantries to job sites to print monolithic buildings that crack and cannot be repaired. Instead, **factory-print 4 standardized concrete + carbon-fiber structural battery block types** (including **specialized Built-In Household Outlet wall blocks**) that ship on a pickup truck or semi, plug together mechanically and electrically like LEGOs with zero wall chasing, allow **single-block swap-out**, and pair with a **partitioned `R-42` Basement Thermal Room** isolating a **1,200 °C carbon thermal battery, 80-gallon indirect water heater, and 91% pellet burner** for **winter-only floor heating** and **year-round on-demand hot water**.
+> **Thesis (Reordered V4 Flow):** Stop hauling giant 3D concrete gantries to job sites to print monolithic buildings. Instead: **(1) Mass-manufacture standardized structural energy blocks** in automated **`240 blk/hr` precast factories** (`6–8 hr` steam cure, robotic hermetic cartridge insertion, `80`-slot pogo-pin pre-charging & rapid-EIS QC) → **(2) Ship on ONE universal `1,200×1,000 mm` pallet (`≤ 712 kg` gross)** across **40-ft ISO High-Cube Rail, 53-ft Flatbed Semis, and Half-Ton Pickups** → **(3) Snap together 4 standardized block types** (incl. **Built-In `NEC Art. 604` Outlet Wall Blocks** & **knock-down flat-pack door kits `< 80 kg/piece`**) → **(4) Build modular rooms (`Basement` → `Ground Floor` → `Second Floor`)** with an optional **$\text{N}_2$-inerted `1,200 °C` Carbon Thermal Vault**, **`140 °F` 80-gal on-demand DHW**, and **above-roof `NFPA 211` pellet backup**.
 
-![Four Standardized Plug-Together Block Types — Act 2](video/qa_frames/act2.png)
+![Universal Intermodal Logistics — Rail, Semi & Pickup](video/qa_frames/act3.png)
 
-## Render & Interactive Pitch Gallery
+## V4 Showcase Gallery
 
-| 4 Standardized Block Types (OpenSCAD) | Plug-Together Power & Outlet Assembly | Partitioned `R-42` Basement Thermal Room |
+| Automated Factory Press & 80-Slot Pre-Charge Rack | Universal Rail · Semi · Pickup Logistics | Modular Rooms (`Basement` · `Ground` · `Second`) |
 | :---: | :---: | :---: |
-| ![4 Block Types](scad/renders/12_four_block_types_catalog.png) | ![Plug Together Assembly](scad/renders/13_plug_together_outlet_assembly.png) | ![Insulated Thermal Room](scad/renders/14_basement_insulated_thermal_room.png) |
+| ![Factory Line](scad/renders/15_factory_mass_mfg_charge.png) | ![Universal Logistics](scad/renders/16_universal_logistics_rail_semi_pickup.png) | ![Modular Rooms Exploded](scad/renders/17_modular_rooms_exploded.png) |
 
-| Three-Level Stacked LEGO Home | Pickup / Semi Freight Pallet (80 Blocks) | 1080p Pitch — Act 5 Thermal Room & DHW |
+| 4 Standardized Block Types + `NEC Art. 604` Outlets | Plug-Together `40 mm` AC/DC Separated Assembly | Basement `R-42` Thermal Room + `N₂` Carbon Canister |
 | :---: | :---: | :---: |
-| ![3-Level LEGO Home](scad/renders/09_lego_home_3level_cutaway.png) | ![Shipping Pallet](scad/renders/11_pickup_pallet_logistics.png) | ![Act 5 Thermal Room HUD](video/qa_frames/act5.png) |
+| ![4 Block Types](scad/renders/12_four_block_types_catalog.png) | ![Plug Together Assembly](scad/renders/13_plug_together_outlet_assembly.png) | ![Basement Thermal Room](scad/renders/14_basement_insulated_thermal_room.png) |
 
-## Standardized 4-Type Plug-Together Block System (`scad/modules/block_catalog.scad`)
+## Verified V4 Engineering & Intermodal Specs (`config/tile_metrics.json` v4.0.0)
 
-| Block Type | Dimensions & Mechanical Role | Integrated Electrical & Thermal Routing |
-| :--- | :--- | :--- |
-| **Type 1 — Floor & Roof Deck** | `300 × 60 mm` hex structural deck (`9.56 kg`, `38 MPa`, `1,183 kN`) with vertical LEGO bosses & EPDM weather seal | `4.5 mm` underside heating/cooling plenums + flush quarter-turn **plumber airflow diverter** + 6-face `48 V` poka-yoke busbars |
-| **Type 2 — Wall Block & Built-In Outlet Block** | `580 × 280 × 350 mm` vertical-stacking wall block with side dovetail keys & LEGO bosses | Dual blind-mate plugs (`48 V SELV` DC + double-insulated `120 V AC` chase with **`24 mm` dielectric clearance**). **Outlet Block** embeds a flush NEMA dual-gang **120 V duplex + dual 100 W USB-C PD** faceplate |
-| **Type 3 — Single Door Frame** | `914 × 2,080 mm` (`36"`) clear portal (`265.9 mm` continuous-CF tension lintel) | Jamb-lintel-jamb power bridges carry both `48 V DC` and `120 V AC` cleanly over the doorway; also serves as the **Basement Thermal Room insulated door** |
-| **Type 4 — Double Door Frame** | `1,828 × 2,080 mm` (`72"`) wide-span portal (`360.6 mm` deep CF box-beam lintel) | Twin jamb electrical jumper bridges & weather-sealed threshold for First Floor patio/equipment access |
-
-## Partitioned Basement Thermal Room & Honest Dual-Storage Specs (`config/tile_metrics.json`)
-
-| Subsystem | Specification |
+| Subsystem | Verified Specification (`trimesh` & Physics Checked) |
 | :--- | :--- |
-| **Separate `R-42` Basement Thermal Room** | `220 mm` composite concrete + rockwool partition wall + Type 3 insulated door isolating high-temp equipment from the cool Main Basement (`98 W` standby loss) |
-| **Superheated Carbon Thermal Core** | `1.80 m³` (`3,200 kg`) graphite blocks heated to **`1,200 °C`** (`ΔT = 950 K`) by `8.4 kW` rooftop solar + `2.5 kW` wind → **`1,182 kWh_th`** (`~16.9` winter days) |
-| **80-Gallon Indirect Water Heater (DHW)** | `300 L` stainless cutaway tank (`135 °F` tank / `120 °F` TMV, `~85` full recoveries/charge) heated **year-round on demand** strictly inside the Thermal Room (zero summer floor heat) |
-| **Winter-Only Floor Heat Damper** | Locked **SEALED CLOSED (`0.0 kW` floor heat, `0.4%` leakage)** in Summer while `14.5 °C` earth-coupled cooling (`3.5 kW`) cools floors & blocks; opens **only in Winter** |
-| **High-Efficiency Biomass Pellet Burner** | `15 kW_th` (`91%` eff., `180 kg` hopper, sealed direct-vent intake & flue) inside the Thermal Room backing up the Carbon Core, On-Demand Water Heater, and Winter Floors |
-| **Structural Battery Shell (3 Floors)** | **Basement / First Floor / Second Floor** (`1,880` blocks): **`10.4 kWh_e`** (Chalmers Ni–Fe) or **`16.6 kWh_e`** (MIT `ec³`), `48 V` fireproof backup + First Floor single-block swap-out |
-| **Pickup & Semi Logistics** | `1200 × 1000 mm` pallet carries **`80` blocks (`765 kg` net)** in a half-ton pickup bed, or **`1,920` blocks (`18.4 t`)** per 53-ft flatbed semi — zero on-site gantry |
+| **Automated Factory Line** | `240 blocks/hr/line` (`15.0 s` takt), **`$2.02/blk` conversion**, `6–8 hr` steam cure, `7,560`-ch Ni–Fe / `960`-ch hybrid pre-charge racks (`< 60 V` SELV), `18 s` rapid-EIS QC. *(3DCP reserved strictly for R&D molds.)* |
+| **Universal `1,200×1,000 mm` Pallet** | Zero overhang, **`≤ 712 kg` gross/pallet** (fits **half-ton pickups**). **`1` semi or `1` 40-ft ISO HC rail car** = complete `33.3 m²` `SKU A` shelter (`19.12 t`, `31` pallets). **`2` semis** = full `100 m²` 3-level outpost (`38.85 t` gross, `60` pallets). |
+| **Type 1A / 1B (Floors & Roofs)** | **Type 1A:** `300×60 mm` on-grade paver (`9.56 kg`, `70`/pal = `691 kg`). **Type 1B:** `580×480×160 mm` PT ribbed spanning cassette (`42.1–43.1 kg`, `5.44 m` span, `16`/pal = `712 kg`). |
+| **Type 2 / 2-O (Walls & Outlets)** | Hollow-core sand-lightweight `580×280×350 mm` (**`34.2–35.1 kg`** shell, `Ø28 mm` `M20` Duplex PT seismic tie-rod ducts, slide-in hermetic energy cartridges) + **front-accessible `NEC Art. 604` snap-cover steel raceway** (**`40.0 mm`** verified AC/DC separation, `120 V` duplex + `100 W` shared USB-C PD). |
+| **Type 3 / 4 (Knock-Down Doors)** | **Type 3 Single (`914×2,080`):** `6`-pc bolted KD kit (`292–295 kg`, max `74 kg/pc`, `≤ 1,160 mm`, encased `HSS 150×100×6.3`). **Type 4 Double (`1,828×2,080`):** `8`-pc bolted KD kit (`449–450 kg`, max `76 kg/pc`, spliced `HSS 200×100×6.3`). |
+| **SKU A vs. SKU B Thermal Room** | Waterproofed **Basement** (`450 mm` anti-flotation heel) housing optional **SKU B**: hermetic **$\text{N}_2$-inerted `1.80 m³` carbon canister (`1,200 °C`, `1,182 kWh_th`)** + external HX, honest **`R-110` vault (`909 W` / `1.84%/d`) + 6-sided `R-42` room (`77 W` habitable leak)**, **`140 °F` 80-gal DHW**, **above-roof `NFPA 211` pellet flue (`Z = 6,480 mm`)** + fire-separated hopper, **`60 m` closed-loop glycol cooling**, and honest **`4.0 kW` roof PV / `0.75 kW` wind**. |
+| **Beachhead Markets & IP Split** | Defense FOB energy shelters, wildfire-zone telecom/municipal vaults, remote Arctic off-grid outposts — **regional precast plant licensing** + proprietary `UL 9540A` / `MIL-STD-810` certified cartridge/connector IP (see [`LICENSE`](LICENSE)). |
 
 ## Verification & Quick Start
 
-- **OpenSCAD CAD & Physics (`scad/`):** `221/221` pytest tests pass across **`52/52` watertight Manifold STLs** + `.3mf` (`./build.sh` & `pytest tests/test_scad_library.py -v`).
-- **Interactive Web Pitch & Local AI Voices (`pitch-studio/`):** `20/20` Bun tests (`262` assertions) + `28/28` E2E checks across `30` local Apple Silicon `Kokoro-82M` `.m4a` clips (`-16.1 LUFS`), `8` Blender 5.3 Draco PBR `.glb` assets (`5.90 MiB`), Playwright `1280×720` visual verification, and `1920×1080` `30 fps` broadcast MP4 (`0.005 s` A/V sync).
+- **OpenSCAD (`scad/`):** **`256 / 256` pytest PASS** across **`60 / 60` watertight Manifold STLs** + `.3mf` (`19/19` view modes `0` warnings, `40.000 mm` `.3mf` `cKDTree` AC/DC clearance).
+- **Web App & Local AI Pitch (`pitch-studio/`):** **`13 / 13` Bun tests** + **`32 / 32` E2E checks** (`29` Kokoro-82M `.m4a` clips `-16.1 LUFS`, `10` Blender 5.3 Draco PBR `.glb` assets `6.09 MiB`, `4` Playwright `1280×720` captures, `1920×1080` `30 fps` MP4 `205.73 s`, `0.016 s` A/V drift, `-16.0 LUFS`).
 
 ```bash
 # Run the interactive 3D pitch video locally
 cd pitch-studio && bun install && bun run dev
 
-# Rebuild and verify all 52 watertight OpenSCAD STLs
+# Rebuild and verify all 60 watertight OpenSCAD STLs
 cd scad && ./build.sh && uv run --python 3.12 --with numpy --with trimesh --with pytest --with scipy pytest tests/test_scad_library.py -v
 ```

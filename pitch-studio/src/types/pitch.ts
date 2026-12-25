@@ -1,6 +1,8 @@
-export type ChemistryId = 'chalmers_nife' | 'mit_ec3' | 'interdigitated_3dcp';
+export type ChemistryId = 'hybrid_lfp' | 'chalmers_nife' | 'mit_ec3' | 'interdigitated_3dcp';
 
 export type SceneMode =
+  | 'factory_line'
+  | 'universal_logistics'
   | 'single_tile'
   | 'array_7tile'
   | 'printing_3dcp'
@@ -15,6 +17,12 @@ export type SceneMode =
 export type SeasonHvacMode = 'winter_heat' | 'summer_cool' | 'dual_flow';
 
 export type DiverterMode = 'heat_floor' | 'cool_floor_blocks' | 'bypass';
+
+export type RoomBuildStage = 'basement' | 'ground' | 'second' | 'all';
+
+export type LogisticsFocusMode = 'flow' | 'rail' | 'semi' | 'pickup';
+
+export type ThermalCoreMode = 'n2_graphite' | 'mgo_brick';
 
 export type SpeakerId = 'narrator' | 'engineer' | 'skeptic' | string;
 
@@ -53,26 +61,32 @@ export interface SceneState {
   ion_flow: number;
   hotswap_lift: number;
   patio_area_m2: number;
-  // 3-Level LEGO Home, Thermal Core, & Plumber Diverter state
+  // V4 3-Level Modular Outpost (Basement, Ground Floor, Second Floor) & Thermal Core
   home_level_second: boolean;
-  home_level_first: boolean;
+  home_level_ground: boolean;
   home_level_basement: boolean;
+  room_build_stage: RoomBuildStage;
   home_peel: number;
   home_swap_offset: number;
   solar_pv_kw: number;
   wind_turbine_kw: number;
+  ground_pv_kw: number;
   carbon_temp_c: number;
+  thermal_core_mode: ThermalCoreMode;
   pellet_burner_active: boolean;
   season_mode: SeasonHvacMode;
   diverter_mode: DiverterMode;
-  // V3 4-Type Plug-Together Block Catalog & Insulated Thermal Room state
+  // V4 Factory Line & Universal Intermodal Logistics
+  factory_charge_progress: number;
+  logistics_focus: LogisticsFocusMode;
+  // 4-Type Plug-Together Block Catalog & Insulated Thermal Room state
   plug_explode: number;
   show_outlet_power: boolean;
   dhw_demand_active: boolean;
   thermal_room_xray: boolean;
 }
 
-export type SceneStatePatch = Partial<SceneState> & {
+export type SceneStatePatch = Omit<Partial<SceneState>, 'room_build_stage'> & {
   lift_center_tile?: number;
   printProgress?: number;
   highlightNodes?: string[];
@@ -87,13 +101,20 @@ export type SceneStatePatch = Partial<SceneState> & {
   airflow_diverter?: string;
   level_peel?: number;
   peel_levels?: number;
+  home_level_first?: boolean; // alias for home_level_ground
   show_second_floor?: boolean;
+  show_ground_floor?: boolean;
   show_first_floor?: boolean;
   show_basement?: boolean;
   show_upper?: boolean;
   show_ground?: boolean;
   show_underground?: boolean;
-  // V3 aliases
+  room_build_stage?: RoomBuildStage | number | string;
+  roomBuildStage?: RoomBuildStage | number | string;
+  logisticsFocus?: LogisticsFocusMode;
+  thermalCoreMode?: ThermalCoreMode;
+  factoryChargeProgress?: number;
+  // V3/V4 catalog aliases
   plugExplode?: number;
   catalog_explode?: number;
   outlet_power?: boolean;
@@ -231,11 +252,18 @@ export interface ChemistryPresetMetrics {
   cell_v: number;
   tile_v: number;
   wh_per_l: number;
+  wh_per_l_active?: number;
+  wh_per_l_gross?: number;
+  wh_per_kg_gross?: number;
   wh_per_tile: number;
+  cartridge_kwh_e?: number;
+  rte_pct?: number;
   cycles: number;
   cost_per_tile_usd: number;
+  cost_per_kwh_usd?: number;
   r_int_ohm?: number;
   peak_power_w?: number;
+  note?: string;
 }
 
 export interface HomeCarbonThermalMetrics {
@@ -250,21 +278,31 @@ export interface HomeCarbonThermalMetrics {
   capacity_kwh_th: number;
   daily_winter_load_kwh_th?: number;
   days_winter_autonomy: number;
+  enclosure?: string;
+  mgo_alt_temp_c?: number;
+  mgo_alt_capacity_kwh_th?: number;
 }
 
 export interface HomeChargingSourcesMetrics {
   solar_pv_kw: number;
+  ground_pv_optional_kw?: number;
+  optional_ground_pv_kw?: number;
   wind_turbine_kw: number;
+  wind_note?: string;
   pellet_burner_kw_th: number;
   efficiency?: number;
   pellet_efficiency?: number;
   hopper_kg?: number;
   pellet_hopper_kg?: number;
+  flue_z_max_mm?: number;
+  pellet_flue_z_max_mm?: number;
 }
 
 export interface HomeCoolingLoopMetrics {
   subsoil_temp_c: number;
   cooling_capacity_kw: number;
+  borehole_depth_m?: number;
+  loop_type?: string;
 }
 
 export interface HomeThermalRoomMetrics {
@@ -273,7 +311,17 @@ export interface HomeThermalRoomMetrics {
   partition_thickness_mm?: number;
   partition_wall_t_mm?: number;
   partition_door_type?: string;
+  // V4 honest two-stage thermal accounting
+  vault_r_value?: number;
+  vault_standby_loss_w?: number;
+  vault_self_discharge_pct_per_day?: number;
+  vault_self_discharge_pct_day?: number;
+  mgo_vault_standby_loss_w?: number;
+  mgo_self_discharge_pct_per_day?: number;
+  habitable_zone_heat_leak_w?: number;
+  summer_damper_leakage_w?: number;
   standby_loss_w?: number;
+  // DHW
   dhw_tank_gal?: number;
   dhw_tank_l?: number;
   dhw_tank_diameter_mm?: number;
@@ -281,11 +329,129 @@ export interface HomeThermalRoomMetrics {
   dhw_setpoint_f?: number;
   dhw_tmv_output_f?: number;
   dhw_recovery_kwh_th?: number;
+  dhw_recovery_winter_kwh_th?: number;
   dhw_recoveries_per_carbon_charge?: number;
   winter_floor_damper_leakage_pct?: number;
   summer_floor_heat_kw?: number;
   pellet_co_heat_targets?: string[];
   partition_y_mm?: number;
+}
+
+export interface FactoryManufacturingMetrics {
+  process?: string;
+  blocks_per_hr?: number;
+  blocks_per_hr_per_line?: number;
+  takt_time_s: number;
+  line_capex_m_usd?: number;
+  line_capex_usd?: number;
+  conversion_cost_usd_per_block?: number;
+  conversion_cost_per_block_usd?: number;
+  steam_cure_hours: number;
+  steam_cure_temp_c?: number;
+  kiln_footprint_m2?: number;
+  charge_rack_slots?: number;
+  pogo_rack_slots?: number;
+  nife_charge_channels?: number;
+  nife_formation_channels?: number;
+  hybrid_charge_channels?: number;
+  hybrid_formation_channels?: number;
+  charge_rack_power_kw?: number;
+  precharge_power_kw_ac?: number;
+  eis_rapid_sweep_s?: number;
+  eis_parallel_stations?: number;
+  eis_rapid_stations?: number;
+  kits_per_yr_per_line: number;
+  hours_per_1880_kit?: number;
+  kit_hours_1880_blocks?: number;
+  qc_precharge_pct?: number;
+  vs_3dcp_cost_range_usd?: string;
+}
+
+export interface CompactSkuShipment {
+  pallets: number;
+  net_t: number;
+  gross_t: number;
+  semis: number;
+  rail_hc40: number;
+}
+
+export interface RemediationPhysicsMetrics {
+  vault_standby_loss_w?: number;
+  vault_self_discharge_pct_day?: number;
+  mgo_alt_standby_loss_w?: number;
+  mgo_alt_self_discharge_pct_day?: number;
+  habitable_zone_heat_leak_w?: number;
+  summer_damper_leakage_w?: number;
+  inert_canister_gas?: string;
+  inert_canister_co_ppm?: number;
+  seismic_pt_rods?: number;
+  seismic_pt_rod_spec?: string;
+  seismic_clamp_force_kn?: number;
+  shored_swap_load_kn?: number;
+  routine_cartridge_swap_kg?: number;
+  ac_dc_min_clearance_mm?: number;
+  selv_max_charge_v?: number;
+  anti_flotation_heel_mm?: number;
+  fs_float_min?: number;
+}
+
+export interface PalletSpec {
+  sku: string;
+  label: string;
+  piece_dims_mm: string;
+  piece_mass_kg: number;
+  blocks_per_pallet: number;
+  pallet_height_mm: number;
+  pallet_gross_kg: number;
+  half_ton_pallets: number;
+  one_ton_pallets: number;
+  semi_53ft_pallets: number;
+  iso40_hc_rail_pallets: number;
+  iso40_hc_dray_pallets: number;
+}
+
+export interface SkuShipmentSpec {
+  id: string;
+  label: string;
+  footprint_m2: number;
+  stories: number;
+  total_pallets: number;
+  net_mass_t: number;
+  gross_mass_t: number;
+  semi_53ft_count: number;
+  iso40_hc_rail_count: number;
+  max_pallet_gross_kg: number;
+  bom_summary: string;
+  cartridge_count_range?: [number, number];
+  cartridge_kwh_e_range?: [number, number];
+}
+
+export interface UniversalLogisticsMetrics {
+  pallet_dims_mm: [number, number, number];
+  pallet_tare_kg: number;
+  max_pallet_gross_kg: number;
+  zero_overhang: boolean;
+  zero_site_gantry?: boolean;
+  half_ton_pickup_cap_kg?: number;
+  pickup_halfton_cap_kg?: number;
+  one_ton_pickup_cap_kg?: number;
+  semi_53ft_cap_t?: number;
+  semi_53ft_payload_cap_t?: number;
+  semi_53ft_floor_spots: number;
+  semi_53ft_pallets?: number;
+  iso40_hc_door_mm?: number;
+  rail_iso40_hc_door_h_mm?: number;
+  iso40_hc_rail_cap_t?: number;
+  rail_iso40_payload_cap_t?: number;
+  iso40_hc_dray_cap_t?: number;
+  freight_usd_per_blk_500mi_rail?: number;
+  freight_usd_per_blk_500mi_semi?: number;
+  freight_usd_per_block_500mi?: number;
+  skus?: PalletSpec[];
+  shelter_sku_a?: SkuShipmentSpec;
+  outpost_sku_ab?: SkuShipmentSpec;
+  shelter_1story_33m2?: CompactSkuShipment;
+  outpost_3level_100m2?: CompactSkuShipment;
 }
 
 export interface BlockCatalogNodeTransform {
@@ -316,20 +482,27 @@ export interface BlockCatalogEntry {
   lintel_h_mm?: number;
   lintel_height_mm?: number;
   mass_kg?: number;
+  piece_count?: number;
+  max_piece_kg?: number;
+  max_piece_len_mm?: number;
   wh_per_block?: number;
   wh_nife?: number;
   wh_ec3?: number;
+  cartridge_kwh_e?: number;
   max_load_kn?: number;
   ac_dc_clearance_mm?: number;
   connector_spec?: string;
   connectors?: string;
   outlets?: string[];
+  role_note?: string;
 }
 
 export interface BlockCatalogMetrics {
   ac_dc_clearance_mm?: number;
   outlet_ac_dc_clearance_mm?: number;
   type1_floor_roof?: BlockCatalogEntry;
+  type1a_paver?: BlockCatalogEntry;
+  type1b_cassette?: BlockCatalogEntry;
   type2_wall?: BlockCatalogEntry;
   type2_wall_outlet?: BlockCatalogEntry;
   type3_door_single?: BlockCatalogEntry;
@@ -345,6 +518,8 @@ export interface Home3LevelMetrics {
   total_floor_area_m2?: number;
   total_blocks: number;
   block_mass_kg?: number;
+  wall_block_t_mm?: number;
+  slab_t_mm?: number;
   pallet_blocks?: number;
   pallet_gross_mass_kg?: number;
   pickup_bed_blocks: number;
@@ -353,6 +528,8 @@ export interface Home3LevelMetrics {
   semi_truck_blocks: number;
   semi_truck_mass_kg?: number;
   semi_payload_kg?: number;
+  pt_tie_rods_count?: number;
+  pt_clamping_kn?: number;
   structural_battery_kwh_e: number;
   structural_battery_ec3_kwh_e?: number;
   structural_battery_kwh_e_ec3?: number;
@@ -368,6 +545,7 @@ export interface Home3LevelMetrics {
 }
 
 export interface TileMetrics {
+  schema_version?: string;
   tile_flat_to_flat_mm: number;
   tile_height_mm: number;
   tile_joint_gap_mm: number;
@@ -381,10 +559,13 @@ export interface TileMetrics {
   electrolyte_sep_t_mm: number;
   compressive_strength_mpa: number;
   max_load_kn: number;
-  presets: Record<ChemistryId, ChemistryPresetMetrics> & Record<string, ChemistryPresetMetrics>;
+  presets: Record<string, ChemistryPresetMetrics>;
   home_3level?: Home3LevelMetrics;
   block_catalog?: BlockCatalogMetrics;
   block_catalog_layout_mm?: Record<string, BlockCatalogNodeTransform>;
+  factory_manufacturing?: FactoryManufacturingMetrics;
+  universal_logistics?: UniversalLogisticsMetrics;
+  remediation_physics?: RemediationPhysicsMetrics;
 }
 
 export interface ToolpathLayer {
@@ -407,8 +588,8 @@ export interface ProjectedHotspot {
   id: string;
   label: string;
   anchorNode: string;
-  x: number; // 0..1 normalized screen X
-  y: number; // 0..1 normalized screen Y
+  x: number;
+  y: number;
   visible: boolean;
 }
 
@@ -430,19 +611,33 @@ export interface UserOverrides {
   patio_area_m2?: number;
   tile_thickness_mm?: number;
   home_level_second?: boolean;
-  home_level_first?: boolean;
+  home_level_ground?: boolean;
   home_level_basement?: boolean;
+  room_build_stage?: RoomBuildStage;
   home_peel?: number;
   home_swap_offset?: number;
   solar_pv_kw?: number;
   wind_turbine_kw?: number;
+  ground_pv_kw?: number;
   carbon_temp_c?: number;
+  thermal_core_mode?: ThermalCoreMode;
   pellet_burner_active?: boolean;
   season_mode?: SeasonHvacMode;
   diverter_mode?: DiverterMode;
-  // V3 overrides
+  factory_charge_progress?: number;
+  logistics_focus?: LogisticsFocusMode;
+  // V4 catalog & thermal room overrides
   plug_explode?: number;
   show_outlet_power?: boolean;
   dhw_demand_active?: boolean;
   thermal_room_xray?: boolean;
+}
+
+export interface AuditResolutionItem {
+  id: string;
+  severity: 'P0' | 'P1';
+  domain: 'Safety & Thermal' | 'Electrical & Code' | 'Structural & Logistics' | 'Chemistry & Biz';
+  defect: string;
+  v4Fix: string;
+  specRef: string;
 }

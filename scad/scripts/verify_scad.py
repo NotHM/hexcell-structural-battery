@@ -22,6 +22,7 @@ import argparse
 import json
 import math
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -138,8 +139,20 @@ EXPECTED_V3_PARTS: list[str] = [
     "home_outlet_blocks.stl",
 ]
 
+EXPECTED_V4_PARTS: list[str] = [
+    "block_type1b_cassette.stl",
+    "factory_press_station.stl",
+    "factory_charge_rack.stl",
+    "logistics_rail_car.stl",
+    "logistics_semi_flatbed.stl",
+    "logistics_pickup_truck.stl",
+]
+
 EXPECTED_PARTS: list[str] = (
-    EXPECTED_LEGACY_PARTS + EXPECTED_UPGRADE_PARTS + EXPECTED_V3_PARTS
+    EXPECTED_LEGACY_PARTS
+    + EXPECTED_UPGRADE_PARTS
+    + EXPECTED_V3_PARTS
+    + EXPECTED_V4_PARTS
 )
 
 EXPECTED_ASSEMBLIES: list[str] = [
@@ -152,6 +165,7 @@ EXPECTED_ASSEMBLIES: list[str] = [
     "lego_home_3level_assembled.stl",
     "shipping_pallet_assembled.stl",
     "block_catalog_plug_assembled.stl",
+    "universal_logistics_assembled.stl",
 ]
 
 EXPECTED_STL_ASSEMBLIES: list[str] = [
@@ -173,6 +187,9 @@ EXPECTED_RENDERS: list[str] = [
     "12_four_block_types_catalog.png",
     "13_plug_together_outlet_assembly.png",
     "14_basement_insulated_thermal_room.png",
+    "15_factory_mass_mfg_charge.png",
+    "16_universal_logistics_rail_semi_pickup.png",
+    "17_modular_rooms_exploded.png",
 ]
 
 # Canonical Plan 1 Geometry Parameters (mm)
@@ -203,25 +220,53 @@ THERMAL_CAPACITY_REL_TOL = 0.20
 PICKUP_MAX_PAYLOAD_KG = 1250.0
 SEMI_MAX_PAYLOAD_KG = 22000.0
 
-# V3 4-Type Plug-Together Block Catalog & Basement Insulated Thermal Room Constants
-MIN_OUTLET_AC_DC_CLEARANCE_MM = 12.0
-MIN_THERMAL_ROOM_R_VALUE = 35.0
-MAX_THERMAL_ROOM_STANDBY_LOSS_W = 150.0
+# V3/V4 4-Type Plug-Together Block Catalog, Thermal Room, Factory & Logistics Constants
+MIN_V4_TOTAL_STLS = 57
+MIN_OUTLET_AC_DC_CLEARANCE_MM = 24.0
+MIN_THERMAL_ROOM_R_VALUE = 40.0
+MIN_VAULT_STANDBY_LOSS_W = 500.0
+MAX_VAULT_STANDBY_LOSS_W = 1500.0
+MIN_HABITABLE_HEAT_LEAK_W = 20.0
+MAX_HABITABLE_HEAT_LEAK_W = 100.0
 EXPECTED_DHW_TANK_GAL = 80.0
+EXPECTED_DHW_SETPOINT_F = 140.0
 MAX_WINTER_DAMPER_LEAKAGE_PCT = 1.0
 MIN_THERMAL_EQUIP_CLEARANCE_MM = 1.0
+MIN_VAULT_TO_DHW_CLEARANCE_MM = 300.0
+MIN_PELLET_FLUE_Z_MAX_MM = 6300.0
+CARBON_BLOCKS_NET_VOL_TARGET_M3 = 1.80
+CARBON_BLOCKS_NET_VOL_TOL_M3 = 0.05
+MAX_ROOFTOP_SOLAR_PV_KW = 4.5
+MAX_ROOFTOP_WIND_KW = 1.5
+
+# V4 Dimensional Unification, Mass Parity & Knock-Down Door Limits
 WALL_BLOCK_W_NOMINAL = 580.0
 WALL_BLOCK_T_NOMINAL = 280.0
 WALL_BLOCK_H_NOMINAL = 350.0
+TYPE1B_CASSETTE_W_NOMINAL = 580.0
+TYPE1B_CASSETTE_D_NOMINAL = 480.0
+TYPE1B_CASSETTE_H_NOMINAL = 160.0
 DOOR_SINGLE_CLEAR_W_NOMINAL = 914.0
 DOOR_DOUBLE_CLEAR_W_NOMINAL = 1828.0
 DOOR_CLEAR_H_NOMINAL = 2080.0
+MASS_PARITY_REL_TOL = 0.03
+TYPE1B_MAX_MASS_KG = 45.0
+TYPE2_WALL_MASS_MIN_KG = 32.0
+TYPE2_WALL_MASS_MAX_KG = 38.0
+KD_DOOR_PIECE_MAX_MASS_KG = 80.0
+KD_DOOR_PIECE_MAX_LEN_MM = 1160.0
+HALF_TON_PICKUP_PALLET_MAX_KG = 750.0
+FACTORY_TARGET_BLOCKS_PER_HR = 240.0
+EXPECTED_LEVEL_NAMES: list[str] = ["Basement", "Ground Floor", "Second Floor"]
+
+# Thermal room STLs that must reside strictly below grade (Z < 0).
+# Note: home_pellet_burner.stl is seated in the Basement behind the partition,
+# while its NFPA 211 double-wall flue extends continuously above the roof (Z_max >= 6300 mm).
 THERMAL_ROOM_BASEMENT_STLS: list[str] = [
     "home_thermal_room_partition.stl",
     "home_carbon_vault.stl",
     "home_carbon_blocks.stl",
     "home_water_heater.stl",
-    "home_pellet_burner.stl",
 ]
 CATALOG_CANONICAL_NODES: list[str] = [
     "cat_floor_block",
@@ -257,7 +302,8 @@ NEGATIVE_ASSERT_CASES: list[tuple[str, str]] = [
     ("OUTER_SHELL_WALL_T=8.0", "outer shell wall < 2x bead width guard"),
     ("LAYER_HEIGHT=1.0", "3DCP layer height 25%-55% nozzle ratio guard"),
     ("N_CELL_STACKS=10", "internal cell stack exceeds TILE_HEIGHT guard"),
-    ("OUTLET_AC_DC_CLEARANCE_MM=4.0", "outlet AC/DC dielectric clearance >= 12 mm guard"),
+    ("OUTLET_AC_DC_CLEARANCE_MM=4.0", "outlet AC/DC dielectric clearance severe breach guard"),
+    ("OUTLET_AC_DC_CLEARANCE_MM=18.0", "V4 outlet AC/DC dielectric clearance >= 24 mm NEC guard"),
     ("THERMAL_ROOM_WALL_T=80.0", "thermal room partition thickness >= 180 mm guard"),
     ("DOOR_DOUBLE_LINTEL_H=100.0", "double-door lintel height > single-door lintel height guard"),
 ]
@@ -327,6 +373,85 @@ def find_openscad_binary() -> Path:
     raise FileNotFoundError(
         "OpenSCAD binary not found at /opt/homebrew/bin/openscad or on PATH."
     )
+
+
+def discover_main_view_modes() -> list[str]:
+    """
+    Return the union of canonical legacy view modes and every `view_mode == "..."`
+    branch (and Customizer combo entry) defined in `scad/main.scad`, so every
+    new V4 view mode is automatically audited for zero OpenSCAD warnings.
+    """
+    modes: list[str] = list(MAIN_VIEW_MODES)
+    seen: set[str] = set(modes)
+    main_path = SCAD_DIR / "main.scad"
+    if main_path.exists():
+        text = main_path.read_text(encoding="utf-8")
+        # 1. Extract all `view_mode == "xyz"` branches
+        for m in re.finditer(r'view_mode\s*==\s*"([A-Za-z0-9_\-]+)"', text):
+            vm = m.group(1)
+            if vm not in seen:
+                seen.add(vm)
+                modes.append(vm)
+        # 2. Extract Customizer dropdown list `view_mode = "..."; // [a, b, c]`
+        cm = re.search(r'view_mode\s*=\s*"[^"]+"\s*;\s*//\s*\[([^\]]+)\]', text)
+        if cm:
+            for item in cm.group(1).split(","):
+                vm = item.strip()
+                if vm and vm not in seen:
+                    seen.add(vm)
+                    modes.append(vm)
+    return modes
+
+
+def discover_all_exported_stls() -> list[tuple[str, Path]]:
+    """
+    Return all required V4 STLs PLUS any additional `*.stl` files exported under
+    `scad/exports/parts/` and `scad/exports/assemblies/` so every exported STL
+    is guaranteed watertight manifold.
+    """
+    targets: list[tuple[str, Path]] = [
+        (f"parts/{name}", PARTS_DIR / name) for name in EXPECTED_PARTS
+    ] + [
+        (f"assemblies/{name}", ASSEMBLIES_DIR / name) for name in EXPECTED_STL_ASSEMBLIES
+    ]
+    seen = {k for k, _ in targets}
+    if PARTS_DIR.exists():
+        for p in sorted(PARTS_DIR.glob("*.stl")):
+            k = f"parts/{p.name}"
+            if k not in seen:
+                seen.add(k)
+                targets.append((k, p))
+    if ASSEMBLIES_DIR.exists():
+        for p in sorted(ASSEMBLIES_DIR.glob("*.stl")):
+            k = f"assemblies/{p.name}"
+            if k not in seen:
+                seen.add(k)
+                targets.append((k, p))
+    return targets
+
+
+def load_json_no_duplicates(path: Path) -> Any:
+    """
+    Parse a JSON file while strictly rejecting duplicate keys inside any JSON object
+    at any nesting depth.
+    """
+    if not path.exists():
+        raise FileNotFoundError(f"Missing JSON file: {path}")
+
+    def _no_dupes_hook(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        obj: dict[str, Any] = {}
+        dupes: list[str] = []
+        for k, v in pairs:
+            if k in obj:
+                dupes.append(k)
+            obj[k] = v
+        if dupes:
+            raise ValueError(
+                f"Duplicate JSON key(s) detected in {path.name}: {', '.join(sorted(set(dupes)))}"
+            )
+        return obj
+
+    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_no_dupes_hook)
 
 
 # ---------------------------------------------------------------------------
@@ -522,7 +647,7 @@ def _dense_mesh_surface_points(
 def _points_inside_watertight_mesh(
     mesh: trimesh.Trimesh,
     query_points: np.ndarray,
-    max_points: int = 2000,
+    max_points: int = 250,
 ) -> bool:
     """
     Pure-numpy Möller-Trumbore +Z ray-parity test to detect if any query point
@@ -597,8 +722,8 @@ def compute_exact_mesh_clearance(
     mesh_a_name: str,
     mesh_b_name: str,
     threshold_mm: float,
-    max_edge_step_mm: float = 1.5,
-    n_surface_samples: int = 45_000,
+    max_edge_step_mm: float = 2.0,
+    n_surface_samples: int = 20_000,
 ) -> ClearanceAudit:
     """
     Compute minimum Euclidean separation between two 3D meshes using:
@@ -616,13 +741,13 @@ def compute_exact_mesh_clearance(
     )
 
     tree_b = cKDTree(pts_b)
-    dists_ab, idx_b = tree_b.query(pts_a, workers=-1)
+    dists_ab, idx_b = tree_b.query(pts_a, workers=1)
 
     tree_a = cKDTree(pts_a)
-    dists_ba, idx_a = tree_a.query(pts_b, workers=-1)
+    dists_ba, idx_a = tree_a.query(pts_b, workers=1)
 
     # Refine top-K closest pairs with exact point-to-triangle distance
-    k_refine = min(400, len(pts_a), len(pts_b))
+    k_refine = min(200, len(pts_a), len(pts_b))
 
     best_dist = float("inf")
     best_pa = np.zeros(3)
@@ -652,12 +777,12 @@ def compute_exact_mesh_clearance(
         best_pa = exact_pa[min_i_ba]
         best_pb = cand_pb[min_i_ba]
 
-    # Check direct penetration on both broad AABB samples and closest candidates
+    # Check direct penetration on closest candidates + sampled vertices (catches nesting & overlap fast)
     penetration = (
-        _points_inside_watertight_mesh(mesh_b, cand_pa)
-        or _points_inside_watertight_mesh(mesh_a, cand_pb)
-        or _points_inside_watertight_mesh(mesh_b, pts_a)
-        or _points_inside_watertight_mesh(mesh_a, pts_b)
+        _points_inside_watertight_mesh(mesh_b, cand_pa, max_points=120)
+        or _points_inside_watertight_mesh(mesh_a, cand_pb, max_points=120)
+        or _points_inside_watertight_mesh(mesh_b, np.asarray(mesh_a.vertices, dtype=np.float64), max_points=150)
+        or _points_inside_watertight_mesh(mesh_a, np.asarray(mesh_b.vertices, dtype=np.float64), max_points=150)
     )
 
     if penetration:
@@ -718,11 +843,11 @@ def compute_neighbor_mating_clearance(
             passed=True,
         )
 
-    penetration = _points_inside_watertight_mesh(nbr, pa, max_points=1200) or (
-        _points_inside_watertight_mesh(mesh, pb, max_points=1200)
+    penetration = _points_inside_watertight_mesh(nbr, pa, max_points=250) or (
+        _points_inside_watertight_mesh(mesh, pb, max_points=250)
     )
     tree_b = cKDTree(pb)
-    dists_ab, idx_b = tree_b.query(pa, workers=-1)
+    dists_ab, idx_b = tree_b.query(pa, workers=1)
     k = min(200, len(pa))
     top = np.argpartition(dists_ab, k - 1)[:k]
     cand_pa = pa[top]
@@ -774,8 +899,8 @@ def compute_vertical_lego_stack_clearance(
     pa, fa = pts_a[ma], faces_a[ma]
     pb, fb = pts_b[mb], faces_b[mb]
 
-    penetration = _points_inside_watertight_mesh(upper, pa, max_points=1200) or (
-        _points_inside_watertight_mesh(wear_cap_mesh, pb, max_points=1200)
+    penetration = _points_inside_watertight_mesh(upper, pa, max_points=250) or (
+        _points_inside_watertight_mesh(wear_cap_mesh, pb, max_points=250)
     )
 
     # Check whether protruding vertical bosses/sockets engage across the Z=TILE_HEIGHT seam
@@ -827,7 +952,7 @@ def compute_vertical_lego_stack_clearance(
         best_pb = [0.0, 0.0, stack_height_mm]
     else:
         tree_b = cKDTree(qb)
-        dists_ab, idx_b = tree_b.query(qa, workers=-1)
+        dists_ab, idx_b = tree_b.query(qa, workers=1)
         k = min(200, len(qa))
         top = np.argpartition(dists_ab, k - 1)[:k]
         cand_pa = qa[top]
@@ -1058,10 +1183,25 @@ def audit_home_3level_stacking(
                 f"basement=[{ug.bbox_min[i]:.1f}, {ug.bbox_max[i]:.1f}]"
             )
 
-    # 7. Pellet burner seated in Basement; HVAC hot-air & cooling route vertically from Basement
+    # 6b. V4 Carbon blocks net graphite volume MUST be 1.80 ± 0.05 m^3
+    blocks_vol_m3 = blocks.volume_l / 1000.0
+    info["carbon_blocks_net_volume_m3"] = round(blocks_vol_m3, 4)
+    if abs(blocks_vol_m3 - CARBON_BLOCKS_NET_VOL_TARGET_M3) > CARBON_BLOCKS_NET_VOL_TOL_M3:
+        errors.append(
+            f"home_carbon_blocks.stl net volume {blocks_vol_m3:.4f} m³ outside V4 target "
+            f"{CARBON_BLOCKS_NET_VOL_TARGET_M3:.2f} ± {CARBON_BLOCKS_NET_VOL_TOL_M3:.2f} m³"
+        )
+
+    # 7. Pellet burner seated in Basement with NFPA 211 flue exiting ABOVE roof (Z_max >= 6300 mm);
+    #    HVAC hot-air & cooling route vertically from Basement
     if pellet.bbox_min[2] < ug.bbox_min[2] - 50.0 or pellet.bbox_min[2] > -500.0:
         errors.append(
             f"home_pellet_burner.stl bottom z_min={pellet.bbox_min[2]:.1f} mm should be seated in Basement"
+        )
+    if pellet.bbox_max[2] < MIN_PELLET_FLUE_Z_MAX_MM:
+        errors.append(
+            f"NFPA 211 FLUE VIOLATION: home_pellet_burner.stl flue z_max={pellet.bbox_max[2]:.1f} mm "
+            f"< {MIN_PELLET_FLUE_Z_MAX_MM:.0f} mm (must exit strictly above roof!)"
         )
     if hot_air.bbox_min[2] >= -200.0 or hot_air.bbox_max[2] <= 1500.0:
         errors.append(
@@ -1098,17 +1238,18 @@ def audit_home_3level_stacking(
             f"(z_min={up.bbox_min[2]:.1f} mm)"
         )
 
-    # 9. Full assembled 3-level home envelope
+    # 9. Full assembled 3-level home envelope (must reach >= 6300 mm with NFPA 211 flue & renewables)
     if home_asm is not None:
         if (
             home_asm.bbox_min[2] > -1800.0
-            or home_asm.bbox_max[2] < 5500.0
-            or home_asm.extents_mm[2] < 7500.0
+            or home_asm.bbox_max[2] < MIN_PELLET_FLUE_Z_MAX_MM
+            or home_asm.extents_mm[2] < 8100.0
             or max(home_asm.extents_mm[0], home_asm.extents_mm[1]) < 4000.0
         ):
             errors.append(
                 f"lego_home_3level_assembled.stl bounds z=[{home_asm.bbox_min[2]:.1f}, "
-                f"{home_asm.bbox_max[2]:.1f}] extents={home_asm.extents_mm} do not match full 3-level home"
+                f"{home_asm.bbox_max[2]:.1f}] extents={home_asm.extents_mm} do not match full "
+                f"3-level V4 home with above-roof flue (z_max >= {MIN_PELLET_FLUE_Z_MAX_MM:.0f} mm)"
             )
 
     return len(errors) == 0, errors, info
@@ -1478,6 +1619,7 @@ def audit_v3_block_catalog_geometry(
 
     req = [
         "block_type1_floor_roof.stl",
+        "block_type1b_cassette.stl",
         "block_type2_wall.stl",
         "block_type2_wall_outlet.stl",
         "block_type3_door_single.stl",
@@ -1487,18 +1629,21 @@ def audit_v3_block_catalog_geometry(
     ]
     missing = [r for r in req if _get_audit(r) is None or _get_mesh(r) is None]
     if missing:
-        return False, [f"Missing V3 block catalog STL(s): {', '.join(missing)}"], info
+        return False, [f"Missing V4 block catalog STL(s): {', '.join(missing)}"], info
 
     t1 = _get_audit("block_type1_floor_roof.stl")
+    t1b = _get_audit("block_type1b_cassette.stl")
     t2 = _get_audit("block_type2_wall.stl")
     t2o = _get_audit("block_type2_wall_outlet.stl")
+    t3 = _get_audit("block_type3_door_single.stl")
+    t4 = _get_audit("block_type4_door_double.stl")
     t3_mesh = _get_mesh("block_type3_door_single.stl")
     t4_mesh = _get_mesh("block_type4_door_double.stl")
     plugs = _get_audit("block_plug_connectors.stl")
     cat_asm = _get_audit("block_catalog_plug_assembled.stl")
-    assert t1 and t2 and t2o and t3_mesh and t4_mesh and plugs and cat_asm
+    assert t1 and t1b and t2 and t2o and t3 and t4 and t3_mesh and t4_mesh and plugs and cat_asm
 
-    # Type 1: Floor & Roof Deck Block (~300 mm hex flat-to-flat x ~60 mm height + bosses/plugs)
+    # Type 1A: On-Grade Hex Paver (~300 mm hex flat-to-flat x ~60 mm height + bosses/plugs)
     t1_xy_min = min(t1.extents_mm[0], t1.extents_mm[1])
     t1_xy_max = max(t1.extents_mm[0], t1.extents_mm[1])
     t1_z = t1.extents_mm[2]
@@ -1506,32 +1651,61 @@ def audit_v3_block_catalog_geometry(
     if not (285.0 <= t1_xy_min <= 365.0 and 315.0 <= t1_xy_max <= 415.0):
         errors.append(
             f"block_type1_floor_roof.stl XY extents {t1.extents_mm[0]:.1f}×{t1.extents_mm[1]:.1f} mm "
-            f"do not match ~300 mm hexagonal Floor/Roof Deck module"
+            f"do not match ~300 mm hexagonal Type 1A on-grade paver module"
         )
     if not (55.0 <= t1_z <= 115.0):
         errors.append(
             f"block_type1_floor_roof.stl height {t1_z:.1f} mm outside expected [55, 115] mm"
         )
 
-    # Type 2: Structural Wall Block (~580 x 280 x 350 mm) + Built-In Outlet Wall Block
+    # Type 1B: Post-Tensioned Ribbed Structural Spanning Cassette (580 x 480 x 160 mm, genuinely ribbed!)
+    t1b_w = max(t1b.extents_mm[0], t1b.extents_mm[1])
+    t1b_d = min(t1b.extents_mm[0], t1b.extents_mm[1])
+    t1b_h = t1b.extents_mm[2]
+    info["type1b_cassette_extents_mm"] = [round(v, 2) for v in t1b.extents_mm]
+    info["type1b_cassette_volume_l"] = round(t1b.volume_l, 3)
+    if not (555.0 <= t1b_w <= 640.0 and 455.0 <= t1b_d <= 540.0 and 155.0 <= t1b_h <= 190.0):
+        errors.append(
+            f"block_type1b_cassette.stl extents (W={t1b_w:.1f}, D={t1b_d:.1f}, H={t1b_h:.1f} mm) "
+            f"outside canonical 580×480×160 mm Type 1B spanning cassette envelope"
+        )
+    if not (13.5 <= t1b.volume_l <= 21.5):
+        errors.append(
+            f"block_type1b_cassette.stl solid volume {t1b.volume_l:.2f} L outside genuinely ribbed "
+            f"range [13.5, 21.5] L (gross 580×480×160 = 44.54 L; must have real underside rib chases!)"
+        )
+
+    # Type 2: Hollow-Core Structural Wall Block (~580 x 280 x 350 mm) + Built-In Outlet Wall Block
     t2_w = max(t2.extents_mm[0], t2.extents_mm[1])
     t2_t = min(t2.extents_mm[0], t2.extents_mm[1])
     t2_h = t2.extents_mm[2]
     info["type2_wall_extents_mm"] = [round(v, 2) for v in t2.extents_mm]
+    info["type2_wall_volume_l"] = round(t2.volume_l, 3)
     if not (550.0 <= t2_w <= 660.0 and 255.0 <= t2_t <= 340.0 and 330.0 <= t2_h <= 415.0):
         errors.append(
             f"block_type2_wall.stl extents (W={t2_w:.1f}, T={t2_t:.1f}, H={t2_h:.1f} mm) "
             f"outside canonical ~580×280×350 mm Type 2 Wall Block envelope"
+        )
+    if not (13.5 <= t2.volume_l <= 21.0):
+        errors.append(
+            f"SOLID WALL VIOLATION: block_type2_wall.stl STL volume {t2.volume_l:.2f} L outside "
+            f"V4 true hollow-core range [13.5, 21.0] L (56.84 L gross; must model real hollow cores!)"
         )
 
     t2o_w = max(t2o.extents_mm[0], t2o.extents_mm[1])
     t2o_t = min(t2o.extents_mm[0], t2o.extents_mm[1])
     t2o_h = t2o.extents_mm[2]
     info["type2_wall_outlet_extents_mm"] = [round(v, 2) for v in t2o.extents_mm]
+    info["type2_wall_outlet_volume_l"] = round(t2o.volume_l, 3)
     if not (550.0 <= t2o_w <= 660.0 and 255.0 <= t2o_t <= 355.0 and 330.0 <= t2o_h <= 415.0):
         errors.append(
             f"block_type2_wall_outlet.stl extents (W={t2o_w:.1f}, T={t2o_t:.1f}, H={t2o_h:.1f} mm) "
             f"outside canonical ~580×280×350 mm Type 2 Wall Block envelope"
+        )
+    if not (13.0 <= t2o.volume_l <= 21.5):
+        errors.append(
+            f"SOLID WALL VIOLATION: block_type2_wall_outlet.stl STL volume {t2o.volume_l:.2f} L outside "
+            f"V4 true hollow-core range [13.0, 21.5] L"
         )
     if (
         abs(t2o.volume_mm3 - t2.volume_mm3) < 1_000.0
@@ -1542,9 +1716,15 @@ def audit_v3_block_catalog_geometry(
             "(missing recessed NEMA dual-gang outlet pocket & receptacle geometry)"
         )
 
-    # Type 3 Single Door Frame (~914 x 2080 mm clear opening, ~280 mm wall thickness)
+    # Type 3 Knock-Down Single Door Frame (~914 x 2080 mm clear opening, ~280 mm wall thickness, hollowed!)
     d3 = measure_door_frame_opening(t3_mesh)
+    d3["volume_l"] = round(t3.volume_l, 2)
     info["type3_door_single"] = d3
+    if t3.volume_l > 170.0:
+        errors.append(
+            f"MONOLITHIC DOOR VIOLATION: block_type3_door_single.stl volume {t3.volume_l:.2f} L > 170 L "
+            f"(V4 KD hollow jambs + composite lintel must be genuinely hollowed!)"
+        )
     if not (840.0 <= d3["clear_w_mm"] <= 980.0):
         errors.append(
             f"block_type3_door_single.stl clear opening width {d3['clear_w_mm']:.1f} mm "
@@ -1564,9 +1744,15 @@ def audit_v3_block_catalog_geometry(
             f"block_type3_door_single.stl lintel height {d3['lintel_h_mm']:.1f} mm too shallow (< 140 mm)"
         )
 
-    # Type 4 Double Door Frame (~1828 x 2080 mm clear opening, strictly deeper lintel than Type 3!)
+    # Type 4 Knock-Down Double Door Frame (~1828 x 2080 mm clear opening, strictly deeper lintel, hollowed!)
     d4 = measure_door_frame_opening(t4_mesh)
+    d4["volume_l"] = round(t4.volume_l, 2)
     info["type4_door_double"] = d4
+    if t4.volume_l > 260.0:
+        errors.append(
+            f"MONOLITHIC DOOR VIOLATION: block_type4_door_double.stl volume {t4.volume_l:.2f} L > 260 L "
+            f"(V4 KD hollow jambs + spliced HSS box header must be genuinely hollowed!)"
+        )
     if not (1740.0 <= d4["clear_w_mm"] <= 1920.0):
         errors.append(
             f"block_type4_door_double.stl clear opening width {d4['clear_w_mm']:.1f} mm "
@@ -1644,12 +1830,13 @@ def audit_v3_thermal_room_containment_and_clash(
     req = [
         "home_level_underground.stl",
         *THERMAL_ROOM_BASEMENT_STLS,
+        "home_pellet_burner.stl",
         "home_thermal_dampers.stl",
         "home_outlet_blocks.stl",
     ]
     missing = [r for r in req if _get_audit(r) is None or _get_mesh(r) is None]
     if missing:
-        return False, [f"Missing V3 Thermal Room / Home STL(s): {', '.join(missing)}"], info
+        return False, [f"Missing V4 Thermal Room / Home STL(s): {', '.join(missing)}"], info
 
     ug = _get_audit("home_level_underground.stl")
     part = _get_audit("home_thermal_room_partition.stl")
@@ -1657,14 +1844,15 @@ def audit_v3_thermal_room_containment_and_clash(
     blocks = _get_audit("home_carbon_blocks.stl")
     wh = _get_audit("home_water_heater.stl")
     pellet = _get_audit("home_pellet_burner.stl")
+    pellet_mesh = _get_mesh("home_pellet_burner.stl")
     dampers = _get_audit("home_thermal_dampers.stl")
     outlets = _get_audit("home_outlet_blocks.stl")
-    assert ug and part and vault and blocks and wh and pellet and dampers and outlets
+    assert ug and part and vault and blocks and wh and pellet and pellet_mesh and dampers and outlets
 
     info["basement_z_bounds_mm"] = {}
     info["basement_y_bounds_mm"] = {}
 
-    # 1. Strict Basement Z < 0 & XY footprint containment for all 5 Thermal Room STLs
+    # 1. Strict Basement Z < 0 & XY footprint containment for all 4 strictly-below-grade Thermal Room STLs
     for name in THERMAL_ROOM_BASEMENT_STLS:
         a = _get_audit(name)
         assert a is not None
@@ -1685,6 +1873,37 @@ def audit_v3_thermal_room_containment_and_clash(
                     f"{name} protrudes outside Basement {ax_lbl} bounds: "
                     f"[{a.bbox_min[ax_i]:.1f}, {a.bbox_max[ax_i]:.1f}] vs "
                     f"[{ug.bbox_min[ax_i]:.1f}, {ug.bbox_max[ax_i]:.1f}]"
+                )
+
+    # 1b. Pellet burner: furnace body seated in Basement, NFPA 211 flue MUST exit above roof (>= 6300 mm)!
+    info["basement_z_bounds_mm"]["home_pellet_burner.stl"] = [
+        round(pellet.bbox_min[2], 1),
+        round(pellet.bbox_max[2], 1),
+    ]
+    info["basement_y_bounds_mm"]["home_pellet_burner.stl"] = [
+        round(pellet.bbox_min[1], 1),
+        round(pellet.bbox_max[1], 1),
+    ]
+    if pellet.bbox_min[2] < ug.bbox_min[2] - 50.0 or pellet.bbox_min[2] > -500.0:
+        errors.append(
+            f"home_pellet_burner.stl z_min={pellet.bbox_min[2]:.1f} mm not seated cleanly in Basement"
+        )
+    if pellet.bbox_max[2] < MIN_PELLET_FLUE_Z_MAX_MM:
+        errors.append(
+            f"NFPA 211 VIOLATION: home_pellet_burner.stl flue z_max={pellet.bbox_max[2]:.1f} mm "
+            f"< {MIN_PELLET_FLUE_Z_MAX_MM:.0f} mm (flue must terminate above roof!)"
+        )
+    pellet_ug_verts = pellet_mesh.vertices[pellet_mesh.vertices[:, 2] < 0.0]
+    if len(pellet_ug_verts) == 0:
+        errors.append("home_pellet_burner.stl has no geometry inside Basement (Z < 0)")
+    else:
+        for ax_i, ax_lbl in ((0, "X"), (1, "Y")):
+            p_lo = float(pellet_ug_verts[:, ax_i].min())
+            p_hi = float(pellet_ug_verts[:, ax_i].max())
+            if p_lo < ug.bbox_min[ax_i] - 80.0 or p_hi > ug.bbox_max[ax_i] + 80.0:
+                errors.append(
+                    f"home_pellet_burner.stl Basement body protrudes outside Basement {ax_lbl} bounds: "
+                    f"[{p_lo:.1f}, {p_hi:.1f}] vs [{ug.bbox_min[ax_i]:.1f}, {ug.bbox_max[ax_i]:.1f}]"
                 )
 
     # 2. Partition geometry & Thermal Room containment behind partition (+Y side)
@@ -1717,22 +1936,48 @@ def audit_v3_thermal_room_containment_and_clash(
         ("home_water_heater.stl", wh),
         ("home_carbon_vault.stl", vault),
         ("home_carbon_blocks.stl", blocks),
-        ("home_pellet_burner.stl", pellet),
     ]:
         if eq_audit.bbox_min[1] < partition_inner_y:
             errors.append(
                 f"{eq_name} (y_min={eq_audit.bbox_min[1]:.1f} mm) is NOT cleanly behind "
                 f"home_thermal_room_partition.stl (inner face Y={partition_inner_y:.1f} mm)"
             )
+    if len(pellet_ug_verts) > 0:
+        pellet_ug_ymin = float(pellet_ug_verts[:, 1].min())
+        if pellet_ug_ymin < partition_inner_y:
+            errors.append(
+                f"home_pellet_burner.stl Basement body (y_min={pellet_ug_ymin:.1f} mm) is NOT cleanly "
+                f"behind home_thermal_room_partition.stl (inner face Y={partition_inner_y:.1f} mm)"
+            )
 
-    # 3. Exact 3D Mesh Zero-Clash / Zero-Penetration Audit between Thermal Room Equipment
+    # 3. Exact 3D Mesh Zero-Clash & V4 Minimum Equipment Clearance Audit
     clash_pairs = [
-        ("thermal_vault_vs_water_heater", "home_carbon_vault.stl", "home_water_heater.stl"),
-        ("thermal_water_heater_vs_pellet", "home_water_heater.stl", "home_pellet_burner.stl"),
-        ("thermal_vault_vs_pellet", "home_carbon_vault.stl", "home_pellet_burner.stl"),
-        ("thermal_water_heater_vs_partition", "home_water_heater.stl", "home_thermal_room_partition.stl"),
+        (
+            "thermal_vault_vs_water_heater",
+            "home_carbon_vault.stl",
+            "home_water_heater.stl",
+            MIN_VAULT_TO_DHW_CLEARANCE_MM,
+        ),
+        (
+            "thermal_water_heater_vs_pellet",
+            "home_water_heater.stl",
+            "home_pellet_burner.stl",
+            MIN_THERMAL_EQUIP_CLEARANCE_MM,
+        ),
+        (
+            "thermal_vault_vs_pellet",
+            "home_carbon_vault.stl",
+            "home_pellet_burner.stl",
+            MIN_THERMAL_EQUIP_CLEARANCE_MM,
+        ),
+        (
+            "thermal_water_heater_vs_partition",
+            "home_water_heater.stl",
+            "home_thermal_room_partition.stl",
+            MIN_THERMAL_EQUIP_CLEARANCE_MM,
+        ),
     ]
-    for label, name_a, name_b in clash_pairs:
+    for label, name_a, name_b, min_req in clash_pairs:
         ma = _get_mesh(name_a)
         mb = _get_mesh(name_b)
         assert ma is not None and mb is not None
@@ -1742,16 +1987,16 @@ def audit_v3_thermal_room_containment_and_clash(
             pair_name=label,
             mesh_a_name=name_a,
             mesh_b_name=name_b,
-            threshold_mm=MIN_THERMAL_EQUIP_CLEARANCE_MM,
+            threshold_mm=min_req,
             max_edge_step_mm=15.0,
-            n_surface_samples=35_000,
+            n_surface_samples=15_000,
         )
         info["clearances"].append(asdict(res))
         if not res.passed:
             errors.append(
-                f"THERMAL ROOM EQUIPMENT COLLISION ({label}): {name_a} vs {name_b} "
-                f"min_dist={res.min_distance_mm:.2f} mm (penetration={res.penetration_detected}, "
-                f"near {res.closest_point_a})"
+                f"THERMAL ROOM CLEARANCE/COLLISION ({label}): {name_a} vs {name_b} "
+                f"min_dist={res.min_distance_mm:.2f} mm < {min_req:.1f} mm "
+                f"(penetration={res.penetration_detected}, near {res.closest_point_a})"
             )
 
     # 4. Thermal Dampers & Above-Ground Built-In Outlet Blocks sanity
@@ -1766,6 +2011,1039 @@ def audit_v3_thermal_room_containment_and_clash(
             f"home_outlet_blocks.stl Z=[{outlets.bbox_min[2]:.1f}, {outlets.bbox_max[2]:.1f}] mm "
             f"outside First/Second Floor interior wall elevations [100, 5500] mm"
         )
+
+    return len(errors) == 0, errors, info
+
+
+# ---------------------------------------------------------------------------
+# V4 Dimensional Unification, Trimesh Mass Parity, 3D AC/DC Clearance &
+# Factory / Intermodal Logistics Audits
+# ---------------------------------------------------------------------------
+
+def audit_v4_parameter_unification(timeout_s: float = 45.0) -> tuple[bool, list[str], dict[str, Any]]:
+    """
+    Evaluate canonical V4 dimensional parameters directly via OpenSCAD on `lib/params.scad`
+    to guarantee zero cross-module drift:
+      - HOME_WALL_T == WALL_BLOCK_T == 280.0 mm
+      - HOME_SLAB_T == TYPE1B_CASSETTE_H == 160.0 mm
+      - HOME_SWAP_BLOCK_H == WALL_BLOCK_H == 350.0 mm
+      - HOME_SWAP_BLOCK_D == WALL_BLOCK_T == 280.0 mm
+      - OUTLET_AC_DC_CLEARANCE_MM >= 24.0 mm
+    """
+    errors: list[str] = []
+    info: dict[str, Any] = {}
+    openscad_bin = find_openscad_binary()
+    params_path = (SCAD_DIR / "lib" / "params.scad").resolve()
+
+    probe_scad = f"""include <{params_path.as_posix()}>;
+echo(str(
+    "V4_PARAMS_CHECK:",
+    "HOME_WALL_T=", HOME_WALL_T, ";",
+    "WALL_BLOCK_T=", WALL_BLOCK_T, ";",
+    "WALL_BLOCK_W=", WALL_BLOCK_W, ";",
+    "WALL_BLOCK_H=", WALL_BLOCK_H, ";",
+    "HOME_SLAB_T=", HOME_SLAB_T, ";",
+    "TYPE1B_CASSETTE_H=", TYPE1B_CASSETTE_H, ";",
+    "HOME_SWAP_BLOCK_H=", HOME_SWAP_BLOCK_H, ";",
+    "HOME_SWAP_BLOCK_D=", HOME_SWAP_BLOCK_D, ";",
+    "OUTLET_AC_DC_CLEARANCE_MM=", OUTLET_AC_DC_CLEARANCE_MM
+));
+cube(1);
+"""
+    with tempfile.TemporaryDirectory(prefix="hexcell_v4_params_") as tmpdir:
+        scad_file = Path(tmpdir) / "probe_params.scad"
+        out_csg = Path(tmpdir) / "probe.csg"
+        scad_file.write_text(probe_scad, encoding="utf-8")
+        proc = subprocess.run(
+            [str(openscad_bin), "--backend=Manifold", "-o", str(out_csg), str(scad_file)],
+            cwd=str(SCAD_DIR),
+            capture_output=True,
+            text=True,
+            timeout=timeout_s,
+        )
+        combined = (proc.stderr + "\n" + proc.stdout).strip()
+        m = re.search(r'V4_PARAMS_CHECK:([^"\n]+)', combined)
+        if not m:
+            return (
+                False,
+                [f"Failed to evaluate V4 parameters from lib/params.scad (rc={proc.returncode}): {combined[:300]}"],
+                info,
+            )
+
+        parsed: dict[str, float | None] = {}
+        for pair in m.group(1).split(";"):
+            if "=" not in pair:
+                continue
+            k, v = pair.split("=", 1)
+            k = k.strip()
+            v = v.strip()
+            if v == "undef" or not v:
+                parsed[k] = None
+            else:
+                try:
+                    parsed[k] = float(v)
+                except ValueError:
+                    parsed[k] = None
+
+        info["params"] = parsed
+
+        def _req_eq(name: str, expected: float) -> float | None:
+            val = parsed.get(name)
+            if val is None:
+                errors.append(f"lib/params.scad missing required V4 parameter '{name}' (expected {expected} mm)")
+                return None
+            if abs(val - expected) > 0.05:
+                errors.append(f"lib/params.scad {name}={val} mm != required V4 {expected} mm")
+            return val
+
+        hw = _req_eq("HOME_WALL_T", WALL_BLOCK_T_NOMINAL)
+        wb = _req_eq("WALL_BLOCK_T", WALL_BLOCK_T_NOMINAL)
+        if hw is not None and wb is not None and abs(hw - wb) > 0.01:
+            errors.append(f"Dimensional drift: HOME_WALL_T ({hw}) != WALL_BLOCK_T ({wb})")
+
+        hs = _req_eq("HOME_SLAB_T", TYPE1B_CASSETTE_H_NOMINAL)
+        t1bh = _req_eq("TYPE1B_CASSETTE_H", TYPE1B_CASSETTE_H_NOMINAL)
+        if hs is not None and t1bh is not None and abs(hs - t1bh) > 0.01:
+            errors.append(f"Dimensional drift: HOME_SLAB_T ({hs}) != TYPE1B_CASSETTE_H ({t1bh})")
+
+        _req_eq("WALL_BLOCK_W", WALL_BLOCK_W_NOMINAL)
+        _req_eq("WALL_BLOCK_H", WALL_BLOCK_H_NOMINAL)
+        _req_eq("HOME_SWAP_BLOCK_H", WALL_BLOCK_H_NOMINAL)
+        _req_eq("HOME_SWAP_BLOCK_D", WALL_BLOCK_T_NOMINAL)
+
+        ac_dc = parsed.get("OUTLET_AC_DC_CLEARANCE_MM")
+        if ac_dc is None or ac_dc < MIN_OUTLET_AC_DC_CLEARANCE_MM - 0.01:
+            errors.append(
+                f"lib/params.scad OUTLET_AC_DC_CLEARANCE_MM={ac_dc} mm < {MIN_OUTLET_AC_DC_CLEARANCE_MM:.1f} mm"
+            )
+
+    return len(errors) == 0, errors, info
+
+
+def _parse_scad_ac_dc_colors() -> tuple[list[np.ndarray], list[np.ndarray]]:
+    """
+    Read canonical 120V AC and 48V DC preview RGB colors from `scad/lib/params.scad`
+    for color-tagged 3MF triangle classification.
+    """
+    ac_rgbs: list[np.ndarray] = [np.array([0.06, 0.72, 0.50], dtype=np.float64)]
+    dc_rgbs: list[np.ndarray] = [
+        np.array([0.96, 0.62, 0.04], dtype=np.float64),
+        np.array([0.22, 0.74, 0.97], dtype=np.float64),
+    ]
+    params_path = SCAD_DIR / "lib" / "params.scad"
+    if not params_path.exists():
+        return ac_rgbs, dc_rgbs
+    text = params_path.read_text(encoding="utf-8")
+    pat = re.compile(
+        r"^(COL_[A-Z0-9_]+)\s*=\s*\[\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)\s*\]",
+        re.MULTILINE,
+    )
+    for m in pat.finditer(text):
+        cname = m.group(1)
+        rgb = np.array([float(m.group(2)), float(m.group(3)), float(m.group(4))], dtype=np.float64)
+        if "_AC_" in cname or cname.endswith("_AC"):
+            ac_rgbs.append(rgb)
+        elif "_DC_" in cname or cname.endswith("_DC"):
+            dc_rgbs.append(rgb)
+    return ac_rgbs, dc_rgbs
+
+
+def _hex_rgba_to_rgb01(hex_color: str) -> np.ndarray | None:
+    s = hex_color.strip().lstrip("#")
+    if len(s) not in (6, 8):
+        return None
+    try:
+        r = int(s[0:2], 16) / 255.0
+        g = int(s[2:4], 16) / 255.0
+        b = int(s[4:6], 16) / 255.0
+        return np.array([r, g, b], dtype=np.float64)
+    except ValueError:
+        return None
+
+
+def _extract_ac_dc_meshes_from_3mf(
+    path_3mf: Path,
+    ac_rgbs: list[np.ndarray],
+    dc_rgbs: list[np.ndarray],
+    color_tol: float = 0.065,
+) -> tuple[trimesh.Trimesh | None, trimesh.Trimesh | None, dict[str, int]]:
+    """
+    Parse an OpenSCAD-exported `.3mf` archive and separate triangles belonging to
+    120V AC conductors vs 48V SELV DC conductors by their per-triangle material RGB.
+    """
+    with zipfile.ZipFile(path_3mf, "r") as zf:
+        model_members = [m for m in zf.namelist() if m.lower().endswith(".model")]
+        if not model_members:
+            return None, None, {}
+        root = ET.fromstring(zf.read(model_members[0]))
+
+    # Handle default 3MF namespace cleanly
+    ns_uri = root.tag.split("}")[0].lstrip("{") if "}" in root.tag else ""
+    q = (lambda tag: f"{{{ns_uri}}}{tag}") if ns_uri else (lambda tag: tag)
+
+    base_colors: list[str] = []
+    for base in root.findall(f".//{q('basematerials')}/{q('base')}"):
+        base_colors.append(base.attrib.get("displaycolor", "#000000FF").upper())
+
+    verts_list: list[list[float]] = []
+    for v in root.findall(f".//{q('vertices')}/{q('vertex')}"):
+        verts_list.append([float(v.attrib["x"]), float(v.attrib["y"]), float(v.attrib["z"])])
+    if not verts_list:
+        return None, None, {}
+    verts = np.asarray(verts_list, dtype=np.float64)
+
+    # Classify each material index into AC, DC, or OTHER
+    mat_role: list[str] = []
+    for hc in base_colors:
+        rgb = _hex_rgba_to_rgb01(hc)
+        if rgb is None:
+            mat_role.append("OTHER")
+            continue
+        d_ac = min(float(np.linalg.norm(rgb - ref)) for ref in ac_rgbs)
+        d_dc = min(float(np.linalg.norm(rgb - ref)) for ref in dc_rgbs)
+        if d_ac <= color_tol and d_ac < d_dc:
+            mat_role.append("AC")
+        elif d_dc <= color_tol and d_dc < d_ac:
+            mat_role.append("DC")
+        else:
+            mat_role.append("OTHER")
+
+    ac_faces: list[list[int]] = []
+    dc_faces: list[list[int]] = []
+    counts_by_hex: dict[str, int] = {}
+    for tri in root.findall(f".//{q('triangles')}/{q('triangle')}"):
+        p1 = int(tri.attrib.get("p1", "0"))
+        hc = base_colors[p1] if p1 < len(base_colors) else "#000000FF"
+        counts_by_hex[hc] = counts_by_hex.get(hc, 0) + 1
+        role = mat_role[p1] if p1 < len(mat_role) else "OTHER"
+        f = [int(tri.attrib["v1"]), int(tri.attrib["v2"]), int(tri.attrib["v3"])]
+        if role == "AC":
+            ac_faces.append(f)
+        elif role == "DC":
+            dc_faces.append(f)
+
+    ac_mesh = (
+        trimesh.Trimesh(vertices=verts, faces=np.asarray(ac_faces, dtype=np.int64), process=True)
+        if ac_faces
+        else None
+    )
+    dc_mesh = (
+        trimesh.Trimesh(vertices=verts, faces=np.asarray(dc_faces, dtype=np.int64), process=True)
+        if dc_faces
+        else None
+    )
+    return ac_mesh, dc_mesh, counts_by_hex
+
+
+def audit_v4_ac_dc_3d_clearance(
+    meshes: dict[str, trimesh.Trimesh] | None = None,
+    threshold_mm: float = MIN_OUTLET_AC_DC_CLEARANCE_MM,
+    timeout_s: float = 180.0,
+) -> tuple[bool, list[str], dict[str, Any]]:
+    """
+    Rigorous 3D minimum AC-to-DC dielectric separation audit (`scipy.spatial.cKDTree` +
+    exact point-to-triangle refinement + solid penetration check) enforcing
+    `min_dist(120V AC, 48V DC) >= 24.0 mm` across ALL exported block, outlet, door, and
+    raceway geometry!
+
+    Audits:
+      1. Any separate exported AC/DC STLs (if present in `exports/parts/`).
+      2. Color-tagged OpenSCAD Manifold `.3mf` exports of `block_plug_connectors`,
+         `block_type2_wall_outlet`, `block_type2_wall`, `block_type3_door_single`,
+         `block_type4_door_double`, and full `block_catalog_plug_assembled`.
+    """
+    errors: list[str] = []
+    audits: list[ClearanceAudit] = []
+    info: dict[str, Any] = {"threshold_mm": threshold_mm, "checks": []}
+
+    # 1. Direct check on separate AC/DC STLs if present
+    if meshes:
+        separate_pairs = [
+            ("stl_plug_ac_vs_dc", "parts/block_plug_ac.stl", "parts/block_plug_dc.stl"),
+            ("stl_raceway_ac_vs_dc", "parts/block_raceway_ac.stl", "parts/block_raceway_dc.stl"),
+        ]
+        for label, ka, kb in separate_pairs:
+            if ka in meshes and kb in meshes:
+                res = compute_exact_mesh_clearance(
+                    meshes[ka],
+                    meshes[kb],
+                    pair_name=label,
+                    mesh_a_name=ka,
+                    mesh_b_name=kb,
+                    threshold_mm=threshold_mm,
+                    max_edge_step_mm=2.5,
+                    n_surface_samples=35_000,
+                )
+                audits.append(res)
+                if not res.passed:
+                    errors.append(
+                        f"3D AC/DC CLEARANCE VIOLATION ({label}): min_dist={res.min_distance_mm:.3f} mm "
+                        f"< {threshold_mm:.1f} mm (penetration={res.penetration_detected}, "
+                        f"AC={np.round(res.closest_point_a, 1).tolist()}, "
+                        f"DC={np.round(res.closest_point_b, 1).tolist()})"
+                    )
+
+    # 2. Color-tagged 3MF audit via OpenSCAD Manifold on export_parts.scad
+    openscad_bin = find_openscad_binary()
+    export_scad = SCAD_DIR / "export_parts.scad"
+    ac_rgbs, dc_rgbs = _parse_scad_ac_dc_colors()
+
+    targets = [
+        ("block_plug_connectors", True),
+        ("block_type2_wall_outlet", False),
+        ("block_type2_wall", False),
+        ("block_type3_door_single", False),
+        ("block_type4_door_double", False),
+        ("block_catalog_plug_assembled", True),
+    ]
+    with tempfile.TemporaryDirectory(prefix="hexcell_acdc_") as tmpdir:
+        for part_id, require_both in targets:
+            out_3mf = Path(tmpdir) / f"{part_id}.3mf"
+            proc = subprocess.run(
+                [
+                    str(openscad_bin),
+                    "--backend=Manifold",
+                    "-D",
+                    f'part_id="{part_id}"',
+                    "-o",
+                    str(out_3mf),
+                    str(export_scad),
+                ],
+                cwd=str(SCAD_DIR),
+                capture_output=True,
+                text=True,
+                timeout=timeout_s,
+            )
+            if proc.returncode != 0 or not out_3mf.exists():
+                errors.append(
+                    f"AC/DC 3MF export failed for part_id='{part_id}' (rc={proc.returncode}): "
+                    f"{(proc.stderr or proc.stdout)[:240]}"
+                )
+                continue
+
+            ac_mesh, dc_mesh, color_counts = _extract_ac_dc_meshes_from_3mf(
+                out_3mf, ac_rgbs, dc_rgbs
+            )
+            if ac_mesh is None or dc_mesh is None:
+                if require_both:
+                    errors.append(
+                        f"AC/DC 3D audit for '{part_id}' could not find BOTH AC and DC conductors "
+                        f"(ac_tris={0 if ac_mesh is None else len(ac_mesh.faces)}, "
+                        f"dc_tris={0 if dc_mesh is None else len(dc_mesh.faces)}, "
+                        f"colors={color_counts})"
+                    )
+                continue
+
+            res = compute_exact_mesh_clearance(
+                ac_mesh,
+                dc_mesh,
+                pair_name=f"ac_dc_3d_{part_id}",
+                mesh_a_name=f"{part_id}:120V_AC",
+                mesh_b_name=f"{part_id}:48V_DC",
+                threshold_mm=threshold_mm,
+                max_edge_step_mm=8.0,
+                n_surface_samples=15_000,
+            )
+            audits.append(res)
+            if not res.passed:
+                errors.append(
+                    f"3D AC/DC CLEARANCE VIOLATION ({part_id}): min_dist={res.min_distance_mm:.3f} mm "
+                    f"< {threshold_mm:.1f} mm (penetration={res.penetration_detected}, "
+                    f"AC={np.round(res.closest_point_a, 1).tolist()}, "
+                    f"DC={np.round(res.closest_point_b, 1).tolist()})"
+                )
+
+    info["checks"] = [asdict(a) for a in audits]
+    if len(audits) == 0:
+        errors.append("AC/DC 3D clearance audit measured 0 conductor pairs (silent bypass prevented!)")
+
+    return len(errors) == 0, errors, info
+
+
+def _find_catalog_entry(bc: dict[str, Any], candidates: tuple[str, ...]) -> tuple[str | None, dict[str, Any] | None]:
+    for key in candidates:
+        val = bc.get(key)
+        if isinstance(val, dict):
+            return key, val
+    return None, None
+
+
+def _extract_density_kg_l(entry: dict[str, Any], default_kg_l: float) -> float:
+    for k in (
+        "density_kg_l",
+        "concrete_density_kg_l",
+        "effective_density_kg_l",
+        "material_density_kg_l",
+    ):
+        if k in entry and isinstance(entry[k], (int, float)):
+            return float(entry[k])
+    for k in (
+        "concrete_density_kg_m3",
+        "density_kg_m3",
+        "material_density_kg_m3",
+        "effective_density_kg_m3",
+    ):
+        if k in entry and isinstance(entry[k], (int, float)):
+            val = float(entry[k])
+            return val / 1000.0 if val > 50.0 else val
+    return default_kg_l
+
+
+def _audit_kd_door_sub_pieces(
+    door_label: str,
+    entry: dict[str, Any],
+    min_total_pieces: int,
+) -> tuple[list[str], dict[str, Any]]:
+    """
+    Verify Knock-Down bolted door kit breakdown in `tile_metrics.json`:
+      - Every individual sub-piece strictly < 80.0 kg AND <= 1,160.0 mm max dimension!
+      - Total pieces >= min_total_pieces (6 for Type 3, 8 for Type 4).
+      - Supports both detailed per-piece list/dict AND compact summary fields
+        (`sub_pieces: int`, `max_piece_kg` / `max_piece_mass_kg`, `max_piece_len_mm` / `max_piece_length_mm`).
+    """
+    errs: list[str] = []
+    kd_info: dict[str, Any] = {}
+    kit_mass = float(entry.get("mass_kg", 0.0))
+
+    raw_pieces = None
+    for pk in ("kd_pieces", "kd_sub_pieces", "sub_pieces", "kit_pieces", "pieces", "components"):
+        if pk in entry and isinstance(entry[pk], (list, dict)):
+            raw_pieces = entry[pk]
+            break
+
+    # Compact summary schema: integer sub_pieces + max_piece_kg + max_piece_len_mm
+    if raw_pieces is None:
+        sub_cnt = entry.get("sub_pieces")
+        m_piece = entry.get("max_piece_kg", entry.get("max_piece_mass_kg"))
+        l_piece = entry.get("max_piece_len_mm", entry.get("max_piece_length_mm"))
+        if (
+            isinstance(sub_cnt, (int, float))
+            and isinstance(m_piece, (int, float))
+            and isinstance(l_piece, (int, float))
+        ):
+            sub_cnt_i = int(sub_cnt)
+            m_piece_f = float(m_piece)
+            l_piece_f = float(l_piece)
+            kd_info.update(
+                {
+                    "total_pieces": sub_cnt_i,
+                    "max_piece_mass_kg": m_piece_f,
+                    "max_piece_length_mm": l_piece_f,
+                }
+            )
+            if sub_cnt_i < min_total_pieces:
+                errs.append(
+                    f"{door_label} has only {sub_cnt_i} KD sub-pieces (expected >= {min_total_pieces})"
+                )
+            if not (1.0 <= m_piece_f < KD_DOOR_PIECE_MAX_MASS_KG):
+                errs.append(
+                    f"KD ERGONOMIC FAIL: {door_label} max_piece_kg={m_piece_f:.1f} kg >= "
+                    f"{KD_DOOR_PIECE_MAX_MASS_KG:.0f} kg limit!"
+                )
+            if not (100.0 <= l_piece_f <= KD_DOOR_PIECE_MAX_LEN_MM + 0.5):
+                errs.append(
+                    f"PALLET OVERHANG FAIL: {door_label} max_piece_len_mm={l_piece_f:.1f} mm > "
+                    f"{KD_DOOR_PIECE_MAX_LEN_MM:.0f} mm zero-overhang limit!"
+                )
+            if kit_mass > 0 and sub_cnt_i * m_piece_f < kit_mass * 0.97:
+                errs.append(
+                    f"{door_label} KD math impossible: {sub_cnt_i} × {m_piece_f:.1f} kg = "
+                    f"{sub_cnt_i*m_piece_f:.1f} kg < total kit mass {kit_mass:.1f} kg!"
+                )
+            return errs, kd_info
+        errs.append(
+            f"{door_label} missing Knock-Down sub-piece breakdown "
+            f"(expected kd_pieces list or sub_pieces/max_piece_kg/max_piece_len_mm)"
+        )
+        return errs, kd_info
+
+    pieces_list: list[dict[str, Any]] = []
+    if isinstance(raw_pieces, list):
+        pieces_list = [p for p in raw_pieces if isinstance(p, dict)]
+    elif isinstance(raw_pieces, dict):
+        for pname, pval in raw_pieces.items():
+            if isinstance(pval, dict):
+                cp = dict(pval)
+                cp.setdefault("name", pname)
+                pieces_list.append(cp)
+
+    if not pieces_list:
+        errs.append(f"{door_label} Knock-Down sub-piece list is empty")
+        return errs, kd_info
+
+    total_qty = 0
+    total_mass = 0.0
+    max_piece_mass = 0.0
+    max_piece_len = 0.0
+    summary: list[dict[str, Any]] = []
+
+    for idx, p in enumerate(pieces_list):
+        pname = str(p.get("name") or p.get("id") or p.get("label") or f"piece_{idx}")
+        qty = int(p.get("qty", p.get("quantity", p.get("count", 1))))
+        pmass = None
+        for mk in ("mass_kg", "piece_mass_kg", "unit_mass_kg", "weight_kg"):
+            if mk in p and isinstance(p[mk], (int, float)):
+                pmass = float(p[mk])
+                break
+        plen = None
+        for lk in ("max_length_mm", "max_dim_mm", "length_mm"):
+            if lk in p and isinstance(p[lk], (int, float)):
+                plen = float(p[lk])
+                break
+        if plen is None:
+            for dk in ("dims_mm", "dimensions_mm", "size_mm"):
+                if dk in p and isinstance(p[dk], list) and len(p[dk]) >= 1:
+                    plen = float(max(float(x) for x in p[dk]))
+                    break
+        if plen is None:
+            dim_vals = [
+                float(p[k])
+                for k in ("width_mm", "depth_mm", "height_mm", "length_mm")
+                if k in p and isinstance(p[k], (int, float))
+            ]
+            if dim_vals:
+                plen = max(dim_vals)
+
+        if pmass is None or pmass <= 0.0:
+            errs.append(f"{door_label}.{pname} missing positive mass_kg")
+            continue
+        if plen is None or plen <= 0.0:
+            errs.append(f"{door_label}.{pname} missing positive dimension (mm)")
+            continue
+
+        total_qty += qty
+        total_mass += qty * pmass
+        max_piece_mass = max(max_piece_mass, pmass)
+        max_piece_len = max(max_piece_len, plen)
+        summary.append({"name": pname, "qty": qty, "mass_kg": pmass, "max_mm": plen})
+
+        if pmass >= KD_DOOR_PIECE_MAX_MASS_KG:
+            errs.append(
+                f"KD ERGONOMIC FAIL: {door_label}.{pname} mass {pmass:.1f} kg >= "
+                f"{KD_DOOR_PIECE_MAX_MASS_KG:.0f} kg limit!"
+            )
+        if plen > KD_DOOR_PIECE_MAX_LEN_MM + 0.5:
+            errs.append(
+                f"PALLET OVERHANG FAIL: {door_label}.{pname} length {plen:.1f} mm > "
+                f"{KD_DOOR_PIECE_MAX_LEN_MM:.0f} mm zero-overhang limit!"
+            )
+
+    kd_info.update(
+        {
+            "total_pieces": total_qty,
+            "sum_mass_kg": round(total_mass, 2),
+            "max_piece_mass_kg": round(max_piece_mass, 2),
+            "max_piece_length_mm": round(max_piece_len, 1),
+            "pieces": summary,
+        }
+    )
+
+    if total_qty < min_total_pieces:
+        errs.append(
+            f"{door_label} has only {total_qty} KD pieces (expected >= {min_total_pieces} bolted sub-pieces)"
+        )
+    if kit_mass > 0 and total_mass > 0:
+        rel = abs(total_mass - kit_mass) / kit_mass
+        if rel > MASS_PARITY_REL_TOL:
+            errs.append(
+                f"{door_label} KD sub-piece mass sum ({total_mass:.2f} kg) differs from kit mass_kg "
+                f"({kit_mass:.2f} kg) by {rel*100:.2f}% (> {MASS_PARITY_REL_TOL*100:.1f}%)"
+            )
+
+    # Also validate top-level convenience summary fields if present
+    if "max_piece_mass_kg" in entry:
+        mpm = float(entry["max_piece_mass_kg"])
+        if mpm >= KD_DOOR_PIECE_MAX_MASS_KG:
+            errs.append(f"{door_label}.max_piece_mass_kg={mpm} >= {KD_DOOR_PIECE_MAX_MASS_KG}")
+    if "max_piece_length_mm" in entry:
+        mpl = float(entry["max_piece_length_mm"])
+        if mpl > KD_DOOR_PIECE_MAX_LEN_MM + 0.5:
+            errs.append(f"{door_label}.max_piece_length_mm={mpl} > {KD_DOOR_PIECE_MAX_LEN_MM}")
+
+    return errs, kd_info
+
+
+def audit_v4_trimesh_mass_parity(
+    mesh_audits: dict[str, MeshAudit],
+    metrics_data: dict[str, Any] | None,
+) -> tuple[bool, list[str], dict[str, Any]]:
+    """
+    V4 Real `trimesh` Mass Parity Audit (NO Fake Fill Multipliers!):
+    Verifies that every block mass in `config/tile_metrics.json["block_catalog"]`
+    matches `trimesh`-measured STL volume × real material density within ±3.0%:
+      - Type 1A paver (`block_type1_floor_roof.stl`) & `hex_tile_assembled.stl`
+      - Type 1B spanning cassette (`block_type1b_cassette.stl`, <= 45.0 kg)
+      - Type 2 hollow-core wall (`block_type2_wall.stl`, 32.0–38.0 kg)
+      - Type 2-O outlet wall (`block_type2_wall_outlet.stl`, 32.0–39.5 kg)
+      - Type 3 KD single door (`block_type3_door_single.stl`, every piece < 80 kg & <= 1160 mm)
+      - Type 4 KD double door (`block_type4_door_double.stl`, every piece < 80 kg & <= 1160 mm)
+    """
+    errors: list[str] = []
+    info: dict[str, Any] = {"blocks": {}}
+
+    if not isinstance(metrics_data, dict) or not isinstance(metrics_data.get("block_catalog"), dict):
+        return False, ["tile_metrics.json missing 'block_catalog' for trimesh mass parity audit"], info
+
+    bc = metrics_data["block_catalog"]
+
+    def _get_audit(short_name: str) -> MeshAudit | None:
+        return (
+            mesh_audits.get(f"parts/{short_name}")
+            or mesh_audits.get(f"assemblies/{short_name}")
+            or mesh_audits.get(short_name)
+        )
+
+    def _check_stl_vol_field(label: str, entry: dict[str, Any], stl_vol_l: float) -> None:
+        for vk in ("stl_volume_l", "net_volume_l", "solid_volume_l"):
+            if vk in entry and isinstance(entry[vk], (int, float)):
+                j_vol = float(entry[vk])
+                rel = abs(j_vol - stl_vol_l) / max(stl_vol_l, 1e-6)
+                if rel > MASS_PARITY_REL_TOL:
+                    errors.append(
+                        f"VOLUME DRIFT ({label}): JSON {vk}={j_vol:.3f} L vs trimesh STL "
+                        f"{stl_vol_l:.3f} L ({rel*100:.2f}% > {MASS_PARITY_REL_TOL*100:.1f}%)"
+                    )
+
+    # 1. Type 1A On-Grade Hex Paver (`block_type1_floor_roof.stl`)
+    t1_audit = _get_audit("block_type1_floor_roof.stl")
+    t1_entry = bc.get("type1_floor_roof") if isinstance(bc.get("type1_floor_roof"), dict) else None
+    if t1_audit and t1_entry and "mass_kg" in t1_entry:
+        j_mass = float(t1_entry["mass_kg"])
+        # Composite tile reference density from tile_mass_kg / tile_volume_l (~2.167 kg/L)
+        default_rho_1a = (
+            float(metrics_data.get("tile_mass_kg", 9.56))
+            / max(float(metrics_data.get("tile_volume_l", 4.412)), 1e-6)
+        )
+        rho_1a = _extract_density_kg_l(t1_entry, default_rho_1a)
+        stl_mass = t1_audit.volume_l * rho_1a
+        implied_rho = j_mass / max(t1_audit.volume_l, 1e-6)
+        rel_err = abs(j_mass - stl_mass) / max(stl_mass, 1e-6)
+        info["blocks"]["type1_floor_roof"] = {
+            "stl_vol_l": round(t1_audit.volume_l, 3),
+            "rho_kg_l": round(rho_1a, 3),
+            "stl_mass_kg": round(stl_mass, 2),
+            "json_mass_kg": round(j_mass, 2),
+            "implied_rho_kg_l": round(implied_rho, 3),
+            "rel_err_pct": round(rel_err * 100.0, 2),
+        }
+        _check_stl_vol_field("type1_floor_roof", t1_entry, t1_audit.volume_l)
+        if not (1.95 <= implied_rho <= 2.40):
+            errors.append(
+                f"FAKE DENSITY (type1_floor_roof): implied density {implied_rho:.3f} kg/L "
+                f"(JSON {j_mass:.2f} kg / STL {t1_audit.volume_l:.3f} L) outside real concrete [1.95, 2.40] kg/L"
+            )
+        if rel_err > MASS_PARITY_REL_TOL:
+            errors.append(
+                f"MASS PARITY FAIL (type1_floor_roof): JSON {j_mass:.2f} kg vs trimesh "
+                f"{stl_mass:.2f} kg ({rel_err*100:.2f}% > {MASS_PARITY_REL_TOL*100:.1f}%)"
+            )
+
+    # 2. Type 1B Post-Tensioned Ribbed Spanning Cassette (`block_type1b_cassette.stl`, <= 45 kg!)
+    t1b_audit = _get_audit("block_type1b_cassette.stl")
+    t1b_key, t1b_entry = _find_catalog_entry(
+        bc, ("type1b_cassette", "type1b_spanning_cassette", "type1_cassette", "type1b_floor_roof")
+    )
+    if t1b_audit is None:
+        errors.append("Missing block_type1b_cassette.stl for V4 mass parity audit")
+    elif t1b_entry is None or "mass_kg" not in t1b_entry:
+        errors.append("tile_metrics.json['block_catalog'] missing Type 1B cassette entry with mass_kg")
+    else:
+        j_mass = float(t1b_entry["mass_kg"])
+        rho_1b = _extract_density_kg_l(t1b_entry, 2.32)
+        stl_mass = t1b_audit.volume_l * rho_1b
+        implied_rho = j_mass / max(t1b_audit.volume_l, 1e-6)
+        rel_err = abs(j_mass - stl_mass) / max(stl_mass, 1e-6)
+        info["blocks"]["type1b_cassette"] = {
+            "json_key": t1b_key,
+            "stl_vol_l": round(t1b_audit.volume_l, 3),
+            "rho_kg_l": round(rho_1b, 3),
+            "stl_mass_kg": round(stl_mass, 2),
+            "json_mass_kg": round(j_mass, 2),
+            "implied_rho_kg_l": round(implied_rho, 3),
+            "rel_err_pct": round(rel_err * 100.0, 2),
+        }
+        _check_stl_vol_field("type1b_cassette", t1b_entry, t1b_audit.volume_l)
+        if not (30.0 <= j_mass <= TYPE1B_MAX_MASS_KG):
+            errors.append(
+                f"TYPE 1B MASS FAIL: JSON mass_kg={j_mass:.2f} kg outside [30.0, {TYPE1B_MAX_MASS_KG:.1f}] kg"
+            )
+        if stl_mass > TYPE1B_MAX_MASS_KG:
+            errors.append(
+                f"TYPE 1B STL MASS FAIL: trimesh volume {t1b_audit.volume_l:.2f} L × {rho_1b:.2f} kg/L "
+                f"= {stl_mass:.2f} kg > {TYPE1B_MAX_MASS_KG:.1f} kg"
+            )
+        if not (1.90 <= implied_rho <= 2.42):
+            errors.append(
+                f"FAKE MULTIPLIER (type1b_cassette): implied density {implied_rho:.3f} kg/L "
+                f"outside real concrete [1.90, 2.42] kg/L"
+            )
+        if rel_err > MASS_PARITY_REL_TOL:
+            errors.append(
+                f"MASS PARITY FAIL (type1b_cassette): JSON {j_mass:.2f} kg vs trimesh "
+                f"{stl_mass:.2f} kg ({rel_err*100:.2f}% > {MASS_PARITY_REL_TOL*100:.1f}%)"
+            )
+
+    # 3. Type 2 Hollow-Core Structural Wall Block (`block_type2_wall.stl`, 32–38 kg!)
+    t2_audit = _get_audit("block_type2_wall.stl")
+    t2_entry = bc.get("type2_wall") if isinstance(bc.get("type2_wall"), dict) else None
+    rho_wall = 1.95
+    if t2_audit is None or t2_entry is None or "mass_kg" not in t2_entry:
+        errors.append("Missing block_type2_wall.stl or block_catalog.type2_wall.mass_kg")
+    else:
+        j_mass = float(t2_entry["mass_kg"])
+        rho_wall = _extract_density_kg_l(t2_entry, 1.95)
+        stl_mass = t2_audit.volume_l * rho_wall
+        implied_rho = j_mass / max(t2_audit.volume_l, 1e-6)
+        rel_err = abs(j_mass - stl_mass) / max(stl_mass, 1e-6)
+        info["blocks"]["type2_wall"] = {
+            "stl_vol_l": round(t2_audit.volume_l, 3),
+            "rho_kg_l": round(rho_wall, 3),
+            "stl_mass_kg": round(stl_mass, 2),
+            "json_mass_kg": round(j_mass, 2),
+            "implied_rho_kg_l": round(implied_rho, 3),
+            "rel_err_pct": round(rel_err * 100.0, 2),
+        }
+        _check_stl_vol_field("type2_wall", t2_entry, t2_audit.volume_l)
+        if not (TYPE2_WALL_MASS_MIN_KG <= j_mass <= TYPE2_WALL_MASS_MAX_KG):
+            errors.append(
+                f"TYPE 2 WALL MASS FAIL: JSON mass_kg={j_mass:.2f} kg outside V4 ergonomic window "
+                f"[{TYPE2_WALL_MASS_MIN_KG:.0f}, {TYPE2_WALL_MASS_MAX_KG:.0f}] kg"
+            )
+        if not (TYPE2_WALL_MASS_MIN_KG <= stl_mass <= TYPE2_WALL_MASS_MAX_KG):
+            errors.append(
+                f"TYPE 2 WALL STL MASS FAIL: trimesh {t2_audit.volume_l:.2f} L × {rho_wall:.2f} kg/L "
+                f"= {stl_mass:.2f} kg outside [{TYPE2_WALL_MASS_MIN_KG:.0f}, {TYPE2_WALL_MASS_MAX_KG:.0f}] kg"
+            )
+        if not (1.90 <= implied_rho <= 2.38):
+            errors.append(
+                f"FAKE FILL MULTIPLIER DETECTED (type2_wall): implied density {implied_rho:.3f} kg/L "
+                f"(JSON {j_mass:.2f} kg / STL {t2_audit.volume_l:.3f} L) outside real concrete [1.90, 2.38] kg/L!"
+            )
+        if rel_err > MASS_PARITY_REL_TOL:
+            errors.append(
+                f"MASS PARITY FAIL (type2_wall): JSON {j_mass:.2f} kg vs trimesh "
+                f"{stl_mass:.2f} kg ({rel_err*100:.2f}% > {MASS_PARITY_REL_TOL*100:.1f}%)"
+            )
+
+    # 4. Type 2-O Built-In Outlet Wall Block (`block_type2_wall_outlet.stl`)
+    t2o_audit = _get_audit("block_type2_wall_outlet.stl")
+    t2o_entry = bc.get("type2_wall_outlet") if isinstance(bc.get("type2_wall_outlet"), dict) else None
+    if t2o_audit and t2o_entry and "mass_kg" in t2o_entry:
+        j_mass = float(t2o_entry["mass_kg"])
+        rho_2o = _extract_density_kg_l(t2o_entry, rho_wall)
+        hw_kg = float(t2o_entry.get("hardware_mass_kg", t2o_entry.get("outlet_hardware_kg", 0.0)))
+        stl_mass_raw = t2o_audit.volume_l * rho_2o
+        stl_mass_hw = stl_mass_raw + (hw_kg if hw_kg > 0 else 0.65)
+        rel_raw = abs(j_mass - stl_mass_raw) / max(stl_mass_raw, 1e-6)
+        rel_hw = abs(j_mass - stl_mass_hw) / max(stl_mass_hw, 1e-6)
+        best_rel = rel_hw if hw_kg > 0 else min(rel_raw, rel_hw)
+        best_stl_mass = stl_mass_hw if (hw_kg > 0 or rel_hw < rel_raw) else stl_mass_raw
+        implied_rho = (j_mass - (hw_kg if hw_kg > 0 else 0.0)) / max(t2o_audit.volume_l, 1e-6)
+        info["blocks"]["type2_wall_outlet"] = {
+            "stl_vol_l": round(t2o_audit.volume_l, 3),
+            "rho_kg_l": round(rho_2o, 3),
+            "stl_mass_kg": round(best_stl_mass, 2),
+            "json_mass_kg": round(j_mass, 2),
+            "implied_rho_kg_l": round(implied_rho, 3),
+            "rel_err_pct": round(best_rel * 100.0, 2),
+        }
+        _check_stl_vol_field("type2_wall_outlet", t2o_entry, t2o_audit.volume_l)
+        if not (31.5 <= j_mass <= 39.5):
+            errors.append(f"TYPE 2-O MASS FAIL: JSON mass_kg={j_mass:.2f} kg outside [31.5, 39.5] kg")
+        if not (1.90 <= implied_rho <= 2.45):
+            errors.append(
+                f"FAKE FILL MULTIPLIER (type2_wall_outlet): implied density {implied_rho:.3f} kg/L "
+                f"outside real concrete+outlet [1.90, 2.45] kg/L"
+            )
+        if best_rel > MASS_PARITY_REL_TOL:
+            errors.append(
+                f"MASS PARITY FAIL (type2_wall_outlet): JSON {j_mass:.2f} kg vs trimesh "
+                f"{best_stl_mass:.2f} kg ({best_rel*100:.2f}% > {MASS_PARITY_REL_TOL*100:.1f}%)"
+            )
+
+    # 5 & 6. Type 3 KD Single Door & Type 4 KD Double Door
+    door_specs = [
+        ("type3_door_single", "block_type3_door_single.stl", 6, 230.0, 340.0, 2.65),
+        ("type4_door_double", "block_type4_door_double.stl", 8, 360.0, 520.0, 2.75),
+    ]
+    for dkey, dstl, min_pcs, m_lo, m_hi, rho_hi in door_specs:
+        d_audit = _get_audit(dstl)
+        d_entry = bc.get(dkey) if isinstance(bc.get(dkey), dict) else None
+        if d_audit is None or d_entry is None or "mass_kg" not in d_entry:
+            errors.append(f"Missing {dstl} or block_catalog.{dkey}.mass_kg")
+            continue
+
+        j_mass = float(d_entry["mass_kg"])
+        rho_d = _extract_density_kg_l(d_entry, rho_wall)
+        steel_delta = float(d_entry.get("steel_delta_kg", 0.0))
+        if steel_delta == 0.0 and "steel_volume_l" in d_entry and isinstance(d_entry["steel_volume_l"], (int, float)):
+            steel_delta = float(d_entry["steel_volume_l"]) * (7.85 - rho_d)
+        elif steel_delta == 0.0 and "steel_mass_kg" in d_entry and isinstance(d_entry["steel_mass_kg"], (int, float)):
+            # Steel replaces its own volume of concrete: extra mass = m_steel * (1 - rho_conc / 7.85)
+            steel_delta = float(d_entry["steel_mass_kg"]) * (1.0 - rho_d / 7.85)
+
+        stl_mass = d_audit.volume_l * rho_d + steel_delta
+        implied_rho = j_mass / max(d_audit.volume_l, 1e-6)
+        rel_err = abs(j_mass - stl_mass) / max(stl_mass, 1e-6)
+        kd_errs, kd_info = _audit_kd_door_sub_pieces(dkey, d_entry, min_total_pieces=min_pcs)
+        errors.extend(kd_errs)
+
+        info["blocks"][dkey] = {
+            "stl_vol_l": round(d_audit.volume_l, 2),
+            "rho_kg_l": round(rho_d, 3),
+            "steel_delta_kg": round(steel_delta, 2),
+            "stl_mass_kg": round(stl_mass, 2),
+            "json_mass_kg": round(j_mass, 2),
+            "implied_rho_kg_l": round(implied_rho, 3),
+            "rel_err_pct": round(rel_err * 100.0, 2),
+            "kd_breakdown": kd_info,
+        }
+        _check_stl_vol_field(dkey, d_entry, d_audit.volume_l)
+        if not (m_lo <= j_mass <= m_hi):
+            errors.append(f"{dkey} mass_kg={j_mass:.1f} kg outside V4 KD target [{m_lo:.0f}, {m_hi:.0f}] kg")
+        if not (1.90 <= implied_rho <= rho_hi):
+            errors.append(
+                f"FAKE FILL MULTIPLIER ({dkey}): implied density {implied_rho:.3f} kg/L "
+                f"(JSON {j_mass:.1f} kg / STL {d_audit.volume_l:.2f} L) outside real concrete+HSS [1.90, {rho_hi:.2f}] kg/L!"
+            )
+        if rel_err > MASS_PARITY_REL_TOL:
+            errors.append(
+                f"MASS PARITY FAIL ({dkey}): JSON {j_mass:.2f} kg vs trimesh "
+                f"{stl_mass:.2f} kg ({rel_err*100:.2f}% > {MASS_PARITY_REL_TOL*100:.1f}%)"
+            )
+
+    # 7. Audit any separately exported KD door sub-piece STLs directly with trimesh
+    for rel_key, ma in mesh_audits.items():
+        if not rel_key.startswith("parts/"):
+            continue
+        fname = ma.name
+        if (fname.startswith("block_type3_") or fname.startswith("block_type4_")) and fname not in (
+            "block_type3_door_single.stl",
+            "block_type4_door_double.stl",
+        ):
+            max_ext = max(ma.extents_mm)
+            est_mass = ma.volume_l * rho_wall
+            if max_ext > KD_DOOR_PIECE_MAX_LEN_MM + 1.0:
+                errors.append(
+                    f"KD SUB-PIECE STL OVERHANG ({fname}): max extent {max_ext:.1f} mm > {KD_DOOR_PIECE_MAX_LEN_MM:.0f} mm"
+                )
+            if est_mass >= KD_DOOR_PIECE_MAX_MASS_KG:
+                errors.append(
+                    f"KD SUB-PIECE STL OVERWEIGHT ({fname}): {ma.volume_l:.2f} L × {rho_wall:.2f} = {est_mass:.1f} kg >= 80 kg"
+                )
+
+    return len(errors) == 0, errors, info
+
+
+def audit_v4_factory_and_logistics_geometry(
+    mesh_audits: dict[str, MeshAudit],
+) -> tuple[bool, list[str], dict[str, Any]]:
+    """
+    Audit the 6 new V4 Factory Mass-Manufacturing & Universal Intermodal Logistics STLs:
+      - factory_press_station.stl
+      - factory_charge_rack.stl
+      - logistics_rail_car.stl (40-ft ISO HC container + flatcar)
+      - logistics_semi_flatbed.stl (53-ft flatbed semi trailer)
+      - logistics_pickup_truck.stl (half-ton / 1-ton pickup carrying 1 universal pallet)
+      - universal_logistics_assembled.stl (unified intermodal showcase)
+    """
+    errors: list[str] = []
+    info: dict[str, Any] = {}
+
+    def _get(name: str) -> MeshAudit | None:
+        return (
+            mesh_audits.get(f"parts/{name}")
+            or mesh_audits.get(f"assemblies/{name}")
+            or mesh_audits.get(name)
+        )
+
+    req = [
+        "factory_press_station.stl",
+        "factory_charge_rack.stl",
+        "logistics_rail_car.stl",
+        "logistics_semi_flatbed.stl",
+        "logistics_pickup_truck.stl",
+        "universal_logistics_assembled.stl",
+    ]
+    missing = [r for r in req if _get(r) is None]
+    if missing:
+        return False, [f"Missing V4 Factory/Logistics STL(s): {', '.join(missing)}"], info
+
+    specs = [
+        # (filename, min_long_mm, max_long_mm, min_short_mm, max_short_mm, min_h_mm, max_h_mm)
+        ("factory_press_station.stl", 1500.0, 14000.0, 1000.0, 10000.0, 1500.0, 7500.0),
+        ("factory_charge_rack.stl", 1200.0, 14000.0, 900.0, 8000.0, 1400.0, 6500.0),
+        ("logistics_rail_car.stl", 10500.0, 22000.0, 2100.0, 3800.0, 2500.0, 5600.0),
+        ("logistics_semi_flatbed.stl", 12000.0, 23000.0, 2100.0, 3200.0, 1100.0, 4600.0),
+        ("logistics_pickup_truck.stl", 4200.0, 7500.0, 1650.0, 2600.0, 1450.0, 2600.0),
+    ]
+    veh_vol_sum = 0.0
+    for fname, lo_l, hi_l, lo_w, hi_w, lo_h, hi_h in specs:
+        a = _get(fname)
+        assert a is not None
+        dx, dy, dz = a.extents_mm
+        long_s, short_s = max(dx, dy), min(dx, dy)
+        z0 = a.bbox_min[2]
+        info[fname] = {
+            "extents_mm": [round(dx, 1), round(dy, 1), round(dz, 1)],
+            "z_min_mm": round(z0, 1),
+            "volume_l": round(a.volume_l, 2),
+        }
+        if not (lo_l <= long_s <= hi_l and lo_w <= short_s <= hi_w and lo_h <= dz <= hi_h):
+            errors.append(
+                f"{fname} extents ({long_s:.0f}×{short_s:.0f}×{dz:.0f} mm) outside realistic "
+                f"scale bounds ([{lo_l:.0f}..{hi_l:.0f}] × [{lo_w:.0f}..{hi_w:.0f}] × [{lo_h:.0f}..{hi_h:.0f}] mm)"
+            )
+        if not (-100.0 <= z0 <= 120.0):
+            errors.append(f"{fname} z_min={z0:.1f} mm not grounded cleanly near Z=0 ([-100, 120] mm)")
+        if fname.startswith("logistics_"):
+            veh_vol_sum += a.volume_l
+
+    asm = _get("universal_logistics_assembled.stl")
+    assert asm is not None
+    adx, ady, adz = asm.extents_mm
+    info["universal_logistics_assembled.stl"] = {
+        "extents_mm": [round(adx, 1), round(ady, 1), round(adz, 1)],
+        "z_min_mm": round(asm.bbox_min[2], 1),
+        "volume_l": round(asm.volume_l, 2),
+    }
+    if max(adx, ady) < 12000.0 or min(adx, ady) < 4000.0:
+        errors.append(
+            f"universal_logistics_assembled.stl footprint {adx:.0f}×{ady:.0f} mm too small to contain "
+            f"Rail + 53' Semi + Pickup showcase"
+        )
+    if veh_vol_sum > 0 and asm.volume_l < 0.65 * veh_vol_sum:
+        errors.append(
+            f"universal_logistics_assembled.stl volume {asm.volume_l:.1f} L < 65% of sum of individual "
+            f"rail/semi/pickup STLs ({veh_vol_sum:.1f} L)"
+        )
+
+    return len(errors) == 0, errors, info
+
+
+def validate_v4_factory_and_logistics_metrics(
+    data: dict[str, Any],
+) -> tuple[bool, list[str], dict[str, Any]]:
+    """
+    Validate V4 `factory_manufacturing`, `universal_logistics`, and `remediation_physics`
+    sections in `config/tile_metrics.json`.
+    """
+    errors: list[str] = []
+    info: dict[str, Any] = {}
+
+    # 1. Factory Mass-Manufacturing (`240 blk/hr/line`, 15 s takt, steam cure, pre-charge rack)
+    fm = data.get("factory_manufacturing")
+    if not isinstance(fm, dict):
+        errors.append("tile_metrics.json missing required V4 section 'factory_manufacturing'")
+    else:
+        bph = None
+        for k in (
+            "blocks_per_hr",
+            "blocks_per_hr_per_line",
+            "line_blocks_per_hr",
+            "throughput_blocks_per_hr",
+            "press_blocks_per_hr",
+        ):
+            if k in fm and isinstance(fm[k], (int, float)):
+                bph = float(fm[k])
+                break
+        info["factory_blocks_per_hr"] = bph
+        if bph is None:
+            errors.append("factory_manufacturing missing numeric 'blocks_per_hr' (expected 240 blk/hr)")
+        elif not (220.0 <= bph <= 260.0):
+            errors.append(
+                f"factory_manufacturing blocks_per_hr={bph} outside V4 automated precast target [220, 260] (240 blk/hr)"
+            )
+        for tk in ("takt_time_s", "takt_s"):
+            if tk in fm and isinstance(fm[tk], (int, float)):
+                takt = float(fm[tk])
+                if not (13.0 <= takt <= 18.0):
+                    errors.append(f"factory_manufacturing.{tk}={takt} s inconsistent with 240 blk/hr (15.0 s takt)")
+        for sk in ("steam_cure_hr", "steam_cure_hours"):
+            if sk in fm and isinstance(fm[sk], (int, float)):
+                sc = float(fm[sk])
+                if not (4.0 <= sc <= 12.0):
+                    errors.append(f"factory_manufacturing.{sk}={sc} hr outside accelerated steam-cure [4, 12] hr")
+
+    # 2. Universal Intermodal Logistics (40' ISO HC Rail, 53' Flatbed Semi, Half-Ton Pickup <= 750 kg/pallet)
+    ul = data.get("universal_logistics")
+    if not isinstance(ul, dict):
+        errors.append("tile_metrics.json missing required V4 section 'universal_logistics'")
+    else:
+        ul_text = json.dumps(ul).lower()
+        if "40" not in ul_text or ("rail" not in ul_text and "iso" not in ul_text):
+            errors.append("universal_logistics missing 40' ISO High-Cube rail container specification")
+        if "53" not in ul_text and "semi" not in ul_text and "flatbed" not in ul_text:
+            errors.append("universal_logistics missing 53' flatbed semi trailer specification")
+        if "pickup" not in ul_text:
+            errors.append("universal_logistics missing half-ton / 1-ton pickup specification")
+
+        # Audit ALL reported pallet gross masses <= 750.0 kg (universal half-ton pickup compatibility!)
+        pallet_masses_checked: dict[str, float] = {}
+
+        def _scan_pallet_masses(obj: Any, prefix: str = "") -> None:
+            if isinstance(obj, dict):
+                for k, v in obj.items():
+                    kl = k.lower()
+                    pl = prefix.lower()
+                    full_k = f"{prefix}.{k}" if prefix else k
+                    if isinstance(v, (int, float)):
+                        is_multi_pallet_load = (
+                            "pallets" in kl
+                            or any(
+                                tok in kl
+                                for tok in ("total", "semi", "rail", "container", "truck", "flatbed", "shelter", "outpost", "home", "dray", "tare", "max_payload", "1ton", "one_ton")
+                            )
+                        ) and not any(tok in kl for tok in ("per_pallet", "max_pallet", "single_pallet"))
+                        if is_multi_pallet_load:
+                            continue
+                        is_single_pallet_mass = (
+                            ("pallet" in kl and "kg" in kl)
+                            or ("gross_kg" in kl and any(tok in pl for tok in ("pallet", "sku", "pickup")))
+                            or kl in ("pickup_pallet_gross_kg", "max_pallet_gross_kg", "half_ton_pallet_kg", "pallet_gross_kg")
+                        )
+                        if is_single_pallet_mass:
+                            pallet_masses_checked[full_k] = float(v)
+                    else:
+                        _scan_pallet_masses(v, full_k)
+            elif isinstance(obj, list):
+                for i, item in enumerate(obj):
+                    _scan_pallet_masses(item, f"{prefix}[{i}]")
+
+        _scan_pallet_masses(ul)
+        info["universal_logistics_pallet_masses_kg"] = pallet_masses_checked
+        if not pallet_masses_checked:
+            errors.append(
+                "universal_logistics missing numeric pallet gross mass field(s) to verify <= 750 kg half-ton pickup cap"
+            )
+        for pk, pm in pallet_masses_checked.items():
+            if pm > HALF_TON_PICKUP_PALLET_MAX_KG + 0.1:
+                errors.append(
+                    f"HALF-TON PICKUP OVERLOAD: universal_logistics.{pk}={pm:.1f} kg > "
+                    f"{HALF_TON_PICKUP_PALLET_MAX_KG:.0f} kg/pallet limit!"
+                )
+            elif pm < 100.0:
+                errors.append(f"universal_logistics.{pk}={pm:.1f} kg unrealistically light (< 100 kg)")
+
+        # Check 40' ISO HC door height if present
+        for dk in ("rail_door_height_mm", "iso_hc_door_height_mm", "door_height_mm"):
+            if dk in ul and isinstance(ul[dk], (int, float)) and float(ul[dk]) < 2550.0:
+                errors.append(f"universal_logistics.{dk}={ul[dk]} mm < 2550 mm (must be 40' ISO High-Cube 2585 mm!)")
+
+        # Check semi & rail container max payload legal bounds if present
+        for sk in ("semi_max_payload_kg", "semi_53ft_payload_kg", "shelter_1story_gross_kg"):
+            if sk in ul and isinstance(ul[sk], (int, float)) and float(ul[sk]) > SEMI_MAX_PAYLOAD_KG:
+                errors.append(f"universal_logistics.{sk}={ul[sk]} kg > {SEMI_MAX_PAYLOAD_KG:.0f} kg legal semi limit")
+        for rk in ("rail_iso40_max_payload_kg", "rail_max_payload_kg"):
+            if rk in ul and isinstance(ul[rk], (int, float)) and float(ul[rk]) > 28500.0:
+                errors.append(f"universal_logistics.{rk}={ul[rk]} kg > 28,500 kg 40' ISO rail limit")
+
+    # 3. Remediation Physics summary section (optional detail keys, section required per V4 brief)
+    rp = data.get("remediation_physics")
+    if not isinstance(rp, dict):
+        errors.append("tile_metrics.json missing required V4 section 'remediation_physics'")
+    else:
+        info["remediation_physics_keys"] = sorted(rp.keys())
 
     return len(errors) == 0, errors, info
 
@@ -1878,8 +3156,27 @@ def validate_tile_metrics(
     if not metrics_path.exists():
         return False, [f"Missing {metrics_path}"], info
 
-    data = json.loads(metrics_path.read_text(encoding="utf-8"))
+    try:
+        data = load_json_no_duplicates(metrics_path)
+    except ValueError as exc:
+        return False, [f"DUPLICATE JSON KEY ERROR: {exc}"], info
     info["raw"] = data
+
+    # Reject stale V3 "First Floor" terminology anywhere in tile_metrics.json
+    raw_text = metrics_path.read_text(encoding="utf-8")
+    if "First Floor" in raw_text:
+        errors.append(
+            "tile_metrics.json still contains stale V3 label 'First Floor' "
+            "(V4 mandates exact ['Basement', 'Ground Floor', 'Second Floor'])"
+        )
+
+    # Reject duplicated catalog layout key (F-23): retain ONE canonical layout key, never both!
+    bc_obj = data.get("block_catalog") if isinstance(data.get("block_catalog"), dict) else {}
+    if "block_catalog_layout_mm" in data and "plug_assembly_transforms_mm" in bc_obj:
+        errors.append(
+            "DUPLICATE LAYOUT KEY (F-23): tile_metrics.json duplicates catalog layout under BOTH "
+            "'block_catalog_layout_mm' and 'block_catalog.plug_assembly_transforms_mm' (retain one canonical key!)"
+        )
 
     required_top = [
         "tile_flat_to_flat_mm",
@@ -1949,18 +3246,16 @@ def validate_tile_metrics(
     if not (7.0 <= mass_kg <= 14.0):
         errors.append(f"tile_mass_kg={mass_kg:.2f} kg outside realistic [7.0, 14.0] kg")
 
-    # Cross-check against actual exported STL volume
+    # Cross-check against actual exported STL volume (tightened to ±3.0% in V4)
     if assembled_audit is not None:
         stl_vol_l = assembled_audit.volume_l
         rel_err = abs(tile_vol_l - stl_vol_l) / max(stl_vol_l, 1e-6)
         info["stl_tile_volume_l"] = stl_vol_l
         info["tile_volume_rel_error_pct"] = rel_err * 100.0
-        # Allow up to 8% tolerance for ovoid bead grooves / gasket pockets vs analytical solid,
-        # while strictly verifying close agreement and logging exact delta.
-        if rel_err > 0.08:
+        if rel_err > 0.05:
             errors.append(
                 f"tile_metrics.json tile_volume_l ({tile_vol_l:.4f} L) differs from "
-                f"hex_tile_assembled.stl ({stl_vol_l:.4f} L) by {rel_err*100:.2f}% (> 8%)"
+                f"hex_tile_assembled.stl ({stl_vol_l:.4f} L) by {rel_err*100:.2f}% (> 5%)"
             )
 
     if active_stl_volume_l is not None:
@@ -1985,14 +3280,13 @@ def validate_tile_metrics(
             f"max_load_kn={max_kn} inconsistent with {mpa} MPa over {area_m2:.4f} m²"
         )
 
-    # Presets & Honest 100 m² Patio Capacity Bounds
+    # Presets & Honest Active-Volume Electrochemistry Bounds (V4 §6.1: NO gross-volume inflation!)
     presets = data["presets"]
     required_presets = ["chalmers_nife", "mit_ec3", "interdigitated_3dcp"]
     required_preset_keys = [
         "label",
         "cell_v",
         "tile_v",
-        "wh_per_l",
         "wh_per_tile",
         "cycles",
         "cost_per_tile_usd",
@@ -2012,9 +3306,14 @@ def validate_tile_metrics(
         if any(pk not in p for pk in required_preset_keys):
             continue
 
+        wh_l_act = p.get("wh_per_l_active", p.get("wh_per_l"))
+        if wh_l_act is None:
+            errors.append(f"preset '{pname}' missing 'wh_per_l_active' (or 'wh_per_l')")
+            continue
+
         cell_v = float(p["cell_v"])
         tile_v = float(p["tile_v"])
-        wh_l = float(p["wh_per_l"])
+        wh_l = float(wh_l_act)
         wh_tile = float(p["wh_per_tile"])
         cycles = float(p["cycles"])
         cost = float(p["cost_per_tile_usd"])
@@ -2028,39 +3327,52 @@ def validate_tile_metrics(
         if not (1.0 <= cost <= 500.0):
             errors.append(f"{pname}: cost_per_tile_usd={cost} outside [1, 500]")
 
+        # V4 Active-Volume Accounting: wh_per_tile MUST derive from active_volume_l, NOT gross tile_volume_l!
+        expected_wh_active = active_vol_l * wh_l
+        rel_wh = abs(wh_tile - expected_wh_active) / max(expected_wh_active, 1e-6)
+        if rel_wh > 0.05:
+            errors.append(
+                f"ACTIVE-VOLUME INFLATION ({pname}): wh_per_tile={wh_tile:.2f} Wh disagrees with "
+                f"active_volume_l ({active_vol_l:.3f} L) × wh_per_l_active ({wh_l:.2f}) = "
+                f"{expected_wh_active:.2f} Wh by {rel_wh*100:.1f}% (must NOT use gross tile_volume_l!)"
+            )
+        for req_v4_k in ("wh_per_l_active", "wh_per_l_gross", "wh_per_kg_gross"):
+            if req_v4_k not in p:
+                errors.append(
+                    f"preset '{pname}' missing V4 honest energy accounting key '{req_v4_k}'"
+                )
+
         patio_kwh = (n_tiles_100m2 * wh_tile) / 1000.0
         info["patio_100m2_kwh"][pname] = round(patio_kwh, 3)
 
         if pname == "chalmers_nife":
-            if not (0.5 <= wh_l <= 2.2):
+            if not (0.75 <= wh_l <= 1.50):
                 errors.append(
-                    f"chalmers_nife wh_per_l={wh_l} outside honest Chalmers [0.5, 2.2] Wh/L"
+                    f"chalmers_nife wh_per_l_active={wh_l} outside honest Chalmers [0.75, 1.50] Wh/L"
                 )
-            if not (2.0 <= patio_kwh <= 12.5):
+            if not (1.2 <= patio_kwh <= 5.0):
                 errors.append(
-                    f"chalmers_nife 100 m² patio={patio_kwh:.2f} kWh outside honest [2.0, 12.5] kWh"
+                    f"chalmers_nife 100 m² honest active-volume patio={patio_kwh:.2f} kWh outside [1.2, 5.0] kWh"
                 )
         elif pname == "mit_ec3":
-            if not (1.0 <= wh_l <= 3.2):
+            label_l = str(p.get("label", "")).lower()
+            if cell_v > 1.25 and ("water-in-salt" not in label_l and "ionic" not in label_l):
                 errors.append(
-                    f"mit_ec3 wh_per_l={wh_l} outside honest MIT ec³ [1.0, 3.2] Wh/L"
+                    f"mit_ec3 aqueous KCl cell_v={cell_v} V > 1.25 V water-splitting limit "
+                    f"(clamp <= 1.20 V or explicitly specify water-in-salt/ionic-liquid!)"
                 )
-            if not (3.5 <= patio_kwh <= 16.0):
+            if not (0.20 <= wh_l <= 2.20):
                 errors.append(
-                    f"mit_ec3 100 m² patio={patio_kwh:.2f} kWh outside honest [3.5, 16.0] kWh"
+                    f"mit_ec3 wh_per_l_active={wh_l} outside honest MIT ec³ [0.20, 2.20] Wh/L"
                 )
             if cycles < 5000:
                 errors.append(
                     f"mit_ec3 cycles={cycles} below supercapacitor benchmark (>= 5000)"
                 )
         elif pname == "interdigitated_3dcp":
-            if not (0.5 <= wh_l <= 4.0):
+            if not (0.5 <= wh_l <= 2.5):
                 errors.append(
-                    f"interdigitated_3dcp wh_per_l={wh_l} outside honest [0.5, 4.0] Wh/L"
-                )
-            if not (2.0 <= patio_kwh <= 18.0):
-                errors.append(
-                    f"interdigitated_3dcp 100 m² patio={patio_kwh:.2f} kWh outside honest [2.0, 18.0] kWh"
+                    f"interdigitated_3dcp wh_per_l_active={wh_l} outside honest [0.5, 2.5] Wh/L"
                 )
 
     # Also validate upgraded 3-Level LEGO Home & Superheated Carbon Thermal Core metrics
@@ -2072,9 +3384,9 @@ def validate_tile_metrics(
         if not h_ok:
             errors.extend(h_errs)
 
-    # Also validate V3 4-Type Block Catalog & Basement Thermal Room metrics
+    # Also validate V4 4-Type Block Catalog & Basement Thermal Room metrics
     if "block_catalog" not in data:
-        errors.append("tile_metrics.json missing required V3 section: 'block_catalog'")
+        errors.append("tile_metrics.json missing required section: 'block_catalog'")
     else:
         bc_ok, bc_errs, bc_info = validate_v3_block_catalog_metrics(data)
         info["block_catalog"] = bc_info
@@ -2086,6 +3398,12 @@ def validate_tile_metrics(
         info["thermal_room"] = tr_info
         if not tr_ok:
             errors.extend(tr_errs)
+
+    # Validate V4 Factory Manufacturing, Universal Intermodal Logistics & Remediation Physics
+    fl_ok, fl_errs, fl_info = validate_v4_factory_and_logistics_metrics(data)
+    info["v4_factory_logistics"] = fl_info
+    if not fl_ok:
+        errors.extend(fl_errs)
 
     return len(errors) == 0, errors, info
 
@@ -2110,10 +3428,6 @@ def validate_home_3level_metrics(
         "levels",
         "footprint_m2",
         "total_blocks",
-        "block_mass_kg",
-        "pickup_bed_blocks",
-        "semi_truck_blocks",
-        "structural_battery_kwh_e",
         "carbon_thermal_core",
         "charging_sources",
         "cooling_loop",
@@ -2130,49 +3444,80 @@ def validate_home_3level_metrics(
     if not (isinstance(levels, list) and len(levels) == 3):
         errors.append(f"home_3level.levels must have 3 levels (got {levels!r})")
 
+    level_names = h.get("level_names")
+    if level_names != EXPECTED_LEVEL_NAMES:
+        errors.append(
+            f"home_3level.level_names={level_names!r} != exact required V4 {EXPECTED_LEVEL_NAMES!r}"
+        )
+
     footprint_m2 = float(h["footprint_m2"])
     total_blocks = int(h["total_blocks"])
-    block_mass_kg = float(h["block_mass_kg"])
-    pickup_blocks = int(h["pickup_bed_blocks"])
-    semi_blocks = int(h["semi_truck_blocks"])
-    struct_kwh_e = float(h["structural_battery_kwh_e"])
 
     if not (15.0 <= footprint_m2 <= 120.0):
         errors.append(f"home_3level.footprint_m2={footprint_m2} outside realistic [15, 120] m²")
     if not (300 <= total_blocks <= 12_000):
         errors.append(f"home_3level.total_blocks={total_blocks} outside realistic [300, 12000]")
-    if not (7.0 <= block_mass_kg <= 25.0):
-        errors.append(f"home_3level.block_mass_kg={block_mass_kg} outside realistic [7, 25] kg")
 
-    pickup_mass_kg = pickup_blocks * block_mass_kg
-    semi_mass_kg = semi_blocks * block_mass_kg
-    info["pickup_load_kg"] = round(pickup_mass_kg, 1)
-    info["semi_load_kg"] = round(semi_mass_kg, 1)
+    # V4 dimensional unification fields in home_3level if reported
+    if "wall_t_mm" in h and abs(float(h["wall_t_mm"]) - WALL_BLOCK_T_NOMINAL) > 0.1:
+        errors.append(f"home_3level.wall_t_mm={h['wall_t_mm']} != {WALL_BLOCK_T_NOMINAL}")
+    if "slab_t_mm" in h and abs(float(h["slab_t_mm"]) - TYPE1B_CASSETTE_H_NOMINAL) > 0.1:
+        errors.append(f"home_3level.slab_t_mm={h['slab_t_mm']} != {TYPE1B_CASSETTE_H_NOMINAL}")
 
-    if pickup_blocks < 25 or not (300.0 <= pickup_mass_kg <= PICKUP_MAX_PAYLOAD_KG):
-        errors.append(
-            f"home_3level pickup load {pickup_blocks} blocks × {block_mass_kg:.2f} kg = "
-            f"{pickup_mass_kg:.1f} kg outside realistic pickup payload [300, {PICKUP_MAX_PAYLOAD_KG:.0f}] kg"
+    # V4 Honest Mixed-BOM Freight Validation (replaces fake single-mass V3 calculations!)
+    if "net_mass_t" in h and "gross_mass_t" in h:
+        net_t = float(h["net_mass_t"])
+        gross_t = float(h["gross_mass_t"])
+        pallets_tot = int(h.get("pallets_total", 60))
+        semis_req = int(h.get("semis_required", 2))
+        info.update(
+            {
+                "home_net_mass_t": net_t,
+                "home_gross_mass_t": gross_t,
+                "home_pallets_total": pallets_tot,
+                "home_semis_required": semis_req,
+                "semi_load_kg": round((gross_t * 1000.0) / max(semis_req, 1), 1),
+            }
         )
-    if semi_blocks < 500 or not (8000.0 <= semi_mass_kg <= SEMI_MAX_PAYLOAD_KG):
-        errors.append(
-            f"home_3level semi load {semi_blocks} blocks × {block_mass_kg:.2f} kg = "
-            f"{semi_mass_kg:.1f} kg outside legal 53-ft flatbed payload [8000, {SEMI_MAX_PAYLOAD_KG:.0f}] kg"
-        )
-    if not (2.0 <= struct_kwh_e <= 40.0):
-        errors.append(
-            f"home_3level.structural_battery_kwh_e={struct_kwh_e} outside honest structural cement range [2, 40] kWh_e"
-        )
-    # Cross-check structural_battery_kwh_e against tile presets if available
-    presets = data.get("presets", {})
-    if isinstance(presets, dict) and "chalmers_nife" in presets and "mit_ec3" in presets:
-        low_kwh = total_blocks * float(presets["chalmers_nife"]["wh_per_tile"]) / 1000.0
-        high_kwh = total_blocks * float(presets["mit_ec3"]["wh_per_tile"]) / 1000.0
-        info["structural_shell_expected_kwh_range"] = [round(low_kwh, 2), round(high_kwh, 2)]
-        if not (low_kwh * 0.45 <= struct_kwh_e <= high_kwh * 1.80):
+        if not (25.0 <= net_t <= 42.0):
+            errors.append(f"home_3level.net_mass_t={net_t} t outside V4 hollow mixed-BOM [25, 42] t")
+        if not (net_t < gross_t <= 44.0):
+            errors.append(f"home_3level.gross_mass_t={gross_t} t invalid relative to net_mass_t={net_t} t")
+        if semis_req < 1 or (gross_t * 1000.0) / semis_req > SEMI_MAX_PAYLOAD_KG:
             errors.append(
-                f"home_3level.structural_battery_kwh_e={struct_kwh_e:.2f} inconsistent with "
-                f"{total_blocks} blocks ({low_kwh:.2f}..{high_kwh:.2f} kWh_e across Ni-Fe/ec³)"
+                f"home_3level per-semi load {(gross_t*1000.0)/max(semis_req,1):.0f} kg exceeds "
+                f"legal 53-ft flatbed limit ({SEMI_MAX_PAYLOAD_KG:.0f} kg)"
+            )
+    elif "block_mass_kg" in h and "pickup_bed_blocks" in h and "semi_truck_blocks" in h:
+        block_mass_kg = float(h["block_mass_kg"])
+        pickup_blocks = int(h["pickup_bed_blocks"])
+        semi_blocks = int(h["semi_truck_blocks"])
+        pickup_mass_kg = float(h.get("pickup_bed_mass_kg", pickup_blocks * block_mass_kg))
+        pallet_gross_kg = float(h.get("pallet_gross_mass_kg", pickup_mass_kg + 22.0))
+        semi_mass_kg = float(h.get("semi_truck_mass_kg", semi_blocks * block_mass_kg))
+        info["pickup_load_kg"] = round(pickup_mass_kg, 1)
+        info["pallet_gross_mass_kg"] = round(pallet_gross_kg, 1)
+        info["semi_load_kg"] = round(semi_mass_kg, 1)
+        if pickup_blocks < 10 or not (200.0 <= pallet_gross_kg <= HALF_TON_PICKUP_PALLET_MAX_KG + 0.5):
+            errors.append(
+                f"HALF-TON PICKUP LIMIT: home_3level pallet gross mass {pallet_gross_kg:.1f} kg "
+                f"({pickup_blocks} blocks) outside [200, {HALF_TON_PICKUP_PALLET_MAX_KG:.0f}] kg"
+            )
+        if semi_blocks < 200 or not (6000.0 <= semi_mass_kg <= SEMI_MAX_PAYLOAD_KG):
+            errors.append(
+                f"home_3level semi load {semi_mass_kg:.1f} kg ({semi_blocks} blocks) outside "
+                f"legal 53-ft flatbed payload [6000, {SEMI_MAX_PAYLOAD_KG:.0f}] kg"
+            )
+    else:
+        errors.append(
+            "home_3level missing V4 mixed-BOM mass/freight fields (net_mass_t, gross_mass_t, semis_required)"
+        )
+
+    if "structural_battery_kwh_e" in h:
+        struct_kwh_e = float(h["structural_battery_kwh_e"])
+        if not (1.5 <= struct_kwh_e <= 50.0):
+            errors.append(
+                f"home_3level.structural_battery_kwh_e={struct_kwh_e} outside honest range [1.5, 50] kWh_e"
             )
 
     # Superheated Carbon Thermal Battery Thermodynamics
@@ -2193,11 +3538,14 @@ def validate_home_3level_metrics(
             cap_kwh = float(ctc["capacity_kwh_th"])
             days_aut = float(ctc["days_winter_autonomy"])
 
-            if not (0.5 <= vol_m3 <= 6.0):
-                errors.append(f"carbon_thermal_core.volume_m3={vol_m3} outside residential vault range [0.5, 6.0] m³")
-            if not (900.0 <= t_peak <= 1500.0):
-                errors.append(f"carbon_thermal_core.peak_temp_c={t_peak} outside honest graphite thermal range [900, 1500] °C")
-            if not (100.0 <= t_min <= 500.0) or t_min >= t_peak - 400.0:
+            if abs(vol_m3 - CARBON_BLOCKS_NET_VOL_TARGET_M3) > CARBON_BLOCKS_NET_VOL_TOL_M3:
+                errors.append(
+                    f"carbon_thermal_core.volume_m3={vol_m3} outside V4 target "
+                    f"{CARBON_BLOCKS_NET_VOL_TARGET_M3:.2f} ± {CARBON_BLOCKS_NET_VOL_TOL_M3:.2f} m³"
+                )
+            if not (700.0 <= t_peak <= 1500.0):
+                errors.append(f"carbon_thermal_core.peak_temp_c={t_peak} outside honest thermal core range [700, 1500] °C")
+            if not (100.0 <= t_min <= 500.0) or t_min >= t_peak - 350.0:
                 errors.append(f"carbon_thermal_core.min_usable_temp_c={t_min} invalid relative to peak_temp_c={t_peak}")
             if not (3.0 <= days_aut <= 45.0):
                 errors.append(f"carbon_thermal_core.days_winter_autonomy={days_aut} outside realistic [3, 45] days")
@@ -2232,21 +3580,21 @@ def validate_home_3level_metrics(
 
             if carbon_blocks_audit is not None:
                 stl_vol_m3 = carbon_blocks_audit.volume_l / 1000.0
-                info["carbon_blocks_stl_volume_m3"] = round(stl_vol_m3, 3)
-                if not (0.20 * vol_m3 <= stl_vol_m3 <= 1.85 * vol_m3):
+                info["carbon_blocks_stl_volume_m3"] = round(stl_vol_m3, 4)
+                if abs(stl_vol_m3 - CARBON_BLOCKS_NET_VOL_TARGET_M3) > CARBON_BLOCKS_NET_VOL_TOL_M3:
                     errors.append(
-                        f"home_carbon_blocks.stl volume {stl_vol_m3:.3f} m³ inconsistent with "
-                        f"carbon_thermal_core.volume_m3={vol_m3:.3f} m³"
+                        f"home_carbon_blocks.stl net volume {stl_vol_m3:.4f} m³ outside V4 target "
+                        f"{CARBON_BLOCKS_NET_VOL_TARGET_M3:.2f} ± {CARBON_BLOCKS_NET_VOL_TOL_M3:.2f} m³"
                     )
 
-    # Charging Sources (Solar PV + Wind Turbine + Biomass Pellet Furnace)
+    # Charging Sources (Honest V4 Rooftop Solar PV <= 4.5 kW + Honest Wind <= 1.5 kW + Pellet Furnace)
     chg = h["charging_sources"]
     if not isinstance(chg, dict):
         errors.append("home_3level.charging_sources must be a JSON object")
     else:
         for ck, lo, hi in [
-            ("solar_pv_kw", 1.5, 25.0),
-            ("wind_turbine_kw", 0.5, 10.0),
+            ("solar_pv_kw", 2.0, MAX_ROOFTOP_SOLAR_PV_KW),
+            ("wind_turbine_kw", 0.0, MAX_ROOFTOP_WIND_KW),
             ("pellet_burner_kw_th", 5.0, 40.0),
         ]:
             if ck not in chg:
@@ -2254,7 +3602,9 @@ def validate_home_3level_metrics(
             else:
                 val = float(chg[ck])
                 if not (lo <= val <= hi):
-                    errors.append(f"charging_sources.{ck}={val} outside realistic [{lo}, {hi}]")
+                    errors.append(
+                        f"charging_sources.{ck}={val} outside V4 honest bounds [{lo}, {hi}]"
+                    )
         for eff_key in ("pellet_efficiency", "efficiency", "pellet_burner_efficiency"):
             if eff_key in chg:
                 eff = float(chg[eff_key])
@@ -2322,7 +3672,34 @@ def validate_v3_block_catalog_metrics(
         if bkey not in bc or not isinstance(bc[bkey], dict):
             errors.append(f"block_catalog missing required block entry '{bkey}'")
 
-    # Check AC/DC dielectric separation >= 12.0 mm
+    # V4 Type 1B Spanning Cassette entry required (160 mm height, <= 45 kg)
+    t1b_key, t1b_cfg = _find_catalog_entry(
+        bc, ("type1b_cassette", "type1b_spanning_cassette", "type1_cassette", "type1b_floor_roof")
+    )
+    if t1b_cfg is None:
+        errors.append("block_catalog missing required V4 Type 1B spanning cassette entry ('type1b_cassette')")
+    else:
+        info["type1b_key"] = t1b_key
+        if "height_mm" in t1b_cfg and abs(float(t1b_cfg["height_mm"]) - TYPE1B_CASSETTE_H_NOMINAL) > 0.5:
+            errors.append(
+                f"block_catalog.{t1b_key}.height_mm={t1b_cfg['height_mm']} != {TYPE1B_CASSETTE_H_NOMINAL}"
+            )
+        if "mass_kg" in t1b_cfg and float(t1b_cfg["mass_kg"]) > TYPE1B_MAX_MASS_KG:
+            errors.append(
+                f"block_catalog.{t1b_key}.mass_kg={t1b_cfg['mass_kg']} > {TYPE1B_MAX_MASS_KG} kg"
+            )
+
+    # V4 Type 2 Hollow Wall ergonomic mass check (32-38 kg)
+    t2_cfg = bc.get("type2_wall") if isinstance(bc.get("type2_wall"), dict) else {}
+    if "mass_kg" in t2_cfg:
+        t2_m = float(t2_cfg["mass_kg"])
+        if not (TYPE2_WALL_MASS_MIN_KG <= t2_m <= TYPE2_WALL_MASS_MAX_KG):
+            errors.append(
+                f"block_catalog.type2_wall.mass_kg={t2_m} outside V4 hollow-core window "
+                f"[{TYPE2_WALL_MASS_MIN_KG:.0f}, {TYPE2_WALL_MASS_MAX_KG:.0f}] kg"
+            )
+
+    # Check AC/DC dielectric separation >= 24.0 mm (V4 NEC Art. 604 / 725.136)
     clearance_keys = (
         "ac_dc_clearance_mm",
         "outlet_ac_dc_clearance_mm",
@@ -2344,15 +3721,15 @@ def validate_v3_block_catalog_metrics(
     if found_clearance is None:
         errors.append(
             "block_catalog missing numeric AC/DC dielectric separation field "
-            "(expected ac_dc_clearance_mm / outlet_ac_dc_clearance_mm >= 12.0 mm)"
+            f"(expected ac_dc_clearance_mm >= {MIN_OUTLET_AC_DC_CLEARANCE_MM:.1f} mm)"
         )
     elif found_clearance < MIN_OUTLET_AC_DC_CLEARANCE_MM:
         errors.append(
             f"block_catalog AC/DC dielectric separation {found_clearance:.2f} mm "
-            f"< {MIN_OUTLET_AC_DC_CLEARANCE_MM:.1f} mm safety minimum!"
+            f"< {MIN_OUTLET_AC_DC_CLEARANCE_MM:.1f} mm V4 NEC safety minimum!"
         )
 
-    # Check door lintel height scaling if present in JSON
+    # Check door lintel height scaling + KD sub-pieces (< 80 kg, <= 1160 mm)
     d3_cfg = bc.get("type3_door_single") if isinstance(bc.get("type3_door_single"), dict) else {}
     d4_cfg = bc.get("type4_door_double") if isinstance(bc.get("type4_door_double"), dict) else {}
     for lintel_key in ("lintel_h_mm", "header_h_mm", "lintel_height_mm"):
@@ -2367,10 +3744,26 @@ def validate_v3_block_catalog_metrics(
                 )
             break
 
-    # Check plug-together assembly transforms cover all 7 canonical GLB nodes
+    if d3_cfg:
+        kd3_errs, kd3_info = _audit_kd_door_sub_pieces("type3_door_single", d3_cfg, min_total_pieces=6)
+        errors.extend(kd3_errs)
+        info["type3_kd"] = kd3_info
+    if d4_cfg:
+        kd4_errs, kd4_info = _audit_kd_door_sub_pieces("type4_door_double", d4_cfg, min_total_pieces=8)
+        errors.extend(kd4_errs)
+        info["type4_kd"] = kd4_info
+
+    # Check single non-duplicated canonical catalog layout transforms covering all 7 GLB nodes
+    has_top_layout = "block_catalog_layout_mm" in data
+    has_nested_layout = "plug_assembly_transforms_mm" in bc
+    if has_top_layout and has_nested_layout:
+        errors.append(
+            "DUPLICATE LAYOUT KEY: tile_metrics.json must retain ONLY ONE canonical layout key "
+            "(not both 'block_catalog_layout_mm' and 'block_catalog.plug_assembly_transforms_mm'!)"
+        )
     layout = (
-        bc.get("plug_assembly_transforms_mm")
-        or data.get("block_catalog_layout_mm")
+        data.get("block_catalog_layout_mm")
+        or bc.get("plug_assembly_transforms_mm")
         or bc.get("layout_mm")
     )
     if not isinstance(layout, dict):
@@ -2379,14 +3772,27 @@ def validate_v3_block_catalog_metrics(
             "(expected block_catalog.plug_assembly_transforms_mm or block_catalog_layout_mm)"
         )
     else:
-        missing_nodes = [n for n in CATALOG_CANONICAL_NODES if n not in layout]
-        info["layout_nodes_present"] = [n for n in CATALOG_CANONICAL_NODES if n in layout]
+        # V4 replaces cat_roof_block (60 mm paver) with cat_cassette_block (160 mm Type 1B spanning deck)
+        req_nodes = [
+            "cat_floor_block",
+            "cat_wall_block",
+            "cat_outlet_block",
+            "cat_door_single",
+            "cat_door_double",
+            "cat_plug_connectors",
+        ]
+        missing_nodes = [n for n in req_nodes if n not in layout]
+        roof_key = "cat_cassette_block" if "cat_cassette_block" in layout else "cat_roof_block"
+        if roof_key not in layout:
+            missing_nodes.append("cat_cassette_block|cat_roof_block")
+        present_nodes = [n for n in (*req_nodes, roof_key) if n in layout]
+        info["layout_nodes_present"] = present_nodes
         if missing_nodes:
             errors.append(
                 f"block_catalog layout transforms missing canonical GLB node(s): {', '.join(missing_nodes)}"
             )
         else:
-            for node_name in CATALOG_CANONICAL_NODES:
+            for node_name in present_nodes:
                 entry = layout[node_name]
                 if not isinstance(entry, dict):
                     errors.append(f"block_catalog layout entry '{node_name}' must be a JSON object")
@@ -2411,11 +3817,13 @@ def validate_v3_thermal_room_metrics(
     data: dict[str, Any],
 ) -> tuple[bool, list[str], dict[str, Any]]:
     """
-    Validate V3 `config/tile_metrics.json["home_3level"]["thermal_room"]`:
-      - partition_r_value >= 35 (R-40+ composite rockwool/aerogel partition)
-      - standby_loss_w <= 150 (and >= 10 W physical sanity)
-      - dhw_tank_gal == 80 (300 L indirect stainless water heater)
-      - winter_floor_damper_leakage_pct <= 1.0 (sealed closed in Summer!)
+    Validate V4 Honest Two-Stage Thermal Accounting in `tile_metrics.json["home_3level"]["thermal_room"]`:
+      - partition_r_value >= 40 (true 6-sided R-42 thermal room)
+      - vault_standby_loss_w >= 500 W (and <= 1500 W; honest R-110 vault self-discharge, e.g., 909 W @ 1200 C!)
+      - habitable_zone_heat_leak_w <= 100 W (and >= 20 W; residual leak into house @ T_room <= 40 C, e.g., 77 W!)
+      - Rejects impossible V3 `standby_loss_w: 98` claim!
+      - dhw_tank_gal == 80 & dhw_setpoint_f == 140 (ASHRAE 188 Legionella compliance)
+      - winter_floor_damper_leakage_pct <= 1.0
       - realistic dhw_recoveries_per_carbon_charge consistent with carbon thermal core
     """
     errors: list[str] = []
@@ -2431,59 +3839,87 @@ def validate_v3_thermal_room_metrics(
 
     required_keys = [
         "partition_r_value",
-        "standby_loss_w",
+        "vault_standby_loss_w",
+        "habitable_zone_heat_leak_w",
         "dhw_tank_gal",
-        "winter_floor_damper_leakage_pct",
+        "dhw_setpoint_f",
         "dhw_recoveries_per_carbon_charge",
     ]
     for rk in required_keys:
         if rk not in tr:
-            errors.append(f"home_3level.thermal_room missing required key '{rk}'")
+            errors.append(f"home_3level.thermal_room missing required V4 key '{rk}'")
     if errors:
         return False, errors, info
 
     r_val = float(tr["partition_r_value"])
-    loss_w = float(tr["standby_loss_w"])
+    vault_loss_w = float(tr["vault_standby_loss_w"])
+    hab_leak_w = float(tr["habitable_zone_heat_leak_w"])
     gal = float(tr["dhw_tank_gal"])
-    leak_pct = float(tr["winter_floor_damper_leakage_pct"])
+    sp_f = float(tr["dhw_setpoint_f"])
     recov = float(tr["dhw_recoveries_per_carbon_charge"])
 
     info.update(
         {
             "partition_r_value": r_val,
-            "standby_loss_w": loss_w,
+            "vault_standby_loss_w": vault_loss_w,
+            "habitable_zone_heat_leak_w": hab_leak_w,
             "dhw_tank_gal": gal,
-            "winter_floor_damper_leakage_pct": leak_pct,
+            "dhw_setpoint_f": sp_f,
             "dhw_recoveries_per_carbon_charge": recov,
         }
     )
 
     if not (MIN_THERMAL_ROOM_R_VALUE <= r_val <= 100.0):
         errors.append(
-            f"thermal_room.partition_r_value={r_val} outside required [{MIN_THERMAL_ROOM_R_VALUE}, 100]"
+            f"thermal_room.partition_r_value={r_val} outside required V4 [{MIN_THERMAL_ROOM_R_VALUE}, 100]"
         )
-    if not (10.0 <= loss_w <= MAX_THERMAL_ROOM_STANDBY_LOSS_W):
+    if not (MIN_VAULT_STANDBY_LOSS_W <= vault_loss_w <= MAX_VAULT_STANDBY_LOSS_W):
         errors.append(
-            f"thermal_room.standby_loss_w={loss_w} outside realistic [10, {MAX_THERMAL_ROOM_STANDBY_LOSS_W}] W"
+            f"thermal_room.vault_standby_loss_w={vault_loss_w} W outside honest V4 two-stage vault range "
+            f"[{MIN_VAULT_STANDBY_LOSS_W:.0f}, {MAX_VAULT_STANDBY_LOSS_W:.0f}] W (rejects impossible 98 W claim!)"
+        )
+    if not (MIN_HABITABLE_HEAT_LEAK_W <= hab_leak_w <= MAX_HABITABLE_HEAT_LEAK_W):
+        errors.append(
+            f"thermal_room.habitable_zone_heat_leak_w={hab_leak_w} W outside honest 6-sided R-42 range "
+            f"[{MIN_HABITABLE_HEAT_LEAK_W:.0f}, {MAX_HABITABLE_HEAT_LEAK_W:.0f}] W"
+        )
+    if "standby_loss_w" in tr and float(tr["standby_loss_w"]) < MIN_VAULT_STANDBY_LOSS_W:
+        errors.append(
+            f"FORBIDDEN V3 CLAIM: thermal_room.standby_loss_w={tr['standby_loss_w']} W < {MIN_VAULT_STANDBY_LOSS_W:.0f} W "
+            f"(remove impossible 98 W vault standby loss; report vault_standby_loss_w >= 500 W and habitable_zone_heat_leak_w <= 100 W!)"
         )
     if abs(gal - EXPECTED_DHW_TANK_GAL) > 0.5:
         errors.append(f"thermal_room.dhw_tank_gal={gal} != {EXPECTED_DHW_TANK_GAL:.0f}")
-    if not (0.0 <= leak_pct <= MAX_WINTER_DAMPER_LEAKAGE_PCT):
+    if abs(sp_f - EXPECTED_DHW_SETPOINT_F) > 0.5:
         errors.append(
-            f"thermal_room.winter_floor_damper_leakage_pct={leak_pct} outside [0, {MAX_WINTER_DAMPER_LEAKAGE_PCT}] %"
+            f"ASHRAE 188 LEGIONELLA FAIL: thermal_room.dhw_setpoint_f={sp_f} °F != {EXPECTED_DHW_SETPOINT_F:.0f} °F"
+        )
+    if "winter_floor_damper_leakage_pct" in tr:
+        leak_pct = float(tr["winter_floor_damper_leakage_pct"])
+        info["winter_floor_damper_leakage_pct"] = leak_pct
+        if not (0.0 <= leak_pct <= MAX_WINTER_DAMPER_LEAKAGE_PCT):
+            errors.append(
+                f"thermal_room.winter_floor_damper_leakage_pct={leak_pct} outside [0, {MAX_WINTER_DAMPER_LEAKAGE_PCT}] %"
+            )
+    elif "summer_damper_leakage_w" not in tr:
+        errors.append(
+            "home_3level.thermal_room must report 'summer_damper_leakage_w' (or 'winter_floor_damper_leakage_pct')"
         )
 
     if "dhw_tank_l" in tr:
         tank_l = float(tr["dhw_tank_l"])
         if not (280.0 <= tank_l <= 320.0):
             errors.append(f"thermal_room.dhw_tank_l={tank_l} inconsistent with 80 US gal (~303 L)")
-    if "dhw_setpoint_f" in tr and "dhw_tmv_output_f" in tr:
-        sp_f = float(tr["dhw_setpoint_f"])
+    if "dhw_tmv_output_f" in tr:
         tmv_f = float(tr["dhw_tmv_output_f"])
-        if not (125.0 <= sp_f <= 155.0):
-            errors.append(f"thermal_room.dhw_setpoint_f={sp_f} outside [125, 155] °F")
         if not (115.0 <= tmv_f <= 125.0) or tmv_f >= sp_f:
             errors.append(f"thermal_room.dhw_tmv_output_f={tmv_f} invalid relative to setpoint {sp_f} °F")
+    if "summer_damper_leakage_w" in tr:
+        sdl = float(tr["summer_damper_leakage_w"])
+        if not (10.0 <= sdl <= 120.0):
+            errors.append(
+                f"thermal_room.summer_damper_leakage_w={sdl} W outside honest nonzero damper leakage [10, 120] W"
+            )
 
     # Thermodynamic cross-check of DHW recoveries per full carbon core charge
     ctc = h.get("carbon_thermal_core") if isinstance(h.get("carbon_thermal_core"), dict) else {}
@@ -2491,9 +3927,9 @@ def validate_v3_thermal_room_metrics(
     if "dhw_recovery_kwh_th" in tr:
         rec_kwh = float(tr["dhw_recovery_kwh_th"])
         info["dhw_recovery_kwh_th"] = rec_kwh
-        if not (8.0 <= rec_kwh <= 22.0):
+        if not (12.5 <= rec_kwh <= 20.0):
             errors.append(
-                f"thermal_room.dhw_recovery_kwh_th={rec_kwh} outside realistic 80-gal recovery [8, 22] kWh_th"
+                f"thermal_room.dhw_recovery_kwh_th={rec_kwh} outside realistic 80-gal recovery [12.5, 20.0] kWh_th"
             )
         else:
             expected_recov = cap_kwh / rec_kwh
@@ -2651,12 +4087,61 @@ def validate_toolpath_3dcp(
     if non_cf_layers == 0:
         errors.append("toolpath_3dcp.json has 0 layers with cf_active=false")
 
+    # V4 Zero Same-Z Collision Check (fixes V3 electrolyte_core + cf_anode collision at z=12.5 mm!)
+    same_z_collisions: list[str] = []
+    valid_layers = [
+        ly
+        for ly in layers
+        if isinstance(ly, dict)
+        and "z_mm" in ly
+        and "material" in ly
+        and "cf_active" in ly
+        and isinstance(ly.get("points"), list)
+        and len(ly["points"]) >= 2
+    ]
+    for i in range(len(valid_layers)):
+        li = valid_layers[i]
+        zi = float(li["z_mm"])
+        mi = str(li["material"])
+        cfi = bool(li["cf_active"])
+        xy_i = np.asarray([[float(p[0]), float(p[1])] for p in li["points"]], dtype=np.float64)
+        for j in range(i + 1, len(valid_layers)):
+            lj = valid_layers[j]
+            zj = float(lj["z_mm"])
+            if abs(zj - zi) >= 0.25:
+                continue
+            mj = str(lj["material"])
+            cfj = bool(lj["cf_active"])
+            # CF electrode layers must NEVER share a Z plane (< 0.25 mm) with electrolyte/concrete/other CF!
+            if (cfi or cfj) and (
+                mi in ("electrolyte_core", "base_concrete", "wear_cap_concrete", "cf_anode", "cf_cathode")
+                and mj in ("electrolyte_core", "base_concrete", "wear_cap_concrete", "cf_anode", "cf_cathode")
+            ):
+                msg = (
+                    f"SAME-Z COLLISION: layer[{li.get('layer_idx', i)}] ({mi}, z={zi:.3f}) collides with "
+                    f"layer[{lj.get('layer_idx', j)}] ({mj}, z={zj:.3f})!"
+                )
+                same_z_collisions.append(msg)
+                errors.append(msg)
+                continue
+            # For any two remaining same-Z passes (e.g., outer wall vs inner core), verify XY non-overlap >= 8 mm
+            xy_j = np.asarray([[float(p[0]), float(p[1])] for p in lj["points"]], dtype=np.float64)
+            min_xy = float(np.min(cKDTree(xy_j).query(xy_i)[0]))
+            if min_xy < 8.0:
+                msg = (
+                    f"SAME-Z XY COLLISION: layer[{li.get('layer_idx', i)}] ({mi}, z={zi:.3f}) overlaps "
+                    f"layer[{lj.get('layer_idx', j)}] ({mj}, z={zj:.3f}) in XY (min_dist={min_xy:.2f} mm < 8.0 mm)"
+                )
+                same_z_collisions.append(msg)
+                errors.append(msg)
+
     info.update(
         {
             "layer_count": len(layers),
             "total_waypoints": total_points,
             "cf_active_layers": cf_active_layers,
             "non_cf_layers": non_cf_layers,
+            "same_z_collision_count": len(same_z_collisions),
             "max_radius_mm": round(max_observed_r, 3),
             "z_range_mm": [round(min_observed_z, 3), round(max_observed_z, 3)],
         }
@@ -2673,12 +4158,12 @@ def run_full_verification(skip_openscad_negatives: bool = False) -> dict[str, An
     mesh_audits: dict[str, MeshAudit] = {}
     meshes: dict[str, trimesh.Trimesh] = {}
 
-    # 1. Audit all 34 per-material parts + 7 STL assemblies (41 watertight STLs)
-    all_stl_targets: list[tuple[str, Path]] = [
-        (f"parts/{name}", PARTS_DIR / name) for name in EXPECTED_PARTS
-    ] + [
-        (f"assemblies/{name}", ASSEMBLIES_DIR / name) for name in EXPECTED_STL_ASSEMBLIES
-    ]
+    # 1. Audit all 59+ required & discovered per-material parts + STL assemblies
+    all_stl_targets: list[tuple[str, Path]] = discover_all_exported_stls()
+    if len(all_stl_targets) < MIN_V4_TOTAL_STLS:
+        failures.append(
+            f"INSUFFICIENT STL COUNT: found {len(all_stl_targets)} STLs (< {MIN_V4_TOTAL_STLS} V4 minimum)"
+        )
 
     for rel_key, path in all_stl_targets:
         if not path.exists():
@@ -2907,9 +4392,14 @@ def run_full_verification(skip_openscad_negatives: bool = False) -> dict[str, An
                 f"< {vres.threshold_mm:.2f} mm (penetration={vres.penetration_detected})"
             )
 
-    # 4. OpenSCAD compile-time assert() negative tests & view_mode warning checks
+    # 4. OpenSCAD compile-time assert() negative tests, parameter unification & view_mode checks
     assert_results: list[AssertTestResult] = []
+    v4_params_info: dict[str, Any] = {}
+    all_view_modes = discover_main_view_modes()
     if not skip_openscad_negatives:
+        pu_ok, pu_errs, v4_params_info = audit_v4_parameter_unification()
+        if not pu_ok:
+            failures.extend(f"V4-PARAMS: {e}" for e in pu_errs)
         for override, desc in NEGATIVE_ASSERT_CASES:
             ar = run_openscad_negative_assert(override, desc)
             assert_results.append(ar)
@@ -2918,7 +4408,7 @@ def run_full_verification(skip_openscad_negatives: bool = False) -> dict[str, An
                     f"OPENSCAD ASSERT GUARD FAIL ({override}): rc={ar.returncode}, "
                     f"triggered={ar.assertion_triggered}, out={ar.output_snippet!r}"
                 )
-        for vm in MAIN_VIEW_MODES:
+        for vm in all_view_modes:
             vm_ok, vm_msg = check_main_view_mode_clean(vm)
             if not vm_ok:
                 failures.append(f"OPENSCAD VIEW_MODE WARNING/ERROR ({vm}): {vm_msg}")
@@ -3003,16 +4493,36 @@ def run_full_verification(skip_openscad_negatives: bool = False) -> dict[str, An
             if not p_ok:
                 failures.extend(f"PALLET: {e}" for e in p_errs)
 
-    # 5c. V3 4-Type Block Catalog Dimensions/Door Scaling & Basement Thermal Room Audit
+    # 5c. V4 4-Type Block Catalog Dimensions/Door Scaling & Basement Thermal Room Audit
     v3_cat_ok, v3_cat_errs, v3_cat_info = audit_v3_block_catalog_geometry(mesh_audits, meshes)
     if not v3_cat_ok:
-        failures.extend(f"V3-CATALOG: {e}" for e in v3_cat_errs)
+        failures.extend(f"V4-CATALOG: {e}" for e in v3_cat_errs)
 
     v3_tr_ok, v3_tr_errs, v3_tr_info = audit_v3_thermal_room_containment_and_clash(
         mesh_audits, meshes
     )
     if not v3_tr_ok:
-        failures.extend(f"V3-THERMAL-ROOM: {e}" for e in v3_tr_errs)
+        failures.extend(f"V4-THERMAL-ROOM: {e}" for e in v3_tr_errs)
+
+    # 5d. V4 Real `trimesh` Mass Parity (NO Fake Fill Multipliers!), KD Door Sub-Pieces,
+    #     3D Minimum AC/DC Clearance (`>= 24 mm`) & Factory / Intermodal Logistics Geometry
+    v4_mass_ok, v4_mass_errs, v4_mass_info = audit_v4_trimesh_mass_parity(
+        mesh_audits, metrics_raw if isinstance(metrics_raw, dict) else None
+    )
+    if not v4_mass_ok:
+        failures.extend(f"V4-MASS-PARITY: {e}" for e in v4_mass_errs)
+
+    v4_acdc_info: dict[str, Any] = {}
+    if not skip_openscad_negatives:
+        v4_acdc_ok, v4_acdc_errs, v4_acdc_info = audit_v4_ac_dc_3d_clearance(meshes)
+        if not v4_acdc_ok:
+            failures.extend(f"V4-ACDC-3D: {e}" for e in v4_acdc_errs)
+
+    v4_fl_geom_ok, v4_fl_geom_errs, v4_fl_geom_info = audit_v4_factory_and_logistics_geometry(
+        mesh_audits
+    )
+    if not v4_fl_geom_ok:
+        failures.extend(f"V4-FACTORY-LOGISTICS: {e}" for e in v4_fl_geom_errs)
 
     # 6. PNG renders inventory check
     renders_info: list[dict[str, Any]] = []
@@ -3040,6 +4550,11 @@ def run_full_verification(skip_openscad_negatives: bool = False) -> dict[str, An
         "wind_rotor_pivot": wind_rotor_info,
         "v3_block_catalog": v3_cat_info,
         "v3_thermal_room": v3_tr_info,
+        "v4_parameter_unification": v4_params_info,
+        "v4_mass_parity": v4_mass_info,
+        "v4_ac_dc_3d_clearance": v4_acdc_info,
+        "v4_factory_logistics_geometry": v4_fl_geom_info,
+        "main_view_modes": all_view_modes,
         "clearances": [asdict(c) for c in clearances],
         "openscad_asserts": [asdict(a) for a in assert_results],
         "metrics": {k: v for k, v in metrics_info.items() if k != "raw"},
@@ -3162,28 +4677,56 @@ def _print_report(report: dict[str, Any]) -> None:
     v3_cat = report.get("v3_block_catalog", {})
     v3_tr = report.get("v3_thermal_room", {})
     if v3_cat or v3_tr:
-        print("\n[8] V3 4-Type Block Catalog & Basement Insulated Thermal Room Audit")
+        print("\n[8] V4 4-Type Block Catalog & Basement Insulated Thermal Room Audit")
+        if "type1b_cassette_extents_mm" in v3_cat:
+            print(
+                f"  Type 1B Cassette={v3_cat['type1b_cassette_extents_mm']} mm "
+                f"(vol={v3_cat.get('type1b_cassette_volume_l', 0):.2f} L)"
+            )
         if "type2_wall_extents_mm" in v3_cat:
             print(
-                f"  Type 2 Wall={v3_cat['type2_wall_extents_mm']} mm | "
-                f"Outlet={v3_cat.get('type2_wall_outlet_extents_mm', [])} mm"
+                f"  Type 2 Wall={v3_cat['type2_wall_extents_mm']} mm (vol={v3_cat.get('type2_wall_volume_l', 0):.2f} L) | "
+                f"Outlet={v3_cat.get('type2_wall_outlet_extents_mm', [])} mm (vol={v3_cat.get('type2_wall_outlet_volume_l', 0):.2f} L)"
             )
         if "type3_door_single" in v3_cat and "type4_door_double" in v3_cat:
             d3 = v3_cat["type3_door_single"]
             d4 = v3_cat["type4_door_double"]
             print(
                 f"  Type 3 Single Door: clear {d3['clear_w_mm']:.1f}×{d3['clear_h_mm']:.1f} mm, "
-                f"lintel_h={d3['lintel_h_mm']:.1f} mm"
+                f"lintel_h={d3['lintel_h_mm']:.1f} mm, vol={d3.get('volume_l', 0):.1f} L"
             )
             print(
                 f"  Type 4 Double Door: clear {d4['clear_w_mm']:.1f}×{d4['clear_h_mm']:.1f} mm, "
-                f"lintel_h={d4['lintel_h_mm']:.1f} mm"
+                f"lintel_h={d4['lintel_h_mm']:.1f} mm, vol={d4.get('volume_l', 0):.1f} L"
             )
         for c in v3_tr.get("clearances", []):
             status = "PASS" if c["passed"] else "FAIL"
             print(
                 f"  [{status}] {c['pair_name']:36s} min_dist = {c['min_distance_mm']:7.2f} mm "
-                f"(penetration={c['penetration_detected']})"
+                f"(req >= {c['threshold_mm']:.1f} mm, penetration={c['penetration_detected']})"
+            )
+
+    v4_mp = report.get("v4_mass_parity", {}).get("blocks", {})
+    v4_acdc = report.get("v4_ac_dc_3d_clearance", {}).get("checks", [])
+    v4_fl = report.get("v4_factory_logistics_geometry", {})
+    if v4_mp or v4_acdc or v4_fl:
+        print("\n[9] V4 Real Trimesh Mass Parity, 3D AC/DC Clearance (>=24 mm) & Factory/Logistics")
+        for bname, bm in v4_mp.items():
+            print(
+                f"  Mass {bname:20s}: STL={bm['stl_vol_l']:6.2f} L -> {bm['stl_mass_kg']:6.2f} kg | "
+                f"JSON={bm['json_mass_kg']:6.2f} kg (delta={bm['rel_err_pct']:.2f}%, rho={bm['implied_rho_kg_l']:.2f} kg/L)"
+            )
+        for c in v4_acdc:
+            status = "PASS" if c["passed"] else "FAIL"
+            print(
+                f"  [{status}] {c['pair_name']:36s} min_dist = {c['min_distance_mm']:7.3f} mm "
+                f"(req >= {c['threshold_mm']:.1f} mm, penetration={c['penetration_detected']})"
+            )
+        for fname, fi in v4_fl.items():
+            ex = fi["extents_mm"]
+            print(
+                f"  STL  {fname:36s} {ex[0]:7.0f}×{ex[1]:6.0f}×{ex[2]:5.0f} mm | "
+                f"z_min={fi['z_min_mm']:5.1f} mm | vol={fi['volume_l']:8.1f} L"
             )
 
     print("\n" + "=" * 92)

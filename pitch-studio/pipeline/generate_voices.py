@@ -211,7 +211,7 @@ def ffprobe_duration(path: Path) -> float:
             "default=noprint_wrappers=1:nokey=1",
             str(path),
         ],
-        timeout=30,
+        timeout=120,
     )
     if proc.returncode != 0:
         raise RuntimeError(f"ffprobe failed on {path}: {proc.stderr.strip()}")
@@ -234,7 +234,7 @@ def measure_loudness(path: Path) -> dict[str, float | None]:
             "null",
             "-",
         ],
-        timeout=60,
+        timeout=300,
     )
     stderr = proc.stderr
     summary_idx = stderr.rfind("Summary:")
@@ -310,7 +310,7 @@ def master_audio_2pass(
             "null",
             "-",
         ],
-        timeout=60,
+        timeout=300,
     )
     if p1.returncode != 0:
         raise RuntimeError(f"FFmpeg pass 1 failed on {src_wav}: {p1.stderr[-500:]}")
@@ -345,7 +345,7 @@ def master_audio_2pass(
             "pcm_s16le",
             str(dst_wav),
         ],
-        timeout=60,
+        timeout=300,
     )
     if p2.returncode != 0:
         raise RuntimeError(f"FFmpeg pass 2 WAV failed on {src_wav}: {p2.stderr[-500:]}")
@@ -372,7 +372,7 @@ def master_audio_2pass(
                 "pcm_s16le",
                 str(tmp_trim),
             ],
-            timeout=60,
+            timeout=300,
         )
         if p3.returncode == 0:
             shutil.move(str(tmp_trim), str(dst_wav))
@@ -401,7 +401,7 @@ def master_audio_2pass(
                 "+faststart",
                 str(dst_m4a),
             ],
-            timeout=60,
+            timeout=300,
         )
         if pm.returncode != 0:
             raise RuntimeError(f"FFmpeg AAC encode failed on {dst_m4a}: {pm.stderr[-500:]}")
@@ -714,7 +714,7 @@ def generate_ambient_bed(duration_s: float, out_path: Path, sr: int = TARGET_SR)
                 "+faststart",
                 str(out_path),
             ],
-            timeout=60,
+            timeout=300,
         )
         if p.returncode != 0:
             raise RuntimeError(f"FFmpeg ambient_bed encode failed: {p.stderr[-400:]}")
@@ -1239,21 +1239,35 @@ def run_verify(script_path: Path) -> int:
         master_lufs = mloud.get("lufs")
         if master_lufs is None or not (-18.0 <= master_lufs <= -14.0):
             errors.append(f"master_narration.wav loudness {master_lufs} LUFS outside [-18.0, -14.0]")
-        if not (165.0 <= master_dur <= 198.0):
-            errors.append(f"master_narration.wav duration {master_dur:.2f}s outside target 175-190s window (tolerance 165-198s)")
+        if not (170.0 <= master_dur <= 220.0):
+            errors.append(f"master_narration.wav duration {master_dur:.2f}s outside target 185-205s window (tolerance 170-220s)")
 
-    # Forbidden floor label check (must use Basement / First Floor / Second Floor only)
-    forbidden_re = re.compile(r"\blevel\s*(?:-1|0|\+1)\b", re.IGNORECASE)
+    # Forbidden floor label & V3-error checks (must use Basement / Ground Floor / Second Floor only)
+    forbidden_patterns: list[tuple[str, re.Pattern[str]]] = [
+        ("Level -1/0/+1", re.compile(r"\blevel\s*(?:-1|0|\+1)\b", re.IGNORECASE)),
+        ("First Floor", re.compile(r"\bfirst\s+floor\b", re.IGNORECASE)),
+        ("98 W standby", re.compile(r"\b98\s*(?:w|watts?)\b", re.IGNORECASE)),
+        ("8.4 kW roof PV", re.compile(r"\b8\.4\s*(?:kw|kilowatts?)\b", re.IGNORECASE)),
+        ("2.5 kW roof wind", re.compile(r"\b2\.5\s*(?:kw|kilowatts?)\b", re.IGNORECASE)),
+        ("1,800/1,920 semi", re.compile(r"\b1,?800\b|\b1,?920\b|\beighteen\s+hundred\b", re.IGNORECASE)),
+        ("135 F DHW", re.compile(r"\b135\s*(?:°\s*f|degrees\s*f)", re.IGNORECASE)),
+    ]
     for item in all_items:
         for field in ("title", "text"):
             val = item.get(field, "")
-            if isinstance(val, str) and forbidden_re.search(val):
-                errors.append(f"{item['id']}.{field}: contains forbidden Level -1/0/+1 label")
+            if not isinstance(val, str):
+                continue
+            for label, pat in forbidden_patterns:
+                if pat.search(val):
+                    errors.append(f"{item['id']}.{field}: contains forbidden V3 pattern '{label}'")
     for act in story.get("acts", []):
         for field in ("title", "subtitle"):
             val = act.get(field, "")
-            if isinstance(val, str) and forbidden_re.search(val):
-                errors.append(f"{act['id']}.{field}: contains forbidden Level -1/0/+1 label")
+            if not isinstance(val, str):
+                continue
+            for label, pat in forbidden_patterns:
+                if pat.search(val):
+                    errors.append(f"{act['id']}.{field}: contains forbidden V3 pattern '{label}'")
 
     # Verify zero stale unused .m4a clips remain in CLIPS_OUT_DIR
     expected_m4a = {f"{item['id']}.m4a" for item in all_items}

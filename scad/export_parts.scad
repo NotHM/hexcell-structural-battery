@@ -19,6 +19,8 @@ use <modules/printer_gantry_prop.scad>
 use <modules/lego_home_3level.scad>
 use <modules/shipping_pallet.scad>
 use <modules/block_catalog.scad>
+use <modules/factory_line.scad>
+use <modules/universal_logistics.scad>
 
 // ---- 19 Canonical Per-Material Parts (exports/parts/*.stl) ----
 if (part_id == "tile_base_concrete") {
@@ -115,7 +117,21 @@ if (part_id == "tile_base_concrete") {
 } else if (part_id == "home_outlet_blocks") {
     home_outlet_blocks();
 
-// ---- 9 Canonical Assembly & Print-Plate Exports (exports/assemblies/*) ----
+// ---- 6 NEW V4 Factory Mass-Mfg, Intermodal Logistics & Type 1B Cassette STLs ----
+} else if (part_id == "block_type1b_cassette") {
+    block_type1b_cassette();
+} else if (part_id == "factory_press_station") {
+    factory_press_station();
+} else if (part_id == "factory_charge_rack") {
+    factory_charge_rack();
+} else if (part_id == "logistics_rail_car") {
+    logistics_rail_car();
+} else if (part_id == "logistics_semi_flatbed") {
+    logistics_semi_flatbed();
+} else if (part_id == "logistics_pickup_truck") {
+    logistics_pickup_truck();
+
+// ---- 10 Canonical Assembly & Print-Plate Exports (exports/assemblies/*) ----
 } else if (part_id == "hex_tile_assembled") {
     hexcell_emit_metrics_json();
     hexcell_tile(chemistry = "chalmers_nife", render_beads = true, cutaway = "none", show_bridge = false);
@@ -133,6 +149,10 @@ if (part_id == "tile_base_concrete") {
     shipping_pallet_assembled();
 } else if (part_id == "block_catalog_plug_assembled") {
     block_catalog_plug_assembly(plug_explode = 0.0, show_power_bus = true);
+} else if (part_id == "factory_line_assembled") {
+    factory_line_assembled();
+} else if (part_id == "universal_logistics_assembled") {
+    universal_logistics_assembled();
 } else {
     assert(false, str("Unknown part_id: ", part_id));
 }

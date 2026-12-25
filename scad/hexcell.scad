@@ -16,6 +16,8 @@ use <modules/printer_gantry_prop.scad>
 use <modules/lego_home_3level.scad>
 use <modules/shipping_pallet.scad>
 use <modules/block_catalog.scad>
+use <modules/factory_line.scad>
+use <modules/universal_logistics.scad>
 
 // ---------- Internal Per-Part Cutaway & Print-Clip Mask Helper ----------
 // Supports per-layer z_offset during progressive 3DCP print reveal so concrete walls,
@@ -382,4 +384,19 @@ module hexcell_wall_outlet_closeup(show_plugs = true) {
 // ---------- Public API 11 (V3): Partitioned Insulated Basement Thermal Room Closeup ----------
 module hexcell_basement_thermal_room() {
     basement_thermal_room_assembly();
+}
+
+// ---------- Public API 12 (V4): Automated Precast Factory & Pre-Charge Rack ----------
+module hexcell_factory_line() {
+    factory_line_assembled();
+}
+
+// ---------- Public API 13 (V4): Universal Intermodal Logistics (Rail / Semi / Pickup) ----------
+module hexcell_universal_logistics() {
+    universal_logistics_assembled();
+}
+
+// ---------- Public API 14 (V4): Modular Rooms Exploded (Basement / Ground / Second) ----------
+module hexcell_modular_rooms_exploded(gap_mm = 1100.0) {
+    modular_rooms_exploded(gap_mm = gap_mm);
 }

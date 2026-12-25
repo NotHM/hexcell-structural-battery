@@ -33,6 +33,8 @@ import {
   TileAirflowParticles,
 } from './LegoHomeStage';
 import { BlockCatalogAssembly } from './BlockCatalogStage';
+import { FactoryChargeStage } from './FactoryChargeStage';
+import { UniversalLogisticsStage } from './UniversalLogisticsStage';
 
 // Singleton GLTF+Draco loader pointing at local offline /draco/ WASM decoders
 let sharedLoader: GLTFLoader | null = null;
@@ -1051,6 +1053,8 @@ function HexArrayAssembly({
 }
 
 const MODE_DEFAULT_CAMERAS: Record<SceneMode, CameraPose> = {
+  factory_line: { pos: [2.2, 4.8, 13.8], target: [-1.1, 1.8, 0.2], fov: 40 },
+  universal_logistics: { pos: [12.4, 5.2, 14.2], target: [0, 1.2, 0], fov: 38 },
   single_tile: { pos: [0.42, 0.3, 0.46], target: [0, 0.06, 0], fov: 34 },
   array_7tile: { pos: [0.95, 0.62, 1.08], target: [0, 0.04, 0], fov: 36 },
   printing_3dcp: { pos: [0.4, 0.32, 0.42], target: [0, 0.05, 0], fov: 35 },
@@ -1061,6 +1065,13 @@ const MODE_DEFAULT_CAMERAS: Record<SceneMode, CameraPose> = {
   lego_home_3level: { pos: [13.2, 5.2, 16.0], target: [0, 1.65, 0], fov: 40 },
   basement_thermal_hvac: { pos: [5.4, -0.5, 6.2], target: [0, -1.35, -0.3], fov: 38 },
   block_catalog_plug: { pos: [4.8, 2.3, 5.9], target: [-0.35, 1.2, 0], fov: 38 },
+};
+
+const LOGISTICS_FOCUS_CAMERAS: Record<string, CameraPose> = {
+  flow: { pos: [12.4, 5.2, 14.2], target: [0, 1.2, 0], fov: 38 },
+  rail: { pos: [8.8, 3.8, 3.6], target: [0, 1.6, -3.6], fov: 36 },
+  semi: { pos: [8.6, 3.2, 7.2], target: [0, 1.2, 0], fov: 36 },
+  pickup: { pos: [5.4, 2.5, 8.6], target: [-0.2, 1.0, 3.4], fov: 35 },
 };
 
 /**
@@ -1099,9 +1110,24 @@ function CameraAndProjectorRig({
   const isHomeMode =
     sceneState.mode === 'lego_home_3level' || sceneState.mode === 'basement_thermal_hvac';
   const isCatalogMode = sceneState.mode === 'block_catalog_plug';
+  const isFactoryMode = sceneState.mode === 'factory_line';
+  const isLogisticsMode = sceneState.mode === 'universal_logistics';
 
-  // Frame mode overrides cleanly AND pull back full-home lego_home_3level overviews so all 3 levels + rooftop wind/solar stay unclipped!
+  // Frame mode overrides cleanly AND handle logistics_focus camera presets & full-home framing!
   const effectivePose = useMemo<CameraPose>(() => {
+    if (isLogisticsMode && sceneState.logistics_focus) {
+      return LOGISTICS_FOCUS_CAMERAS[sceneState.logistics_focus] ?? MODE_DEFAULT_CAMERAS.universal_logistics;
+    }
+
+    if (isFactoryMode) {
+      // factory_line.glb spans ~12.1 m wide x 4.4 m tall; frame press, pallet & full 80-slot rack cleanly right of the left HUD card!
+      return {
+        pos: [2.2, 4.8, 13.8],
+        target: [-1.1, 1.8, 0.2],
+        fov: 40,
+      };
+    }
+
     const basePose =
       sceneState.mode !== nativeMode ? MODE_DEFAULT_CAMERAS[sceneState.mode] : cameraPose;
 
@@ -1163,7 +1189,7 @@ function CameraAndProjectorRig({
       target: basePose.target,
       fov: basePose.fov,
     };
-  }, [cameraPose, nativeMode, sceneState.mode, sceneState.patio_area_m2]);
+  }, [cameraPose, nativeMode, isLogisticsMode, sceneState.mode, sceneState.logistics_focus, sceneState.patio_area_m2]);
 
   useFrame(({ clock }, delta) => {
     if (!cameraOverride) {
@@ -1194,7 +1220,7 @@ function CameraAndProjectorRig({
       lastProjPush.current = now;
       const minX = leftDrawerOpen ? 0.38 : 0.18;
       const maxX = rightDrawerOpen ? 0.56 : 0.82;
-      const minY = 0.15;
+      const minY = isHomeMode || isLogisticsMode ? 0.21 : 0.16;
       const maxY = 0.50;
 
       const projected: ProjectedHotspot[] = hotspots.map((h, idx) => {
@@ -1253,8 +1279,8 @@ function CameraAndProjectorRig({
       makeDefault
       enableDamping
       dampingFactor={0.08}
-      minDistance={isHomeMode ? 1.5 : isCatalogMode ? 1.0 : 0.18}
-      maxDistance={isHomeMode ? 65 : isCatalogMode ? 32 : 45}
+      minDistance={isHomeMode || isLogisticsMode || isFactoryMode ? 1.5 : isCatalogMode ? 1.0 : 0.18}
+      maxDistance={isHomeMode || isLogisticsMode || isFactoryMode ? 65 : isCatalogMode ? 32 : 45}
       maxPolarAngle={isHomeMode ? Math.PI * 0.62 : Math.PI * 0.485}
       onStart={onUserCameraStart}
     />
@@ -1304,12 +1330,16 @@ function StageContent({
   const homeGlb = useResilientGLB('./models/lego_home_3level.glb');
   const palletGlb = useResilientGLB('./models/shipping_pallet.glb');
   const catalogGlb = useResilientGLB('./models/block_catalog_plug.glb');
+  const factoryGlb = useResilientGLB('./models/factory_line.glb');
+  const logisticsGlb = useResilientGLB('./models/universal_logistics.glb');
 
   const compiledToolpath = useMemo(() => compileToolpath(toolpath), [toolpath]);
   const [hoveredNode, setHoveredNode] = useState<string | null>(null);
   const anchorMapRef = useRef<Record<string, THREE.Vector3>>({});
 
   const thicknessScale = Math.max(0.7, Math.min(2.0, thicknessMm / metrics.tile_height_mm));
+  const isFactoryMode = sceneState.mode === 'factory_line';
+  const isLogisticsMode = sceneState.mode === 'universal_logistics';
   const isHomeMode =
     sceneState.mode === 'lego_home_3level' || sceneState.mode === 'basement_thermal_hvac';
   const isCatalogMode = sceneState.mode === 'block_catalog_plug';
@@ -1325,6 +1355,7 @@ function StageContent({
   };
 
   const floorY = isHomeMode ? -3.08 : -0.002;
+  const wideStage = isHomeMode || isLogisticsMode || isFactoryMode;
 
   return (
     <>
@@ -1333,8 +1364,8 @@ function StageContent({
         attach="fog"
         args={[
           '#080C14',
-          isHomeMode ? 24 : isCatalogMode ? 14 : 8,
-          isHomeMode ? 96 : isCatalogMode ? 60 : 52,
+          wideStage ? 24 : isCatalogMode ? 14 : 8,
+          wideStage ? 96 : isCatalogMode ? 60 : 52,
         ]}
       />
 
@@ -1345,35 +1376,43 @@ function StageContent({
         <Lightformer form="ring" intensity={0.9} position={[0, 3, -4]} scale={4} color="#FDE68A" />
       </Environment>
 
-      <ambientLight intensity={isHomeMode || isCatalogMode ? 0.44 : 0.34} />
+      <ambientLight intensity={wideStage || isCatalogMode ? 0.44 : 0.34} />
       <directionalLight
-        position={isHomeMode ? [10, 14, 11] : isCatalogMode ? [5.5, 7.5, 6.5] : [3.5, 5.2, 3.8]}
+        position={wideStage ? [10, 14, 11] : isCatalogMode ? [5.5, 7.5, 6.5] : [3.5, 5.2, 3.8]}
         intensity={2.15}
         castShadow
         shadow-mapSize={[1024, 1024]}
         shadow-bias={-0.0004}
-        shadow-camera-left={isHomeMode ? -12 : isCatalogMode ? -7 : -4}
-        shadow-camera-right={isHomeMode ? 12 : isCatalogMode ? 7 : 4}
-        shadow-camera-top={isHomeMode ? 12 : isCatalogMode ? 7 : 4}
-        shadow-camera-bottom={isHomeMode ? -12 : isCatalogMode ? -7 : -4}
+        shadow-camera-left={wideStage ? -12 : isCatalogMode ? -7 : -4}
+        shadow-camera-right={wideStage ? 12 : isCatalogMode ? 7 : 4}
+        shadow-camera-top={wideStage ? 12 : isCatalogMode ? 7 : 4}
+        shadow-camera-bottom={wideStage ? -12 : isCatalogMode ? -7 : -4}
         color="#FFFDF8"
       />
       <directionalLight
-        position={isHomeMode ? [-9, 6, -8] : isCatalogMode ? [-5, 4.5, -4] : [-3.2, 2.2, -2.6]}
+        position={wideStage ? [-9, 6, -8] : isCatalogMode ? [-5, 4.5, -4] : [-3.2, 2.2, -2.6]}
         intensity={0.85}
         color="#7DD3FC"
       />
-      {!isHomeMode && !isCatalogMode && (
+      {isFactoryMode && (
+        <>
+          <pointLight position={[5.2, 4.4, 7.2]} intensity={3.2} color="#F8FAFC" distance={26} decay={1.0} />
+          <pointLight position={[3.8, 2.2, 6.0]} intensity={2.0} color="#BAE6FD" distance={20} decay={1.2} />
+          <pointLight position={[-3.4, 3.8, 5.8]} intensity={1.6} color="#FDE68A" distance={20} decay={1.2} />
+        </>
+      )}
+
+      {!wideStage && !isCatalogMode && (
         <pointLight position={[0, 0.45, 0.35]} intensity={0.35} color="#FDE68A" distance={2.5} />
       )}
 
       {/* Architectural studio floor plane & calibration grid (dropped below Basement in 3-Level Home mode!) */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, floorY, 0]} receiveShadow>
-        <circleGeometry args={[isHomeMode ? 55 : 36, 64]} />
+        <circleGeometry args={[wideStage ? 55 : 36, 64]} />
         <meshStandardMaterial color="#0B111C" roughness={0.92} metalness={0.08} />
       </mesh>
       <gridHelper
-        args={[isHomeMode ? 44 : 24, isHomeMode ? 44 : 48, '#1E293B', '#111A28']}
+        args={[wideStage ? 44 : 24, wideStage ? 44 : 48, '#1E293B', '#111A28']}
         position={[0, floorY + 0.002, 0]}
       />
 
@@ -1381,13 +1420,29 @@ function StageContent({
         <ContactShadows
           position={[0, floorY + 0.004, 0]}
           opacity={0.5}
-          scale={isHomeMode ? 18 : isCatalogMode ? 10 : isPalletMode ? 4.2 : 3.2}
+          scale={wideStage ? 18 : isCatalogMode ? 10 : isPalletMode ? 4.2 : 3.2}
           blur={2.2}
-          far={isHomeMode ? 10 : isCatalogMode ? 5 : 1.5}
+          far={wideStage ? 10 : isCatalogMode ? 5 : 1.5}
         />
       )}
 
-      {isCatalogMode ? (
+      {isFactoryMode ? (
+        <FactoryChargeStage
+          sceneState={sceneState}
+          factoryGlb={factoryGlb}
+          hoveredNode={hoveredNode}
+          onHoverNode={handleHover}
+          anchorMapRef={anchorMapRef}
+        />
+      ) : isLogisticsMode ? (
+        <UniversalLogisticsStage
+          sceneState={sceneState}
+          logisticsGlb={logisticsGlb}
+          hoveredNode={hoveredNode}
+          onHoverNode={handleHover}
+          anchorMapRef={anchorMapRef}
+        />
+      ) : isCatalogMode ? (
         <BlockCatalogAssembly
           sceneState={sceneState}
           catalogGlb={catalogGlb}
@@ -1462,7 +1517,7 @@ export const HexCellStage: React.FC<HexCellStageProps> = (props) => {
       <Canvas
         shadows
         dpr={[1, 2]}
-        camera={{ position: [1.85, 1.25, 2.15], fov: 36, near: 0.02, far: 160 }}
+        camera={{ position: [2.2, 4.8, 13.8], fov: 40, near: 0.02, far: 160 }}
         gl={{
           antialias: true,
           localClippingEnabled: true,

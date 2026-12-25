@@ -3,9 +3,9 @@
 // Demonstrates factory-printed HexCell structural battery LEGO block logistics:
 //   - Standard 1200 x 1000 x 144 mm 4-way forklift freight pallet (Z = 0..144)
 //   - 10 nested canonical 300 mm flat-to-flat HexCell LEGO blocks per layer
-//   - 8 stacked layers = 80 blocks (~765 kg blocks + 22 kg pallet = 787 kg gross)
-//   - 1 pallet fits a standard half-ton pickup bed; 24 pallets (1,920 blocks)
-//     fit a single 53-ft flatbed semi truck = one complete 3-level LEGO home!
+//   - 7 stacked layers = 70 Type 1A pavers (~669 kg blocks + 22 kg pallet = 691 kg gross)
+//   - Any single V4 pallet (<= 712 kg gross) fits a standard half-ton pickup bed!
+//   - Zero overhang on universal 1,200 x 1,000 mm ISO / semi / rail pallet!
 // =============================================================================
 
 include <../lib/params.scad>

@@ -1,4 +1,5 @@
 {
+  "schema_version": "4.0.0",
   "tile_flat_to_flat_mm": 300,
   "tile_height_mm": 60,
   "tile_joint_gap_mm": 3,
@@ -16,70 +17,189 @@
   "max_load_kn": 1183.3,
   "default_preset": "chalmers_nife",
   "patio_100m2_tiles": 1283,
-  "patio_100m2_nife_kwh": 7.08,
-  "patio_100m2_ec3_kwh": 11.32,
+  "patio_100m2_nife_kwh": 2.94,
+  "patio_100m2_ec3_kwh": 0.52,
   "presets": {
     "chalmers_nife": {
-      "label": "Chalmers Ni-Fe Rechargeable Cement Battery",
+      "label": "Chalmers Ni-Fe Rechargeable Cement Battery (10S/11S SELV)",
       "cell_v": 1.2,
       "tile_v": 3.6,
       "wh_per_l": 1.25,
-      "wh_per_tile": 5.52,
+      "wh_per_l_active": 1.25,
+      "wh_per_l_gross": 0.519,
+      "wh_per_kg_gross": 0.239,
+      "wh_per_tile": 2.29,
       "r_int_ohm": 0.42,
-      "peak_power_w": 7.71,
+      "continuous_power_w": 2.78,
       "cycles": 2500,
       "cost_per_tile_usd": 14.8
     },
     "mit_ec3": {
-      "label": "MIT ec3 Carbon-Cement Supercapacitor",
-      "cell_v": 1.5,
-      "tile_v": 4.5,
-      "wh_per_l": 2,
-      "wh_per_tile": 8.82,
+      "label": "MIT ec3 Carbon-Cement Supercapacitor (Aqueous KCl <=1.20V)",
+      "cell_v": 1.2,
+      "tile_v": 3.6,
+      "wh_per_l": 0.22,
+      "wh_per_l_active": 0.22,
+      "wh_per_l_gross": 0.091,
+      "wh_per_kg_gross": 0.042,
+      "wh_per_tile": 0.4,
       "r_int_ohm": 0.18,
-      "peak_power_w": 28.13,
+      "continuous_power_w": 6.48,
       "cycles": 12000,
       "cost_per_tile_usd": 18.5
     },
     "interdigitated_3dcp": {
-      "label": "3DCP Dual-Extrusion Interdigitated Cell",
+      "label": "3DCP R&D Dual-Extrusion Interdigitated Cell",
       "cell_v": 1.2,
       "tile_v": 1.2,
       "wh_per_l": 1.6,
-      "wh_per_tile": 7.06,
+      "wh_per_l_active": 1.6,
+      "wh_per_l_gross": 0.664,
+      "wh_per_kg_gross": 0.306,
+      "wh_per_tile": 2.93,
       "r_int_ohm": 0.26,
-      "peak_power_w": 1.38,
+      "continuous_power_w": 0.5,
       "cycles": 4000,
       "cost_per_tile_usd": 16.5
+    },
+    "hybrid_cartridge": {
+      "label": "UL 9540A Hybrid Slide-In Cartridge (LFP/Na-ion, 1.50 kWh_e)",
+      "cell_v": 3.2,
+      "tile_v": 51.2,
+      "wh_per_l": 250,
+      "wh_per_l_active": 250,
+      "wh_per_l_gross": 125,
+      "wh_per_kg_gross": 136.364,
+      "wh_per_tile": 1500,
+      "r_int_ohm": 0.04,
+      "continuous_power_w": 1500,
+      "cycles": 5000,
+      "cost_per_tile_usd": 320
     }
+  },
+  "factory_manufacturing": {
+    "process": "Automated vibro-compaction precast + robotic cartridge & NEC Art. 604 raceway insertion",
+    "blocks_per_hr_per_line": 240,
+    "takt_time_s": 15.0,
+    "line_capex_usd": 6000000,
+    "conversion_cost_per_block_usd": 2.02,
+    "concrete_intake_t_per_hr": 3.47,
+    "steam_cure_hours": 7.0,
+    "kit_hours_1880_blocks": 7.83,
+    "kits_per_yr_per_line": 511,
+    "pogo_rack_slots": 80,
+    "nife_formation_channels": 7560,
+    "nife_formation_racks": 95,
+    "hybrid_formation_channels": 960,
+    "hybrid_formation_racks": 12,
+    "precharge_power_kw_ac": 3.26,
+    "eis_rapid_stations": 2,
+    "qc_precharge_pct": 100,
+    "dcp_role": "R&D prototyping and custom mold tooling only"
+  },
+  "universal_logistics": {
+    "pallet_dims_mm": [
+      1200,
+      1000,
+      144
+    ],
+    "pallet_tare_kg": 22,
+    "max_pallet_gross_kg": 712,
+    "zero_overhang": true,
+    "rail_iso40_hc_door_h_mm": 2585,
+    "rail_iso40_payload_cap_t": 26.5,
+    "rail_iso40_pallets": 40,
+    "rail_iso40_wall_pallets": 40,
+    "rail_iso40_deck_pallets": 37,
+    "rail_iso40_paver_pallets": 38,
+    "semi_53ft_floor_spots": 32,
+    "semi_53ft_payload_cap_t": 20.4,
+    "semi_53ft_pallets": 31,
+    "pickup_pallets": 1,
+    "pickup_halfton_cap_kg": 750,
+    "pickup_oneton_pallets": 2,
+    "freight_usd_per_block_500mi": 1.45,
+    "shelter_1story_33m2": {
+      "pallets": 31,
+      "net_t": 18.44,
+      "gross_t": 19.12,
+      "semis": 1,
+      "rail_hc40": 1
+    },
+    "outpost_3level_100m2": {
+      "pallets": 60,
+      "net_t": 37.53,
+      "gross_t": 38.85,
+      "semis": 2,
+      "rail_hc40": 2
+    }
+  },
+  "remediation_physics": {
+    "vault_standby_loss_w": 909,
+    "vault_self_discharge_pct_day": 1.84,
+    "mgo_alt_standby_loss_w": 568,
+    "mgo_alt_self_discharge_pct_day": 1.15,
+    "habitable_zone_heat_leak_w": 77,
+    "summer_damper_leakage_w": 44,
+    "inert_canister_gas": "N2 (105 kPa, <50 ppm O2)",
+    "inert_canister_co_ppm": 0,
+    "seismic_pt_rods": 12,
+    "seismic_pt_rod_spec": "M20 Duplex 2205 SS",
+    "seismic_clamp_force_kn": 969.6,
+    "shored_swap_jack_pocket_mm": [
+      75,
+      75
+    ],
+    "shored_swap_load_kn": 0.0,
+    "routine_cartridge_swap_kg": 11.0,
+    "ac_dc_min_clearance_mm": 24.0,
+    "selv_max_charge_v": 56.1,
+    "anti_flotation_heel_mm": 450.0,
+    "fs_float_min": 1.25
   },
   "block_catalog": {
     "ac_dc_clearance_mm": 24,
     "type1_floor_roof": {
-      "label": "Type 1: Floor & Roof Deck Block",
+      "label": "Type 1A: On-Grade Hex Paver (NEVER clear-spanning)",
       "width_mm": 300,
       "depth_mm": 300,
       "height_mm": 60,
       "mass_kg": 9.56,
-      "wh_nife": 5.52,
-      "wh_ec3": 8.82,
-      "max_load_kn": 1183.3,
-      "connectors": "Vertical LEGO bosses + blind-mate 48V DC & 120V AC feed + 4.5 mm plenum + quarter-turn diverter"
+      "per_pallet": 70,
+      "pallet_gross_kg": 691.43,
+      "max_load_kn": 1183.3
+    },
+    "type1b_cassette": {
+      "label": "Type 1B: 160 mm Post-Tensioned Ribbed Spanning Cassette",
+      "width_mm": 580,
+      "depth_mm": 480,
+      "height_mm": 160,
+      "solid_volume_l": 18.24,
+      "mass_kg": 43.11,
+      "per_pallet": 16,
+      "pallet_gross_kg": 711.69,
+      "clear_span_m": 5.44,
+      "fs_shear": 1.51,
+      "deflection_ll_mm": 6.01
     },
     "type2_wall": {
-      "label": "Type 2: Structural Battery Wall Block",
+      "label": "Type 2: Hollow-Core Structural Battery Wall Block",
       "width_mm": 580,
       "depth_mm": 280,
       "height_mm": 350,
-      "mass_kg": 84.26,
-      "wh_nife": 23.19,
-      "wh_ec3": 37.11,
-      "max_load_kn": 1678.57,
-      "ac_dc_clearance_mm": 24,
-      "connectors": "Top/bottom LEGO bosses + side dovetail shear keys + dual isolated 48V SELV DC & 120V AC blind-mate plugs"
+      "solid_volume_l": 17.64,
+      "hollow_void_pct": 67.6,
+      "mass_kg": 35.1,
+      "per_pallet": 18,
+      "pallet_gross_kg": 653.73,
+      "wh_nife": 15,
+      "wh_ec3": 2.64,
+      "wh_hybrid_cartridge": 1500,
+      "max_load_kn": 800.13,
+      "ac_dc_clearance_mm": 24
     },
     "type2_wall_outlet": {
-      "label": "Type 2-O: Built-In Household Outlet Wall Block",
+      "label": "Type 2-O: Hollow-Core Built-In Outlet Wall Block (NEC Art. 604)",
       "width_mm": 580,
       "depth_mm": 280,
       "height_mm": 350,
@@ -89,460 +209,40 @@
         72
       ],
       "ac_dc_clearance_mm": 24,
-      "mass_kg": 82.87,
-      "wh_nife": 20.74,
-      "wh_ec3": 33.19,
-      "max_load_kn": 1577.85,
+      "mass_kg": 35.75,
+      "max_load_kn": 768.12,
       "outlets": [
-        "120V 15A GFCI NEMA 5-15 Duplex AC",
-        "Dual 100W USB-C PD (48V SELV DC)"
-      ],
-      "connectors": "Dual isolated blind-mate 48V SELV DC + double-insulated 120V AC quick-connect chase"
+        "120V 15A AFCI/GFCI NEMA 5-15 Duplex AC",
+        "100W shared USB-C PD (48V SELV DC)"
+      ]
     },
     "type3_door_single": {
-      "label": "Type 3: Single Door Frame Block Assembly",
+      "label": "Type 3: Knock-Down Bolted Single Door Kit (6 pcs <=74 kg)",
       "clear_width_mm": 914,
       "clear_height_mm": 2080,
       "outer_width_mm": 1160,
       "depth_mm": 280,
       "outer_height_mm": 2475,
       "lintel_height_mm": 265,
-      "mass_kg": 434.24,
-      "wh_nife": 77.54,
-      "wh_ec3": 124.07,
-      "max_load_kn": 816.64,
-      "connectors": "Side dovetail wall keys + jamb-lintel-jamb 48V DC & 120V AC electrical jumper bridge"
+      "sub_pieces": 6,
+      "max_piece_kg": 74.0,
+      "max_piece_len_mm": 1160,
+      "mass_kg": 295,
+      "pallet_gross_kg": 317.0
     },
     "type4_door_double": {
-      "label": "Type 4: Double Door Frame Block Assembly",
+      "label": "Type 4: Knock-Down Bolted Double Door Kit (8 pcs <=76 kg)",
       "clear_width_mm": 1828,
       "clear_height_mm": 2080,
       "outer_width_mm": 2320,
       "depth_mm": 280,
       "outer_height_mm": 2475,
       "lintel_height_mm": 360,
-      "mass_kg": 932.88,
-      "wh_nife": 154.79,
-      "wh_ec3": 247.67,
-      "max_load_kn": 1591.4,
-      "connectors": "Deep CF box-beam lintel + twin jamb-lintel-jamb 48V DC & 120V AC electrical jumper bridges"
-    },
-    "plug_assembly_transforms_mm": {
-      "cat_floor_block": {
-        "stl": "block_type1_floor_roof.stl",
-        "position_mm": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "rotation_deg": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "explode_mm": [
-          0.0,
-          0.0,
-          -240.0
-        ],
-        "tile_offsets_mm": [
-          [
-            -1836.8,
-            -151.5,
-            0
-          ],
-          [
-            -1836.8,
-            151.5,
-            0
-          ],
-          [
-            -1574.4,
-            -303.0,
-            0
-          ],
-          [
-            -1574.4,
-            0.0,
-            0
-          ],
-          [
-            -1574.4,
-            303.0,
-            0
-          ],
-          [
-            -1312.0,
-            -151.5,
-            0
-          ],
-          [
-            -1312.0,
-            151.5,
-            0
-          ],
-          [
-            -1049.6,
-            -303.0,
-            0
-          ],
-          [
-            -1049.6,
-            0.0,
-            0
-          ],
-          [
-            -1049.6,
-            303.0,
-            0
-          ],
-          [
-            -787.2,
-            -151.5,
-            0
-          ],
-          [
-            -787.2,
-            151.5,
-            0
-          ],
-          [
-            -524.8,
-            -303.0,
-            0
-          ],
-          [
-            -524.8,
-            0.0,
-            0
-          ],
-          [
-            -524.8,
-            303.0,
-            0
-          ],
-          [
-            -262.4,
-            -151.5,
-            0
-          ],
-          [
-            -262.4,
-            151.5,
-            0
-          ],
-          [
-            0.0,
-            -303.0,
-            0
-          ],
-          [
-            0.0,
-            0.0,
-            0
-          ],
-          [
-            0.0,
-            303.0,
-            0
-          ],
-          [
-            262.4,
-            -151.5,
-            0
-          ],
-          [
-            262.4,
-            151.5,
-            0
-          ],
-          [
-            524.8,
-            -303.0,
-            0
-          ],
-          [
-            524.8,
-            0.0,
-            0
-          ],
-          [
-            524.8,
-            303.0,
-            0
-          ],
-          [
-            787.2,
-            -151.5,
-            0
-          ],
-          [
-            787.2,
-            151.5,
-            0
-          ],
-          [
-            1049.6,
-            -303.0,
-            0
-          ],
-          [
-            1049.6,
-            0.0,
-            0
-          ],
-          [
-            1049.6,
-            303.0,
-            0
-          ],
-          [
-            1312.0,
-            -151.5,
-            0
-          ],
-          [
-            1312.0,
-            151.5,
-            0
-          ],
-          [
-            1574.4,
-            -303.0,
-            0
-          ],
-          [
-            1574.4,
-            0.0,
-            0
-          ],
-          [
-            1574.4,
-            303.0,
-            0
-          ],
-          [
-            1836.8,
-            -151.5,
-            0
-          ],
-          [
-            1836.8,
-            151.5,
-            0
-          ]
-        ]
-      },
-      "cat_wall_block": {
-        "stl": "block_type2_wall.stl",
-        "position_mm": [
-          -1740.0,
-          0.0,
-          60.0
-        ],
-        "rotation_deg": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "explode_mm": [
-          -380.0,
-          0.0,
-          0.0
-        ]
-      },
-      "cat_outlet_block": {
-        "stl": "block_type2_wall_outlet.stl",
-        "position_mm": [
-          -1740.0,
-          0.0,
-          410.0
-        ],
-        "rotation_deg": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "explode_mm": [
-          -380.0,
-          0.0,
-          240.0
-        ]
-      },
-      "cat_door_single": {
-        "stl": "block_type3_door_single.stl",
-        "position_mm": [
-          -870.0,
-          0.0,
-          60.0
-        ],
-        "rotation_deg": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "explode_mm": [
-          0.0,
-          0.0,
-          0.0
-        ]
-      },
-      "cat_door_double": {
-        "stl": "block_type4_door_double.stl",
-        "position_mm": [
-          870.0,
-          0.0,
-          60.0
-        ],
-        "rotation_deg": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "explode_mm": [
-          420.0,
-          0.0,
-          0.0
-        ]
-      },
-      "cat_roof_block": {
-        "stl": "block_type1_floor_roof.stl",
-        "position_mm": [
-          0.0,
-          0.0,
-          2535.0
-        ],
-        "rotation_deg": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "explode_mm": [
-          0.0,
-          0.0,
-          280.0
-        ],
-        "tile_offsets_mm": [
-          [
-            -1312.0,
-            -151.5,
-            0
-          ],
-          [
-            -1312.0,
-            151.5,
-            0
-          ],
-          [
-            -1049.6,
-            0.0,
-            0
-          ],
-          [
-            -787.2,
-            -151.5,
-            0
-          ],
-          [
-            -787.2,
-            151.5,
-            0
-          ],
-          [
-            -524.8,
-            0.0,
-            0
-          ],
-          [
-            -262.4,
-            -151.5,
-            0
-          ],
-          [
-            -262.4,
-            151.5,
-            0
-          ],
-          [
-            0.0,
-            0.0,
-            0
-          ],
-          [
-            262.4,
-            -151.5,
-            0
-          ],
-          [
-            262.4,
-            151.5,
-            0
-          ],
-          [
-            524.8,
-            0.0,
-            0
-          ],
-          [
-            787.2,
-            -151.5,
-            0
-          ],
-          [
-            787.2,
-            151.5,
-            0
-          ],
-          [
-            1049.6,
-            0.0,
-            0
-          ],
-          [
-            1312.0,
-            -151.5,
-            0
-          ],
-          [
-            1312.0,
-            151.5,
-            0
-          ],
-          [
-            1574.4,
-            0.0,
-            0
-          ],
-          [
-            1836.8,
-            -151.5,
-            0
-          ],
-          [
-            1836.8,
-            151.5,
-            0
-          ]
-        ]
-      },
-      "cat_plug_connectors": {
-        "stl": "block_plug_connectors.stl",
-        "position_mm": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "rotation_deg": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "explode_mm": [
-          0.0,
-          -140.0,
-          0.0
-        ]
-      }
+      "sub_pieces": 8,
+      "max_piece_kg": 76.0,
+      "max_piece_len_mm": 1160,
+      "mass_kg": 450,
+      "pallet_gross_kg": 472.0
     }
   },
   "block_catalog_layout_mm": {
@@ -562,193 +262,24 @@
         0.0,
         0.0,
         -240.0
+      ]
+    },
+    "cat_cassette_block": {
+      "stl": "block_type1b_cassette.stl",
+      "position_mm": [
+        0.0,
+        0.0,
+        2535.0
       ],
-      "tile_offsets_mm": [
-        [
-          -1836.8,
-          -151.5,
-          0
-        ],
-        [
-          -1836.8,
-          151.5,
-          0
-        ],
-        [
-          -1574.4,
-          -303.0,
-          0
-        ],
-        [
-          -1574.4,
-          0.0,
-          0
-        ],
-        [
-          -1574.4,
-          303.0,
-          0
-        ],
-        [
-          -1312.0,
-          -151.5,
-          0
-        ],
-        [
-          -1312.0,
-          151.5,
-          0
-        ],
-        [
-          -1049.6,
-          -303.0,
-          0
-        ],
-        [
-          -1049.6,
-          0.0,
-          0
-        ],
-        [
-          -1049.6,
-          303.0,
-          0
-        ],
-        [
-          -787.2,
-          -151.5,
-          0
-        ],
-        [
-          -787.2,
-          151.5,
-          0
-        ],
-        [
-          -524.8,
-          -303.0,
-          0
-        ],
-        [
-          -524.8,
-          0.0,
-          0
-        ],
-        [
-          -524.8,
-          303.0,
-          0
-        ],
-        [
-          -262.4,
-          -151.5,
-          0
-        ],
-        [
-          -262.4,
-          151.5,
-          0
-        ],
-        [
-          0.0,
-          -303.0,
-          0
-        ],
-        [
-          0.0,
-          0.0,
-          0
-        ],
-        [
-          0.0,
-          303.0,
-          0
-        ],
-        [
-          262.4,
-          -151.5,
-          0
-        ],
-        [
-          262.4,
-          151.5,
-          0
-        ],
-        [
-          524.8,
-          -303.0,
-          0
-        ],
-        [
-          524.8,
-          0.0,
-          0
-        ],
-        [
-          524.8,
-          303.0,
-          0
-        ],
-        [
-          787.2,
-          -151.5,
-          0
-        ],
-        [
-          787.2,
-          151.5,
-          0
-        ],
-        [
-          1049.6,
-          -303.0,
-          0
-        ],
-        [
-          1049.6,
-          0.0,
-          0
-        ],
-        [
-          1049.6,
-          303.0,
-          0
-        ],
-        [
-          1312.0,
-          -151.5,
-          0
-        ],
-        [
-          1312.0,
-          151.5,
-          0
-        ],
-        [
-          1574.4,
-          -303.0,
-          0
-        ],
-        [
-          1574.4,
-          0.0,
-          0
-        ],
-        [
-          1574.4,
-          303.0,
-          0
-        ],
-        [
-          1836.8,
-          -151.5,
-          0
-        ],
-        [
-          1836.8,
-          151.5,
-          0
-        ]
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "explode_mm": [
+        0.0,
+        0.0,
+        280.0
       ]
     },
     "cat_wall_block": {
@@ -823,126 +354,6 @@
         0.0
       ]
     },
-    "cat_roof_block": {
-      "stl": "block_type1_floor_roof.stl",
-      "position_mm": [
-        0.0,
-        0.0,
-        2535.0
-      ],
-      "rotation_deg": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "explode_mm": [
-        0.0,
-        0.0,
-        280.0
-      ],
-      "tile_offsets_mm": [
-        [
-          -1312.0,
-          -151.5,
-          0
-        ],
-        [
-          -1312.0,
-          151.5,
-          0
-        ],
-        [
-          -1049.6,
-          0.0,
-          0
-        ],
-        [
-          -787.2,
-          -151.5,
-          0
-        ],
-        [
-          -787.2,
-          151.5,
-          0
-        ],
-        [
-          -524.8,
-          0.0,
-          0
-        ],
-        [
-          -262.4,
-          -151.5,
-          0
-        ],
-        [
-          -262.4,
-          151.5,
-          0
-        ],
-        [
-          0.0,
-          0.0,
-          0
-        ],
-        [
-          262.4,
-          -151.5,
-          0
-        ],
-        [
-          262.4,
-          151.5,
-          0
-        ],
-        [
-          524.8,
-          0.0,
-          0
-        ],
-        [
-          787.2,
-          -151.5,
-          0
-        ],
-        [
-          787.2,
-          151.5,
-          0
-        ],
-        [
-          1049.6,
-          0.0,
-          0
-        ],
-        [
-          1312.0,
-          -151.5,
-          0
-        ],
-        [
-          1312.0,
-          151.5,
-          0
-        ],
-        [
-          1574.4,
-          0.0,
-          0
-        ],
-        [
-          1836.8,
-          -151.5,
-          0
-        ],
-        [
-          1836.8,
-          151.5,
-          0
-        ]
-      ]
-    },
     "cat_plug_connectors": {
       "stl": "block_plug_connectors.stl",
       "position_mm": [
@@ -970,21 +381,20 @@
     ],
     "level_names": [
       "Basement",
-      "First Floor",
+      "Ground Floor",
       "Second Floor"
     ],
+    "wall_t_mm": 280,
+    "slab_t_mm": 160,
+    "roof_z_mm": 5540,
     "footprint_m2": 33.29,
     "total_floor_area_m2": 99.87,
-    "total_blocks": 1880,
-    "block_mass_kg": 9.56,
-    "pallet_blocks": 80,
-    "pallet_gross_mass_kg": 787.07,
-    "pickup_bed_blocks": 80,
-    "pickup_bed_mass_kg": 765.07,
-    "semi_truck_blocks": 1920,
-    "semi_truck_mass_kg": 18361.6,
-    "structural_battery_kwh_e": 10.37,
-    "structural_battery_ec3_kwh_e": 16.59,
+    "total_blocks": 1272,
+    "net_mass_t": 37.53,
+    "gross_mass_t": 38.85,
+    "pallets_total": 60,
+    "semis_required": 2,
+    "rail_hc40_required": 2,
     "carbon_thermal_core": {
       "volume_m3": 1.8,
       "mass_kg": 3200,
@@ -994,61 +404,50 @@
       "min_usable_temp_c": 250,
       "capacity_kwh_th": 1182.22,
       "daily_winter_load_kwh_th": 70,
-      "days_winter_autonomy": 16.89
+      "days_winter_autonomy": 16.89,
+      "inert_canister": "310SS/SiC 105 kPa N2 (<50 ppm O2)"
     },
     "thermal_room": {
-      "partition_wall_t_mm": 220,
+      "partition_wall_t_mm": 280,
       "partition_y_mm": -560,
       "partition_r_value": 42,
+      "vault_r_value": 110,
       "partition_door_type": "block_type3_door_single",
-      "standby_loss_w": 98,
+      "vault_standby_loss_w": 909,
+      "vault_self_discharge_pct_day": 1.84,
+      "habitable_zone_heat_leak_w": 77,
+      "summer_damper_leakage_w": 44,
       "dhw_tank_gal": 80,
       "dhw_tank_l": 300,
       "dhw_tank_diameter_mm": 610,
       "dhw_tank_height_mm": 1580,
-      "dhw_setpoint_f": 135,
+      "dhw_setpoint_f": 140,
       "dhw_tmv_output_f": 120,
-      "dhw_recovery_kwh_th": 13.8,
-      "dhw_recoveries_per_carbon_charge": 85,
-      "winter_floor_damper_leakage_pct": 0.4,
-      "summer_floor_heat_kw": 0.0,
-      "pellet_co_heat_targets": [
-        "carbon_core",
-        "dhw_on_demand",
-        "winter_floor_plenum"
-      ]
+      "dhw_recovery_kwh_th": 13.6,
+      "dhw_recoveries_per_carbon_charge": 86,
+      "summer_floor_heat_kw": 0.044
     },
     "charging_sources": {
-      "solar_pv_kw": 8.4,
-      "wind_turbine_kw": 2.5,
+      "solar_pv_kw": 4.0,
+      "solar_pv_area_m2": 17.5,
+      "optional_ground_pv_kw": 4.4,
+      "wind_turbine_kw": 0.75,
       "pellet_burner_kw_th": 15.0,
       "pellet_efficiency": 0.91,
-      "pellet_hopper_kg": 180
+      "pellet_hopper_kg": 180,
+      "pellet_flue_z_max_mm": 6480,
+      "pellet_hopper_clearance_mm": 920
     },
     "cooling_loop": {
+      "type": "Radon-sealed 60 m vertical HDPE closed-loop glycol borehole",
+      "borehole_depth_m": 60,
       "subsoil_temp_c": 14.5,
       "cooling_capacity_kw": 3.5
-    },
-    "airflow_diverter": {
-      "access": "plumber_quarter_turn_wrench_port",
-      "modes": [
-        "heat_floor",
-        "cool_floor_and_blocks",
-        "bypass"
-      ],
-      "underfloor_channel_depth_mm": 4.5,
-      "block_cooling_riser_d_mm": 6.4,
-      "diverter_hub_mm": [
-        0,
-        0,
-        56.0
-      ],
-      "description": "Quarter-turn plumber-accessible manifold redirects hot/cool airflow between underfloor radiant plenum and vertical through-block battery cooling risers."
     },
     "wind_hub_mm": [
       1650,
       1080,
-      7100
+      7240
     ],
     "wind_rotor_axis_scad": [
       0,
@@ -1061,8 +460,8 @@
       1
     ],
     "swap_block_home_mm": [
-      2916.11,
-      -829.14,
+      2933.44,
+      -839.14,
       1340
     ],
     "swap_block_slide_dir": [

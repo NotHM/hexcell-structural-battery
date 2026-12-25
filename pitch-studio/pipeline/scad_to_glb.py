@@ -1,21 +1,24 @@
 #!/usr/bin/env python3
-"""Blender 5.3 Headless SCAD-to-GLB PBR Asset Bridge for HexCell Structural Battery (V3).
+"""Blender 5.3 Headless SCAD-to-GLB PBR Asset Bridge for HexCell Structural Battery (V4).
 
-Imports all 44 watertight binary STL parts exported by OpenSCAD (`scad/exports/parts/`):
+Imports all 49+ watertight binary STL parts exported by OpenSCAD (`scad/exports/parts/`):
   - 19 core tile, interdigitated, 3DCP printhead, DIY mold, and curbside BMS STLs
   - 1 plumber-accessible airflow diverter valve STL (`tile_airflow_diverter.stl`)
-  - 17 3-level stacked LEGO home, partitioned insulated Basement Thermal Room,
-    80-gal indirect water heater, thermal dampers, and built-in interior outlet STLs
-  - 1 standardized pickup/semi freight pallet STL (`shipping_pallet_stack.stl`)
-  - 6 standardized 4-Type Plug-Together Block Catalog STLs (Floor/Roof, Wall,
-    Built-In Outlet Wall, Single Door Frame, Double Door Frame, Blind-Mate Plugs)
+  - 17 3-level stacked LEGO home, partitioned insulated Basement Thermal Room (R-42),
+    hermetic N2-inerted 1,200 °C carbon canister, 80-gal 140 °F DHW, above-roof pellet flue,
+    closed-loop 60 m cooling, shoring jack pockets, and front-accessible outlet STLs
+  - 1 standardized universal 1,200x1,000 mm freight pallet STL (`shipping_pallet_stack.stl`)
+  - 6+ standardized 4-Type Plug-Together Block Catalog STLs (Floor/Roof, Hollow-Core Wall,
+    Front-Accessible NEC Art. 604 Outlet Wall, Knock-Down Single & Double Door Kits,
+    Separated AC/DC Plug Connectors, plus optional `block_type1b_cassette.stl`)
+  - 2 Automated Factory Mass-Mfg & Pre-Charging Rack STLs (`factory_press_station.stl`,
+    `factory_charge_rack.stl`)
+  - 3 Universal Intermodal Logistics STLs (`logistics_rail_car.stl`, `logistics_semi_flatbed.stl`,
+    `logistics_pickup_truck.stl`)
 
-Scales 1 mm -> 0.001 m, welds vertices, builds seamless metric triplanar/box UVs,
-smooths normals cleanly by 35 degrees, generates tileable procedural PBR maps
-(albedo + ORM + tangent-space normal + incandescent carbon emission + fibrous rockwool)
-packed directly into each material, exports 8 Draco-compressed glTF 2.0 `.glb` assets
-(Y-up meters, total size < 15 MB) into `pitch-studio/public/models/`, and saves a
-studio-lit `pitch-studio/blender/hexcell_scenes.blend` ready for 1080p AgX EEVEE rendering.
+Exports **10 Draco-compressed glTF 2.0 `.glb` assets** (Y-up meters, total size < 18 MB)
+into `pitch-studio/public/models/`, and saves a studio-lit
+`pitch-studio/blender/hexcell_scenes.blend` ready for 1080p AgX EEVEE rendering.
 
 Usage:
   /Applications/Blender.app/Contents/MacOS/Blender --background \
@@ -43,9 +46,9 @@ DEFAULT_METRICS_PATH = REPO_ROOT / "config" / "tile_metrics.json"
 
 MM_TO_M = 0.001
 SMOOTH_ANGLE_DEG = 35.0
-MAX_TOTAL_GLB_BYTES = 15 * 1024 * 1024  # Strict < 15 MB web bundle budget across all 8 GLBs
+MAX_TOTAL_GLB_BYTES = 18 * 1024 * 1024  # Strict < 18 MB web bundle budget across all 10 V4 GLBs
 
-# Canonical 44 STL inputs exported by scad-v3
+# Canonical 49+ STL inputs exported by scad-v4
 EXPECTED_STLS = [
     # Core 19 tile, printhead, DIY mold & BMS STLs
     "tile_base_concrete.stl",
@@ -87,18 +90,31 @@ EXPECTED_STLS = [
     "home_water_heater.stl",
     "home_thermal_dampers.stl",
     "home_outlet_blocks.stl",
-    # Standardized pickup / semi freight shipping pallet
+    # Standardized universal 1,200 x 1,000 mm freight shipping pallet
     "shipping_pallet_stack.stl",
-    # V3 Standardized 4-Type Plug-Together Block Catalog + Built-In Outlet (6 STLs)
+    # V4 Standardized 4-Type Plug-Together Block Catalog + Front-Accessible Outlet (6 STLs)
     "block_type1_floor_roof.stl",
     "block_type2_wall.stl",
     "block_type2_wall_outlet.stl",
     "block_type3_door_single.stl",
     "block_type4_door_double.stl",
     "block_plug_connectors.stl",
+    # V4 Automated Factory Mass-Manufacturing & Pre-Charging Rack (2 new STLs)
+    "factory_press_station.stl",
+    "factory_charge_rack.stl",
+    # V4 Universal Intermodal Logistics: Rail, Semi & Pickup (3 new STLs)
+    "logistics_rail_car.stl",
+    "logistics_semi_flatbed.stl",
+    "logistics_pickup_truck.stl",
 ]
 
-# Canonical 8 GLB deliverables & EXACT required node names
+OPTIONAL_V4_STLS = [
+    "block_type1b_cassette.stl",
+    "factory_pallet_unit.stl",
+    "logistics_transfer_pallet.stl",
+]
+
+# Canonical 10 GLB deliverables & EXACT required node names
 GLB_CONTRACTS: dict[str, list[str]] = {
     "hex_tile_hero.glb": [
         "tile_base",
@@ -167,6 +183,17 @@ GLB_CONTRACTS: dict[str, list[str]] = {
         "cat_roof_block",
         "cat_plug_connectors",
     ],
+    "factory_line.glb": [
+        "factory_press_station",
+        "factory_charge_rack",
+        "factory_pallet_unit",
+    ],
+    "universal_logistics.glb": [
+        "logistics_rail_car",
+        "logistics_semi_flatbed",
+        "logistics_pickup_truck",
+        "logistics_transfer_pallet",
+    ],
 }
 
 
@@ -225,11 +252,11 @@ def compute_glb_world_y_bounds(gltf: dict[str, Any]) -> tuple[float, float] | No
 def verify_glbs(
     models_dir: Path,
     blend_path: Path,
-    max_total_mb: float = 15.0,
+    max_total_mb: float = 18.0,
     require_draco: bool = True,
     metrics_path: Path = DEFAULT_METRICS_PATH,
 ) -> bool:
-    """Audit all 8 exported GLBs for existence, total size < 15 MB, node contracts, pivots, and Y-up bounds."""
+    """Audit all 10 exported V4 GLBs for existence, total size < 18 MB, node contracts, pivots, and Y-up bounds."""
     ok = True
     total_bytes = 0
     metrics = load_tile_metrics(metrics_path)
@@ -237,7 +264,7 @@ def verify_glbs(
     wind_hub_mm = home_meta.get("wind_hub_mm")
 
     print("=" * 88)
-    print("HexCell V3 8-Asset GLB & Studio Blend Verification Report")
+    print("HexCell V4 10-Asset GLB & Studio Blend Verification Report")
     print("=" * 88)
 
     for filename, required_nodes in GLB_CONTRACTS.items():
@@ -300,7 +327,7 @@ def verify_glbs(
                     notes.append(f"wind_rotor pivot mismatch err={err:.4f}m (got {act_t}, exp {exp_t})")
                 else:
                     notes.append(f"wind_hub=[{act_t[0]:.3f},{act_t[1]:.3f},{act_t[2]:.3f}]m")
-            notes.append("V3 thermal_room+dhw+outlets OK" if not missing else "")
+            notes.append("V4 thermal_room+dhw+outlets OK" if not missing else "")
         elif filename == "shipping_pallet.glb" and y_bounds is not None:
             if not (-0.05 <= y_bounds[0] <= 0.05 and 0.25 <= y_bounds[1] <= 2.2):
                 status = "FAIL"
@@ -312,7 +339,22 @@ def verify_glbs(
                 ok = False
                 notes.append(f"unexpected block catalog Y bounds {yb_str}")
             else:
-                notes.append("4-type catalog + outlet + plugs OK")
+                extra_1b = " + T1B cassette" if "cat_type1b_cassette" in present_nodes else ""
+                notes.append(f"4-type catalog + outlet + plugs{extra_1b} OK")
+        elif filename == "factory_line.glb" and y_bounds is not None:
+            if not (-0.15 <= y_bounds[0] <= 0.15 and 0.80 <= y_bounds[1] <= 8.0):
+                status = "FAIL"
+                ok = False
+                notes.append(f"unexpected factory_line Y bounds {yb_str}")
+            else:
+                notes.append("press+rack+pallet OK")
+        elif filename == "universal_logistics.glb" and y_bounds is not None:
+            if not (-0.20 <= y_bounds[0] <= 0.20 and 1.00 <= y_bounds[1] <= 7.5):
+                status = "FAIL"
+                ok = False
+                notes.append(f"unexpected universal_logistics Y bounds {yb_str}")
+            else:
+                notes.append("rail+semi+pickup+transfer OK")
 
         notes = [n for n in notes if n]
         note_s = f" | {'; '.join(notes)}" if notes else ""
@@ -322,14 +364,16 @@ def verify_glbs(
             f"draco={'Y' if has_draco else 'N'} | {yb_str}{note_s}"
         )
 
-        # Print exact Y-up node translations for block_catalog_plug.glb to aid WebGL binding
-        if filename == "block_catalog_plug.glb" and not missing:
-            for rname in required_nodes:
+        # Print exact Y-up node translations for key multi-node V4 assets to aid WebGL binding
+        if filename in ("block_catalog_plug.glb", "factory_line.glb", "universal_logistics.glb") and not missing:
+            for rname in sorted(present_nodes):
+                if rname not in required_nodes and rname != "cat_type1b_cassette":
+                    continue
                 nd = nodes_by_name.get(rname, {})
                 t = nd.get("translation", [0.0, 0.0, 0.0])
                 r = nd.get("rotation", [0.0, 0.0, 0.0, 1.0])
                 print(
-                    f"       -> {rname:22s} glTF t=[{t[0]:+.4f}, {t[1]:+.4f}, {t[2]:+.4f}]m "
+                    f"       -> {rname:26s} glTF t=[{t[0]:+.4f}, {t[1]:+.4f}, {t[2]:+.4f}]m "
                     f"q=[{r[0]:+.3f},{r[1]:+.3f},{r[2]:+.3f},{r[3]:+.3f}]"
                 )
 
@@ -338,7 +382,7 @@ def verify_glbs(
         print(f"[FAIL] Total GLB size {total_mb:.2f} MB exceeds {max_total_mb:.2f} MB budget!")
         ok = False
     else:
-        print(f"[PASS] Total GLB size (8 assets): {total_mb:.2f} MB / {max_total_mb:.2f} MB budget")
+        print(f"[PASS] Total GLB size ({len(GLB_CONTRACTS)} assets): {total_mb:.2f} MB / {max_total_mb:.2f} MB budget")
 
     if blend_path.is_file() and blend_path.stat().st_size > 10_000:
         print(f"[PASS] Studio Blend: {blend_path} ({blend_path.stat().st_size / (1024 * 1024):.2f} MB)")
@@ -1138,6 +1182,48 @@ def build_material_library(bpy: Any, tex_size: int = 512) -> dict[str, Any]:
         bpy, "HexCell_V3_DHW_ExpansionSlate", "#384759", roughness=0.36, metallic=0.46, coat_weight=0.18
     )
 
+    # --- V4 Automated Factory Mass-Manufacturing & Universal Intermodal Logistics Materials ---
+    mats["factory_steel_blue"] = build_solid_pbr_material(
+        bpy, "HexCell_V4_Factory_SteelBlue", "#245E8C", roughness=0.34, metallic=0.64, coat_weight=0.22
+    )
+    mats["factory_safety_amber"] = build_solid_pbr_material(
+        bpy, "HexCell_V4_Factory_SafetyAmber", "#F59E0B", roughness=0.28, metallic=0.18, coat_weight=0.28
+    )
+    mats["factory_rack_slate"] = build_solid_pbr_material(
+        bpy, "HexCell_V4_Factory_RackSlate", "#27313E", roughness=0.36, metallic=0.78, coat_weight=0.14
+    )
+    mats["factory_led_green"] = build_solid_pbr_material(
+        bpy, "HexCell_V4_Factory_LED_Green", "#10B981", roughness=0.18, metallic=0.0,
+        emission_hex="#10B981", emission_strength=3.6,
+    )
+    mats["factory_led_amber"] = build_solid_pbr_material(
+        bpy, "HexCell_V4_Factory_LED_Amber", "#F59E0B", roughness=0.18, metallic=0.0,
+        emission_hex="#F59E0B", emission_strength=3.2,
+    )
+    mats["logistics_rail_charcoal"] = build_solid_pbr_material(
+        bpy, "HexCell_V4_Rail_Charcoal", "#232A34", roughness=0.42, metallic=0.74
+    )
+    mats["logistics_iso_blue"] = build_solid_pbr_material(
+        bpy, "HexCell_V4_ISO_ContainerBlue", "#1D4E7A", roughness=0.40, metallic=0.34, coat_weight=0.18
+    )
+    mats["logistics_semi_white"] = build_solid_pbr_material(
+        bpy, "HexCell_V4_Semi_CabWhite", "#DCE3EC", roughness=0.30, metallic=0.32, coat_weight=0.24
+    )
+    mats["logistics_pickup_slate"] = build_solid_pbr_material(
+        bpy, "HexCell_V4_Pickup_MetallicSlate", "#3C4F63", roughness=0.26, metallic=0.68, coat_weight=0.58,
+        coat_roughness=0.12,
+    )
+    mats["logistics_tire_rubber"] = build_solid_pbr_material(
+        bpy, "HexCell_V4_TireRubber", "#15191F", roughness=0.88, metallic=0.0
+    )
+    mats["logistics_steel_deck"] = build_solid_pbr_material(
+        bpy, "HexCell_V4_TrailerDeckSteel", "#525D6A", roughness=0.44, metallic=0.78
+    )
+    mats["logistics_cab_glass"] = build_solid_pbr_material(
+        bpy, "HexCell_V4_CabGlass", "#1C2E42", roughness=0.08, metallic=0.18, coat_weight=0.85,
+        coat_roughness=0.05,
+    )
+
     return mats
 
 
@@ -1416,36 +1502,39 @@ def shade_carbon_vault_multimat(obj: Any, mat_steel: Any, mat_rockwool: Any) -> 
 def shade_pellet_burner_multimat(
     obj: Any, mat_charcoal: Any, mat_brass: Any, mat_steel: Any, mat_ember: Any
 ) -> None:
-    """Assign charcoal furnace body, brass door/flanges/lid, stainless flue stack, and glowing V3 firebox."""
+    """Assign charcoal furnace body, brass door/flanges/lid, stainless above-roof flue stack, and firebox."""
     mesh = obj.data
     mesh.materials.clear()
     mesh.materials.append(mat_charcoal)  # 0
     mesh.materials.append(mat_brass)     # 1
     mesh.materials.append(mat_steel)     # 2
     mesh.materials.append(mat_ember)     # 3
-    # Exact V3 coordinates (lego_home_3level.scad): fx=1.280, fy=0.460, hx=1.980, hy=0.360, z0=-2.412
+    (x0, y0, z0), (x1, y1, z1) = _mesh_xyz_bounds(mesh)
+    span_z = max(0.5, z1 - z0)
+    # Adaptive threshold works for both V3 basement-only flue and V4 NFPA 211 above-roof flue (Z >= 6.3 m)
+    flue_z_start = -1.24 if z1 < 1.0 else -1.15
     for poly in mesh.polygons:
         cx, cy, cz = _poly_centroid(mesh, poly)
-        # 1. Recessed front glowing firebox backplane (fx=1.280, fy-0.32=0.140, z=-1.752..-1.512)
-        if (
-            0.120 <= cy <= 0.165
-            and 1.115 <= cx <= 1.445
-            and -1.755 <= cz <= -1.510
-            and poly.normal.y < -0.70
+        # 1. Double-wall insulated stainless flue riser extending cleanly above roofline (Z >= 6.3 m in V4)
+        if cz > flue_z_start and poly.normal.z < 0.995 and (cx < x1 - 0.35 or cz > -0.60):
+            poly.material_index = 2  # brushed 316L stainless Class-A flue
+        # 2. Recessed front glowing firebox backplane
+        elif (
+            0.120 <= cy <= 0.195
+            and 1.05 <= cx <= 1.50
+            and -1.80 <= cz <= -1.45
+            and poly.normal.y < -0.65
         ):
             poly.material_index = 3  # glowing biomass firebox viewing glass
-        # 2. Double-wall insulated stainless flue riser & balanced-flue exhaust (fx=1.280, Y>0.82, Z>-1.22)
-        elif 1.15 <= cx <= 1.42 and cy > 0.80 and cz > -1.24:
-            poly.material_index = 2  # brushed 316L stainless flue
         # 3. Brushed brass accents: front firebox door frame, coupling flanges, hopper fill lid
         elif (
-            (cy < 0.115 and 1.07 <= cx <= 1.49 and -1.80 <= cz <= -1.46)
-            or (0.62 <= cx <= 0.98 and -1.49 <= cz <= -1.16)
-            or (cx > 1.62 and cz > -0.81)
+            (cy < 0.120 and 1.04 <= cx <= 1.52 and -1.82 <= cz <= -1.44)
+            or (0.60 <= cx <= 1.00 and -1.52 <= cz <= -1.14)
+            or (cx > 1.62 and -0.85 <= cz <= -0.55 and span_z > 0.8)
         ):
             poly.material_index = 1  # brushed brass trim
         else:
-            poly.material_index = 0  # industrial matte charcoal cast-iron furnace & hopper
+            poly.material_index = 0  # industrial matte charcoal cast-iron furnace & fire-separated hopper
 
 
 def shade_solar_array_multimat(obj: Any, mat_pv: Any, mat_racking: Any) -> None:
@@ -1601,7 +1690,7 @@ def shade_catalog_outlet_multimat(
     mat_usb_cyan: Any,
     mat_box_amber: Any,
 ) -> None:
-    """Type 2 Built-In Outlet Wall Block: concrete + NEMA 5-15 white duplex + nickel USB-C PD + AC/DC LEDs."""
+    """Type 2-O Hollow-Core Built-In Outlet Block: concrete + NEC Art. 604 steel raceway + NEMA/USB-C."""
     mesh = obj.data
     mesh.materials.clear()
     mesh.materials.append(mat_concrete)     # 0
@@ -1612,30 +1701,30 @@ def shade_catalog_outlet_multimat(
     mesh.materials.append(mat_usb_cyan)     # 5
     mesh.materials.append(mat_box_amber)    # 6
 
-    # Exact block_type2_wall_outlet local coords: y_face=-0.140, z_mid=0.175, box=0.114x0.114x0.072
+    (x0, y0, z0), (x1, y1, z1) = _mesh_xyz_bounds(mesh)
     for poly in mesh.polygons:
         cx, cy, cz = _poly_centroid(mesh, poly)
         dz = cz - 0.175
-        # 1. Proud color-coded LED lenses at y=-0.149, z=0.206, x=-0.028 (emerald AC) / +0.028 (cyan USB-C)
-        if cy <= -0.1465 and 0.027 <= dz <= 0.036:
-            if -0.034 <= cx <= -0.022:
-                poly.material_index = 4  # emerald 120V AC GFCI ready LED
-            elif 0.022 <= cx <= 0.034:
+        # 1. Proud color-coded LED lenses on frontmost face
+        if cy <= y0 + 0.012 and 0.024 <= dz <= 0.042:
+            if -0.036 <= cx <= -0.018:
+                poly.material_index = 4  # emerald 120V AC AFCI/GFCI ready LED
+            elif 0.018 <= cx <= 0.036:
                 poly.material_index = 5  # cyan 100W USB-C PD DC LED
             else:
                 poly.material_index = 1
-        # 2. Removable beveled NEMA dual-gang faceplate & proud receptacles (y <= -0.1365)
-        elif cy <= -0.1365 and abs(cx) <= 0.068 and abs(dz) <= 0.068:
-            # Right gang: Dual 100W USB-C PD brushed-nickel module bezel (x=+0.010..+0.046)
-            if 0.010 <= cx <= 0.046 and abs(dz) <= 0.038 and cy <= -0.1415:
-                poly.material_index = 3 if (abs(abs(dz) - 0.015) < 0.004 and abs(cx - 0.028) < 0.008 and poly.normal.y > -0.5) else 2
-            # Left gang: 120V 15A NEMA 5-15 duplex slots dark recess vs crisp matte white face
-            elif -0.046 <= cx <= -0.010 and abs(dz) <= 0.038 and cy <= -0.1415:
-                poly.material_index = 3 if abs(poly.normal.y) < 0.45 and cy > -0.149 else 1
+        # 2. Front-accessible beveled NEMA dual-gang faceplate & proud receptacles
+        elif cy <= -0.145 and abs(cx) <= 0.072 and abs(dz) <= 0.072:
+            if 0.008 <= cx <= 0.048 and abs(dz) <= 0.040 and cy <= -0.155:
+                poly.material_index = 3 if (abs(abs(dz) - 0.015) < 0.005 and abs(cx - 0.028) < 0.009 and poly.normal.y > -0.5) else 2
+            elif -0.048 <= cx <= -0.008 and abs(dz) <= 0.040 and cy <= -0.155:
+                poly.material_index = 3 if abs(poly.normal.y) < 0.45 and cy > y0 + 0.004 else 1
             else:
-                poly.material_index = 1  # matte architectural white faceplate
-        # 3. Recessed molded FR-polycarbonate dual-gang box & internal dielectric AC/DC divider
-        elif -0.1365 < cy <= -0.065 and abs(cx) <= 0.061 and abs(dz) <= 0.061:
+                poly.material_index = 1
+        # 3. Grounded steel NEC Art. 604 dado raceway / recessed dual-gang divider box
+        elif cy <= -0.125 and abs(dz) <= 0.085 and abs(cx) > 0.072:
+            poly.material_index = 2  # brushed steel snap-cover raceway fascia
+        elif -0.145 < cy <= -0.065 and abs(cx) <= 0.064 and abs(dz) <= 0.064:
             poly.material_index = 6
         else:
             poly.material_index = 0
@@ -1944,7 +2033,215 @@ def build_tiled_catalog_deck(
 
 
 # ---------------------------------------------------------------------------
-# V3 Block Catalog Layout Transform Helper
+# V4 Automated Factory & Universal Intermodal Logistics Multi-Material Shaders
+# ---------------------------------------------------------------------------
+
+def shade_factory_press_multimat(
+    obj: Any,
+    mat_steel_blue: Any,
+    mat_safety_amber: Any,
+    mat_stainless: Any,
+    mat_dark_base: Any,
+    mat_concrete: Any,
+) -> None:
+    """Vibro-compaction press station: industrial steel blue frame, safety-amber gantry, stainless rams."""
+    mesh = obj.data
+    mesh.materials.clear()
+    mesh.materials.append(mat_steel_blue)    # 0
+    mesh.materials.append(mat_safety_amber)  # 1
+    mesh.materials.append(mat_stainless)     # 2
+    mesh.materials.append(mat_dark_base)     # 3
+    mesh.materials.append(mat_concrete)      # 4
+    (x0, y0, z0), (x1, y1, z1) = _mesh_xyz_bounds(mesh)
+    span_z = max(0.2, z1 - z0)
+    span_x = max(0.2, x1 - x0)
+    mx = 0.5 * (x0 + x1)
+    for poly in mesh.polygons:
+        cx, cy, cz = _poly_centroid(mesh, poly)
+        zn = (cz - z0) / span_z
+        # Heavy base skid / vibro table plinth
+        if zn < 0.10:
+            poly.material_index = 3
+        # Overhead gantry crossbeam & safety guards / robotic end-effector accents
+        elif (zn > 0.72) or (0.36 <= zn <= 0.48 and abs(cx - mx) > span_x * 0.28):
+            poly.material_index = 1
+        # Central hydraulic rams, guide columns & precision tooling head
+        elif abs(cx - mx) < span_x * 0.16 and 0.22 <= zn <= 0.72:
+            poly.material_index = 2
+        # Molded concrete block stream on conveyor bed
+        elif 0.16 <= zn <= 0.30 and abs(cy - 0.5 * (y0 + y1)) < 0.32 and poly.normal.z > 0.4:
+            poly.material_index = 4
+        else:
+            poly.material_index = 0
+
+
+def shade_factory_charge_rack_multimat(
+    obj: Any,
+    mat_rack_slate: Any,
+    mat_led_green: Any,
+    mat_led_amber: Any,
+    mat_stainless: Any,
+    mat_concrete: Any,
+) -> None:
+    """Multi-tier pogo-pin formation rack with glowing green/amber charging-status LED busbars."""
+    mesh = obj.data
+    mesh.materials.clear()
+    mesh.materials.append(mat_rack_slate)  # 0
+    mesh.materials.append(mat_led_green)   # 1
+    mesh.materials.append(mat_led_amber)   # 2
+    mesh.materials.append(mat_stainless)   # 3
+    mesh.materials.append(mat_concrete)    # 4
+    (x0, y0, z0), (x1, y1, z1) = _mesh_xyz_bounds(mesh)
+    span_z = max(0.2, z1 - z0)
+    for poly in mesh.polygons:
+        cx, cy, cz = _poly_centroid(mesh, poly)
+        zn = (cz - z0) / span_z
+        tier_frac = (zn * 4.0) % 1.0
+        # Front-facing charging LED busbar strips along each shelf fascia
+        if cy <= y0 + 0.08 and poly.normal.y < -0.55 and 0.72 <= tier_frac <= 0.92 and zn > 0.12:
+            tier_idx = int(zn * 4.0)
+            poly.material_index = 1 if (tier_idx % 2 == 1) else 2
+        # Vertical stainless pogo-pin rails & EIS contact headers
+        elif poly.normal.z < -0.45 and zn > 0.18 and poly.area < 0.015:
+            poly.material_index = 3
+        # Seated concrete blocks/pallets inside rack bays
+        elif 0.10 <= zn <= 0.90 and (y0 + 0.14 < cy < y1 - 0.14) and poly.normal.z > 0.5:
+            poly.material_index = 4
+        else:
+            poly.material_index = 0
+
+
+def shade_logistics_rail_multimat(
+    obj: Any,
+    mat_charcoal: Any,
+    mat_iso_blue: Any,
+    mat_timber: Any,
+    mat_concrete: Any,
+    mat_steel_deck: Any,
+) -> None:
+    """Intermodal rail flatcar + cutaway 40-ft ISO High-Cube container loaded w/ universal pallets."""
+    mesh = obj.data
+    mesh.materials.clear()
+    mesh.materials.append(mat_charcoal)    # 0
+    mesh.materials.append(mat_iso_blue)    # 1
+    mesh.materials.append(mat_timber)      # 2
+    mesh.materials.append(mat_concrete)    # 3
+    mesh.materials.append(mat_steel_deck)  # 4
+    (x0, y0, z0), (x1, y1, z1) = _mesh_xyz_bounds(mesh)
+    span_z = max(0.5, z1 - z0)
+    span_y = max(0.5, y1 - y0)
+    my = 0.5 * (y0 + y1)
+    for poly in mesh.polygons:
+        cx, cy, cz = _poly_centroid(mesh, poly)
+        zn = (cz - z0) / span_z
+        if zn < 0.24:
+            poly.material_index = 0  # rail bogies, wheels, chassis sill
+        elif zn < 0.30 and poly.normal.z > 0.5:
+            poly.material_index = 4  # steel flatcar deck
+        elif abs(cy - my) > span_y * 0.39 or zn > 0.89 or (abs(cx - x0) < 0.25 or abs(cx - x1) < 0.25):
+            poly.material_index = 1  # corrugated 40-ft ISO High-Cube container shell
+        elif zn < 0.36:
+            poly.material_index = 2  # pallet timber runners inside container
+        else:
+            poly.material_index = 3  # concrete HexCell pallet cargo inside container
+
+
+def shade_logistics_semi_multimat(
+    obj: Any,
+    mat_tire: Any,
+    mat_steel_deck: Any,
+    mat_semi_white: Any,
+    mat_timber: Any,
+    mat_concrete: Any,
+    mat_glass: Any,
+) -> None:
+    """53-ft flatbed semi trailer loaded w/ universal HexCell pallets."""
+    mesh = obj.data
+    mesh.materials.clear()
+    mesh.materials.append(mat_tire)        # 0
+    mesh.materials.append(mat_steel_deck)  # 1
+    mesh.materials.append(mat_semi_white)  # 2
+    mesh.materials.append(mat_timber)      # 3
+    mesh.materials.append(mat_concrete)    # 4
+    mesh.materials.append(mat_glass)       # 5
+    (x0, y0, z0), (x1, y1, z1) = _mesh_xyz_bounds(mesh)
+    span_z = max(0.5, z1 - z0)
+    span_x = max(1.0, x1 - x0)
+    for poly in mesh.polygons:
+        cx, cy, cz = _poly_centroid(mesh, poly)
+        zn = (cz - z0) / span_z
+        xn = (cx - x0) / span_x
+        if zn < 0.26:
+            poly.material_index = 0  # rubber dual tires & undercarriage
+        elif xn < 0.14 and span_x > 10.0:
+            # Optional integrated tractor cab if present
+            if 0.56 <= zn <= 0.78 and abs(poly.normal.z) < 0.45:
+                poly.material_index = 5  # tinted windshield / side cab glass
+            else:
+                poly.material_index = 2  # white/silver tractor cab
+        elif zn < 0.42:
+            poly.material_index = 1  # steel flatbed deck & rub rail
+        elif zn < 0.49:
+            poly.material_index = 3  # timber pallet runners
+        else:
+            poly.material_index = 4  # banded concrete HexCell pallets on deck
+
+
+def shade_logistics_pickup_multimat(
+    obj: Any,
+    mat_tire: Any,
+    mat_pickup_slate: Any,
+    mat_glass: Any,
+    mat_timber: Any,
+    mat_concrete: Any,
+    mat_stainless: Any,
+) -> None:
+    """Clean architectural cutaway pickup truck w/ 1 universal pallet in bed."""
+    mesh = obj.data
+    mesh.materials.clear()
+    mesh.materials.append(mat_tire)          # 0
+    mesh.materials.append(mat_pickup_slate)  # 1
+    mesh.materials.append(mat_glass)         # 2
+    mesh.materials.append(mat_timber)        # 3
+    mesh.materials.append(mat_concrete)      # 4
+    mesh.materials.append(mat_stainless)     # 5
+    (x0, y0, z0), (x1, y1, z1) = _mesh_xyz_bounds(mesh)
+    span_z = max(0.5, z1 - z0)
+    span_x = max(1.0, x1 - x0)
+    span_y = max(0.5, y1 - y0)
+    mx = 0.5 * (x0 + x1)
+    my = 0.5 * (y0 + y1)
+    for poly in mesh.polygons:
+        cx, cy, cz = _poly_centroid(mesh, poly)
+        zn = (cz - z0) / span_z
+        xn = (cx - x0) / span_x
+        if zn < 0.24:
+            poly.material_index = 0  # pickup tires & wheels
+        # Cargo pallet seated inside pickup bed (rear half, inside bed walls)
+        elif xn > 0.50 and abs(cy - my) < span_y * 0.34 and zn > 0.36:
+            poly.material_index = 3 if zn < 0.46 else 4
+        # Cab greenhouse windows
+        elif 0.24 <= xn <= 0.52 and 0.62 <= zn <= 0.90 and abs(poly.normal.z) < 0.65:
+            poly.material_index = 2
+        # Subtle metallic bumper/trim
+        elif zn < 0.34 and (xn < 0.05 or xn > 0.95):
+            poly.material_index = 5
+        else:
+            poly.material_index = 1  # metallic slate cutaway pickup body
+
+
+def _make_mesh_clone(bpy: Any, src_obj: Any, new_name: str, loc: tuple[float, float, float] = (0.0, 0.0, 0.0)) -> Any:
+    """Clone an already-shaded mesh object cleanly with its own transform."""
+    mesh_copy = src_obj.data.copy()
+    mesh_copy.name = f"{new_name}_mesh"
+    obj = bpy.data.objects.new(new_name, mesh_copy)
+    obj.location = loc
+    bpy.context.scene.collection.objects.link(obj)
+    return obj
+
+
+# ---------------------------------------------------------------------------
+# V4 Block Catalog Layout Transform Helper
 # ---------------------------------------------------------------------------
 
 DEFAULT_CATALOG_LAYOUT_MM: dict[str, dict[str, Any]] = {
@@ -2186,10 +2483,10 @@ def run_build(
     blend_path: Path,
     tex_size: int = 512,
     use_draco: bool = True,
-    max_total_mb: float = 15.0,
+    max_total_mb: float = 18.0,
     metrics_path: Path = DEFAULT_METRICS_PATH,
 ) -> bool:
-    """Import all 44 STLs, build PBR materials, export 8 GLBs, and save studio .blend."""
+    """Import all 49+ STLs, build PBR materials, export 10 V4 GLBs, and save studio .blend."""
     import bmesh
     import bpy
     import mathutils
@@ -2582,6 +2879,180 @@ def run_build(
         entry = _extract_catalog_layout_entry(metrics, cobj.name)
         _place_catalog_object(mathutils, cobj, entry, cobj.name)
 
+    # V4 Type 1B 160 mm Ribbed Spanning Cassette inside block_catalog_plug.glb
+    # Note: config/tile_metrics.json uses key "cat_cassette_block"; we export node as "cat_type1b_cassette"
+    t1b_stl = scad_dir / "block_type1b_cassette.stl"
+    if t1b_stl.is_file():
+        cat_type1b_cassette = import_stl_part(
+            bpy, bmesh, t1b_stl, "cat_type1b_cassette",
+            mats["home_lego_concrete"], uv_scale=2.6, max_tris=20000,
+        )
+        shade_catalog_wall_multimat(
+            cat_type1b_cassette, mats["home_lego_concrete"], mats["cf_anode"], mats["concrete_base"]
+        )
+        layout_map = metrics.get("block_catalog_layout_mm") or {}
+        if "cat_type1b_cassette" in layout_map:
+            t1b_entry = _extract_catalog_layout_entry(metrics, "cat_type1b_cassette")
+        elif "cat_cassette_block" in layout_map:
+            t1b_entry = _extract_catalog_layout_entry(metrics, "cat_cassette_block")
+        else:
+            t1b_entry = {"pos_mm": [0.0, 0.0, 2535.0], "rot_deg": [0.0, 0.0, 0.0]}
+        _place_catalog_object(mathutils, cat_type1b_cassette, t1b_entry, "cat_type1b_cassette")
+        # Place Type 1A roof cap neatly clear above Type 1B cassette so zero Z-fighting occurs
+        if abs(cat_roof_block.location.z - cat_type1b_cassette.location.z) < 0.05:
+            cat_roof_block.location.z = cat_type1b_cassette.location.z + 0.165
+        catalog_objs.append(cat_type1b_cassette)
+
+    # --- 7. V4 Automated Factory Mass-Manufacturing & Pre-Charging Rack (3 canonical nodes) ---
+    factory_meta = metrics.get("factory_manufacturing") or {}
+    factory_layout = factory_meta.get("layout_mm") or {}
+
+    factory_press_station = import_stl_part(
+        bpy, bmesh, scad_dir / "factory_press_station.stl", "factory_press_station",
+        mats["factory_steel_blue"], uv_scale=1.2, max_tris=32000,
+    )
+    shade_factory_press_multimat(
+        factory_press_station,
+        mats["factory_steel_blue"],
+        mats["factory_safety_amber"],
+        mats["stainless_316l"],
+        mats["curb_electronics"],
+        mats["home_lego_concrete"],
+    )
+
+    factory_charge_rack = import_stl_part(
+        bpy, bmesh, scad_dir / "factory_charge_rack.stl", "factory_charge_rack",
+        mats["factory_rack_slate"], uv_scale=1.4, max_tris=32000,
+    )
+    shade_factory_charge_rack_multimat(
+        factory_charge_rack,
+        mats["factory_rack_slate"],
+        mats["factory_led_green"],
+        mats["factory_led_amber"],
+        mats["stainless_316l"],
+        mats["home_lego_concrete"],
+    )
+
+    f_pal_stl = scad_dir / "factory_pallet_unit.stl"
+    if f_pal_stl.is_file():
+        factory_pallet_unit = import_stl_part(
+            bpy, bmesh, f_pal_stl, "factory_pallet_unit",
+            mats["pallet_timber"], uv_scale=2.4, max_tris=24000,
+        )
+        shade_shipping_pallet_multimat(
+            factory_pallet_unit, mats["pallet_timber"], mats["home_lego_concrete"], mats["pallet_steel_strap"]
+        )
+    else:
+        factory_pallet_unit = _make_mesh_clone(bpy, shipping_pallet_stack, "factory_pallet_unit")
+
+    # Place factory nodes cleanly along X unless STL vertices are already laid out wide apart
+    (fp0, _, _), (fp1, _, _) = _mesh_xyz_bounds(factory_press_station.data)
+    (fr0, _, _), (fr1, _, _) = _mesh_xyz_bounds(factory_charge_rack.data)
+    fp_ctr_x = 0.5 * (fp0 + fp1)
+    fr_ctr_x = 0.5 * (fr0 + fr1)
+    if abs(fr_ctr_x - fp_ctr_x) < 1.5 and "factory_charge_rack" not in factory_layout:
+        factory_press_station.location = (-3.4, 0.0, 0.0)
+        factory_pallet_unit.location = (0.0, -2.0, 0.0)
+        factory_charge_rack.location = (3.4, 0.0, 0.0)
+    else:
+        for fn, fobj, def_loc in (
+            ("factory_press_station", factory_press_station, (0.0, 0.0, 0.0)),
+            ("factory_charge_rack", factory_charge_rack, (0.0, 0.0, 0.0)),
+            ("factory_pallet_unit", factory_pallet_unit, (0.0, -1.6, 0.0)),
+        ):
+            pos = (factory_layout.get(fn) or {}).get("pos_mm") if isinstance(factory_layout.get(fn), dict) else None
+            if isinstance(pos, list) and len(pos) >= 3:
+                fobj.location = (float(pos[0]) * MM_TO_M, float(pos[1]) * MM_TO_M, float(pos[2]) * MM_TO_M)
+            else:
+                fobj.location = def_loc
+    factory_objs = [factory_press_station, factory_charge_rack, factory_pallet_unit]
+
+    # --- 8. V4 Universal Intermodal Logistics: Rail, Semi, Pickup & Transfer Pallet (4 canonical nodes) ---
+    log_meta = metrics.get("universal_logistics") or {}
+    log_layout = log_meta.get("layout_mm") or {}
+
+    logistics_rail_car = import_stl_part(
+        bpy, bmesh, scad_dir / "logistics_rail_car.stl", "logistics_rail_car",
+        mats["logistics_iso_blue"], uv_scale=0.65, max_tris=36000,
+    )
+    shade_logistics_rail_multimat(
+        logistics_rail_car,
+        mats["logistics_rail_charcoal"],
+        mats["logistics_iso_blue"],
+        mats["pallet_timber"],
+        mats["home_lego_concrete"],
+        mats["logistics_steel_deck"],
+    )
+
+    logistics_semi_flatbed = import_stl_part(
+        bpy, bmesh, scad_dir / "logistics_semi_flatbed.stl", "logistics_semi_flatbed",
+        mats["logistics_steel_deck"], uv_scale=0.65, max_tris=36000,
+    )
+    shade_logistics_semi_multimat(
+        logistics_semi_flatbed,
+        mats["logistics_tire_rubber"],
+        mats["logistics_steel_deck"],
+        mats["logistics_semi_white"],
+        mats["pallet_timber"],
+        mats["home_lego_concrete"],
+        mats["logistics_cab_glass"],
+    )
+
+    logistics_pickup_truck = import_stl_part(
+        bpy, bmesh, scad_dir / "logistics_pickup_truck.stl", "logistics_pickup_truck",
+        mats["logistics_pickup_slate"], uv_scale=1.0, max_tris=28000,
+    )
+    shade_logistics_pickup_multimat(
+        logistics_pickup_truck,
+        mats["logistics_tire_rubber"],
+        mats["logistics_pickup_slate"],
+        mats["logistics_cab_glass"],
+        mats["pallet_timber"],
+        mats["home_lego_concrete"],
+        mats["stainless_316l"],
+    )
+
+    l_pal_stl = scad_dir / "logistics_transfer_pallet.stl"
+    if l_pal_stl.is_file():
+        logistics_transfer_pallet = import_stl_part(
+            bpy, bmesh, l_pal_stl, "logistics_transfer_pallet",
+            mats["pallet_timber"], uv_scale=2.4, max_tris=24000,
+        )
+        shade_shipping_pallet_multimat(
+            logistics_transfer_pallet, mats["pallet_timber"], mats["home_lego_concrete"], mats["pallet_steel_strap"]
+        )
+    else:
+        logistics_transfer_pallet = _make_mesh_clone(bpy, shipping_pallet_stack, "logistics_transfer_pallet")
+
+    # Separate vehicles cleanly side-by-side along Y if STL centers overlap
+    (_, ry0, _), (_, ry1, _) = _mesh_xyz_bounds(logistics_rail_car.data)
+    (_, sy0, _), (_, sy1, _) = _mesh_xyz_bounds(logistics_semi_flatbed.data)
+    (_, py0, _), (_, py1, _) = _mesh_xyz_bounds(logistics_pickup_truck.data)
+    r_cy, s_cy, p_cy = 0.5 * (ry0 + ry1), 0.5 * (sy0 + sy1), 0.5 * (py0 + py1)
+    if (abs(r_cy - s_cy) < 1.5 or abs(s_cy - p_cy) < 1.5) and not log_layout:
+        logistics_rail_car.location = (0.0, 3.6, 0.0)
+        logistics_semi_flatbed.location = (0.0, 0.0, 0.0)
+        logistics_pickup_truck.location = (0.0, -3.4, 0.0)
+        logistics_transfer_pallet.location = (0.0, -1.75, 0.0)
+    else:
+        for ln, lobj, def_loc in (
+            ("logistics_rail_car", logistics_rail_car, (0.0, 0.0, 0.0)),
+            ("logistics_semi_flatbed", logistics_semi_flatbed, (0.0, 0.0, 0.0)),
+            ("logistics_pickup_truck", logistics_pickup_truck, (0.0, 0.0, 0.0)),
+            ("logistics_transfer_pallet", logistics_transfer_pallet, (0.0, -2.3, 0.0)),
+        ):
+            pos = (log_layout.get(ln) or {}).get("pos_mm") if isinstance(log_layout.get(ln), dict) else None
+            if isinstance(pos, list) and len(pos) >= 3:
+                lobj.location = (float(pos[0]) * MM_TO_M, float(pos[1]) * MM_TO_M, float(pos[2]) * MM_TO_M)
+            else:
+                lobj.location = def_loc
+    logistics_objs = [
+        logistics_rail_car,
+        logistics_semi_flatbed,
+        logistics_pickup_truck,
+        logistics_transfer_pallet,
+    ]
+
     # --- Organize Collections Cleanly for hexcell_scenes.blend ---
     hero_objs = [
         tile_base,
@@ -2644,9 +3115,13 @@ def run_build(
     _move_to_collection(bpy, shipping_pallet_stack, "ShippingPallet", hide=True)
     for o in catalog_objs:
         _move_to_collection(bpy, o, "BlockCatalogPlug", hide=True)
+    for o in factory_objs:
+        _move_to_collection(bpy, o, "FactoryLine", hide=True)
+    for o in logistics_objs:
+        _move_to_collection(bpy, o, "UniversalLogistics", hide=True)
 
-    # --- Export All 8 Canonical Draco-Compressed GLBs ---
-    print(f"[Bridge] Exporting 8 Draco-compressed glTF 2.0 Y-up GLBs to {models_dir}...")
+    # --- Export All 10 Canonical V4 Draco-Compressed GLBs ---
+    print(f"[Bridge] Exporting 10 Draco-compressed glTF 2.0 Y-up GLBs to {models_dir}...")
     export_glb_asset(bpy, hero_objs, models_dir / "hex_tile_hero.glb", use_draco=use_draco)
     export_glb_asset(bpy, interdig_objs, models_dir / "hex_tile_interdigitated.glb", use_draco=use_draco)
     export_glb_asset(bpy, [nozzle_head], models_dir / "printer_nozzle_head.glb", use_draco=use_draco)
@@ -2655,6 +3130,8 @@ def run_build(
     export_glb_asset(bpy, home_objs, models_dir / "lego_home_3level.glb", use_draco=use_draco)
     export_glb_asset(bpy, [shipping_pallet_stack], models_dir / "shipping_pallet.glb", use_draco=use_draco)
     export_glb_asset(bpy, catalog_objs, models_dir / "block_catalog_plug.glb", use_draco=use_draco)
+    export_glb_asset(bpy, factory_objs, models_dir / "factory_line.glb", use_draco=use_draco)
+    export_glb_asset(bpy, logistics_objs, models_dir / "universal_logistics.glb", use_draco=use_draco)
 
     # Configure studio AgX EEVEE rig and save self-contained .blend
     print(f"[Bridge] Building studio EEVEE rig & saving {blend_path}...")
@@ -2675,11 +3152,11 @@ def parse_args() -> argparse.Namespace:
         argv = []
     else:
         argv = sys.argv[1:]
-    ap = argparse.ArgumentParser(description="HexCell V3 SCAD-to-GLB 8-Asset PBR Pipeline (Blender 5.3)")
-    ap.add_argument("--verify", action="store_true", help="Verify exported 8 GLBs & .blend only")
+    ap = argparse.ArgumentParser(description="HexCell V4 SCAD-to-GLB 10-Asset PBR Pipeline (Blender 5.3)")
+    ap.add_argument("--verify", action="store_true", help="Verify exported 10 GLBs & .blend only")
     ap.add_argument("--no-draco", action="store_true", help="Disable Draco compression (debug)")
     ap.add_argument("--tex-size", type=int, default=512, help="Procedural PBR map resolution (default 512)")
-    ap.add_argument("--max-total-mb", type=float, default=15.0, help="Total GLB bundle size cap in MB")
+    ap.add_argument("--max-total-mb", type=float, default=18.0, help="Total GLB bundle size cap in MB")
     ap.add_argument("--scad-dir", type=Path, default=DEFAULT_SCAD_PARTS_DIR)
     ap.add_argument("--out-models", type=Path, default=DEFAULT_MODELS_DIR)
     ap.add_argument("--out-blend", type=Path, default=DEFAULT_BLEND_PATH)

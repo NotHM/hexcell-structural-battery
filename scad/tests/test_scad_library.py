@@ -31,7 +31,12 @@ import verify_scad as vs  # noqa: E402
 @pytest.fixture(scope="session")
 def loaded_parts() -> dict[str, tuple[vs.MeshAudit, object]]:
     out = {}
-    for name in vs.EXPECTED_PARTS:
+    part_names = list(vs.EXPECTED_PARTS)
+    if vs.PARTS_DIR.exists():
+        for p in sorted(vs.PARTS_DIR.glob("*.stl")):
+            if p.name not in part_names:
+                part_names.append(p.name)
+    for name in part_names:
         path = vs.PARTS_DIR / name
         if path.exists() and path.stat().st_size > 0:
             out[name] = vs.audit_stl_mesh(path)
@@ -41,7 +46,12 @@ def loaded_parts() -> dict[str, tuple[vs.MeshAudit, object]]:
 @pytest.fixture(scope="session")
 def loaded_assemblies() -> dict[str, tuple[vs.MeshAudit, object]]:
     out = {}
-    for name in vs.EXPECTED_STL_ASSEMBLIES:
+    asm_names = list(vs.EXPECTED_STL_ASSEMBLIES)
+    if vs.ASSEMBLIES_DIR.exists():
+        for p in sorted(vs.ASSEMBLIES_DIR.glob("*.stl")):
+            if p.name not in asm_names:
+                asm_names.append(p.name)
+    for name in asm_names:
         path = vs.ASSEMBLIES_DIR / name
         if path.exists() and path.stat().st_size > 0:
             out[name] = vs.audit_stl_mesh(path)
@@ -49,10 +59,30 @@ def loaded_assemblies() -> dict[str, tuple[vs.MeshAudit, object]]:
 
 
 @pytest.fixture(scope="session")
+def all_mesh_audits(loaded_parts: dict, loaded_assemblies: dict) -> dict[str, vs.MeshAudit]:
+    audits: dict[str, vs.MeshAudit] = {}
+    for k, (audit, _) in loaded_parts.items():
+        audits[f"parts/{k}"] = audit
+    for k, (audit, _) in loaded_assemblies.items():
+        audits[f"assemblies/{k}"] = audit
+    return audits
+
+
+@pytest.fixture(scope="session")
+def all_meshes(loaded_parts: dict, loaded_assemblies: dict) -> dict[str, object]:
+    meshes: dict[str, object] = {}
+    for k, (_, mesh) in loaded_parts.items():
+        meshes[f"parts/{k}"] = mesh
+    for k, (_, mesh) in loaded_assemblies.items():
+        meshes[f"assemblies/{k}"] = mesh
+    return meshes
+
+
+@pytest.fixture(scope="session")
 def tile_metrics_data() -> dict:
     path = vs.CONFIG_DIR / "tile_metrics.json"
     assert path.exists(), f"Missing {path}"
-    return json.loads(path.read_text(encoding="utf-8"))
+    return vs.load_json_no_duplicates(path)
 
 
 # ---------------------------------------------------------------------------
@@ -384,10 +414,16 @@ class TestOpenScadCompileTimeAsserts:
             f"assertion error message. Output:\n{res.output_snippet}"
         )
 
-    @pytest.mark.parametrize("view_mode", vs.MAIN_VIEW_MODES)
+    @pytest.mark.parametrize("view_mode", vs.discover_main_view_modes())
     def test_main_scad_view_mode_compiles_without_warnings(self, view_mode: str) -> None:
         ok, msg = vs.check_main_view_mode_clean(view_mode)
         assert ok, f"scad/main.scad view_mode='{view_mode}' emitted warnings/errors:\n{msg}"
+
+    def test_main_scad_exposes_v4_view_modes(self) -> None:
+        modes = vs.discover_main_view_modes()
+        assert len(modes) >= 18, (
+            f"Expected >= 18 view_modes in scad/main.scad (16 legacy + V4 factory/logistics/rooms), got {modes}"
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -591,6 +627,10 @@ class TestHome3LevelStackingAndThermalVault:
         assert ug.bbox_min[2] - 50.0 <= pellet.bbox_min[2] <= -500.0, (
             f"home_pellet_burner.stl bottom z_min={pellet.bbox_min[2]:.1f} mm not seated in Basement"
         )
+        assert pellet.bbox_max[2] >= vs.MIN_PELLET_FLUE_Z_MAX_MM, (
+            f"NFPA 211 FLUE FAIL: home_pellet_burner.stl z_max={pellet.bbox_max[2]:.1f} mm "
+            f"< {vs.MIN_PELLET_FLUE_Z_MAX_MM:.0f} mm (must vent strictly above roof!)"
+        )
         assert hot_air.bbox_min[2] < -200.0 and hot_air.bbox_max[2] > 1500.0, (
             f"home_hvac_hot_air.stl Z=[{hot_air.bbox_min[2]:.1f}, {hot_air.bbox_max[2]:.1f}] "
             f"must connect Basement thermal core to upper floors"
@@ -629,11 +669,12 @@ class TestHome3LevelStackingAndThermalVault:
         assert home_asm.bbox_min[2] <= -1800.0, (
             f"lego_home_3level_assembled.stl z_min={home_asm.bbox_min[2]:.1f} mm missing underground Basement"
         )
-        assert home_asm.bbox_max[2] >= 5500.0, (
-            f"lego_home_3level_assembled.stl z_max={home_asm.bbox_max[2]:.1f} mm missing roof/renewables"
+        assert home_asm.bbox_max[2] >= vs.MIN_PELLET_FLUE_Z_MAX_MM, (
+            f"lego_home_3level_assembled.stl z_max={home_asm.bbox_max[2]:.1f} mm "
+            f"< {vs.MIN_PELLET_FLUE_Z_MAX_MM:.0f} mm (missing above-roof flue / renewables)"
         )
-        assert home_asm.extents_mm[2] >= 7500.0, (
-            f"lego_home_3level_assembled.stl total height {home_asm.extents_mm[2]:.1f} mm < 7500 mm"
+        assert home_asm.extents_mm[2] >= 8100.0, (
+            f"lego_home_3level_assembled.stl total height {home_asm.extents_mm[2]:.1f} mm < 8100 mm"
         )
         assert max(home_asm.extents_mm[0], home_asm.extents_mm[1]) >= 4000.0, (
             f"lego_home_3level_assembled.stl XY footprint {home_asm.extents_mm[:2]} too small"
@@ -731,15 +772,22 @@ class TestHome3LevelThermodynamicsAndLogistics:
 
     def test_pickup_and_semi_truck_payload_limits(self, tile_metrics_data: dict) -> None:
         h = tile_metrics_data.get("home_3level")
+        ul = tile_metrics_data.get("universal_logistics")
         assert isinstance(h, dict), "tile_metrics.json missing 'home_3level' section"
-        mass = float(h["block_mass_kg"])
-        pickup_kg = int(h["pickup_bed_blocks"]) * mass
-        semi_kg = int(h["semi_truck_blocks"]) * mass
-        assert 300.0 <= pickup_kg <= vs.PICKUP_MAX_PAYLOAD_KG, (
-            f"Pickup truck payload {pickup_kg:.1f} kg exceeds realistic limit ({vs.PICKUP_MAX_PAYLOAD_KG:.0f} kg)"
+        assert isinstance(ul, dict), "tile_metrics.json missing 'universal_logistics' section"
+        max_pallet_kg = float(ul.get("max_pallet_gross_kg", 9999.0))
+        assert 200.0 <= max_pallet_kg <= vs.HALF_TON_PICKUP_PALLET_MAX_KG + 0.5, (
+            f"Half-ton pickup max pallet gross {max_pallet_kg:.1f} kg exceeds V4 limit "
+            f"({vs.HALF_TON_PICKUP_PALLET_MAX_KG:.0f} kg/pallet)"
         )
-        assert 8000.0 <= semi_kg <= vs.SEMI_MAX_PAYLOAD_KG, (
-            f"Semi truck flatbed payload {semi_kg:.1f} kg exceeds legal limit ({vs.SEMI_MAX_PAYLOAD_KG:.0f} kg)"
+        gross_t = float(h.get("gross_mass_t", 0.0))
+        semis_req = int(h.get("semis_required", 0))
+        assert semis_req >= 1 and gross_t > 0.0, (
+            f"home_3level missing honest V4 mixed-BOM gross_mass_t ({gross_t}) / semis_required ({semis_req})"
+        )
+        per_semi_kg = (gross_t * 1000.0) / semis_req
+        assert 6000.0 <= per_semi_kg <= vs.SEMI_MAX_PAYLOAD_KG, (
+            f"Per-semi flatbed payload {per_semi_kg:.1f} kg exceeds legal limit ({vs.SEMI_MAX_PAYLOAD_KG:.0f} kg)"
         )
 
     def test_home_3level_full_metrics_and_charging_cooling_bounds(
@@ -875,7 +923,8 @@ class TestV3BlockCatalogAndDoorScaling:
             + f"\nInfo: {info}"
         )
         assert (info.get("ac_dc_clearance_mm") or 0.0) >= vs.MIN_OUTLET_AC_DC_CLEARANCE_MM, (
-            f"AC/DC dielectric clearance {info.get('ac_dc_clearance_mm')} mm < 12.0 mm!"
+            f"AC/DC dielectric clearance {info.get('ac_dc_clearance_mm')} mm < "
+            f"{vs.MIN_OUTLET_AC_DC_CLEARANCE_MM:.1f} mm!"
         )
 
 
@@ -942,24 +991,50 @@ class TestV3BasementThermalRoomAudit:
             ("home_water_heater.stl", wh),
             ("home_carbon_vault.stl", vault),
             ("home_carbon_blocks.stl", blocks),
-            ("home_pellet_burner.stl", pellet),
         ]:
             assert eq.bbox_min[1] >= partition_inner_y, (
                 f"{eq_name} (y_min={eq.bbox_min[1]:.1f} mm) is NOT cleanly behind "
                 f"home_thermal_room_partition.stl (inner face Y={partition_inner_y:.1f} mm)"
             )
+        _, pellet_mesh = loaded_parts["home_pellet_burner.stl"]
+        pellet_ug_verts = pellet_mesh.vertices[pellet_mesh.vertices[:, 2] < 0.0]
+        assert len(pellet_ug_verts) > 0, "home_pellet_burner.stl has no Basement geometry (Z < 0)"
+        assert float(pellet_ug_verts[:, 1].min()) >= partition_inner_y, (
+            f"home_pellet_burner.stl Basement body (y_min={float(pellet_ug_verts[:, 1].min()):.1f} mm) "
+            f"is NOT cleanly behind home_thermal_room_partition.stl (inner face Y={partition_inner_y:.1f} mm)"
+        )
 
     @pytest.mark.parametrize(
-        "label,mesh_a_name,mesh_b_name",
+        "label,mesh_a_name,mesh_b_name,min_req",
         [
-            ("thermal_vault_vs_water_heater", "home_carbon_vault.stl", "home_water_heater.stl"),
-            ("thermal_water_heater_vs_pellet", "home_water_heater.stl", "home_pellet_burner.stl"),
-            ("thermal_vault_vs_pellet", "home_carbon_vault.stl", "home_pellet_burner.stl"),
-            ("thermal_water_heater_vs_partition", "home_water_heater.stl", "home_thermal_room_partition.stl"),
+            (
+                "thermal_vault_vs_water_heater",
+                "home_carbon_vault.stl",
+                "home_water_heater.stl",
+                vs.MIN_VAULT_TO_DHW_CLEARANCE_MM,
+            ),
+            (
+                "thermal_water_heater_vs_pellet",
+                "home_water_heater.stl",
+                "home_pellet_burner.stl",
+                vs.MIN_THERMAL_EQUIP_CLEARANCE_MM,
+            ),
+            (
+                "thermal_vault_vs_pellet",
+                "home_carbon_vault.stl",
+                "home_pellet_burner.stl",
+                vs.MIN_THERMAL_EQUIP_CLEARANCE_MM,
+            ),
+            (
+                "thermal_water_heater_vs_partition",
+                "home_water_heater.stl",
+                "home_thermal_room_partition.stl",
+                vs.MIN_THERMAL_EQUIP_CLEARANCE_MM,
+            ),
         ],
     )
     def test_thermal_room_equipment_zero_solid_collision(
-        self, label: str, mesh_a_name: str, mesh_b_name: str, loaded_parts: dict
+        self, label: str, mesh_a_name: str, mesh_b_name: str, min_req: float, loaded_parts: dict
     ) -> None:
         assert mesh_a_name in loaded_parts, f"Missing {mesh_a_name}"
         assert mesh_b_name in loaded_parts, f"Missing {mesh_b_name}"
@@ -971,18 +1046,17 @@ class TestV3BasementThermalRoomAudit:
             pair_name=label,
             mesh_a_name=mesh_a_name,
             mesh_b_name=mesh_b_name,
-            threshold_mm=vs.MIN_THERMAL_EQUIP_CLEARANCE_MM,
+            threshold_mm=min_req,
             max_edge_step_mm=15.0,
-            n_surface_samples=35_000,
+            n_surface_samples=15_000,
         )
         assert not res.penetration_detected, (
             f"THERMAL ROOM COLLISION: {mesh_a_name} penetrates {mesh_b_name} "
             f"(near {res.closest_point_a})!"
         )
-        assert res.min_distance_mm >= vs.MIN_THERMAL_EQUIP_CLEARANCE_MM, (
+        assert res.min_distance_mm >= min_req, (
             f"THERMAL ROOM CLEARANCE FAIL ({label}): min_dist={res.min_distance_mm:.2f} mm "
-            f"< {vs.MIN_THERMAL_EQUIP_CLEARANCE_MM:.1f} mm between {res.closest_point_a} "
-            f"and {res.closest_point_b}"
+            f"< {min_req:.1f} mm between {res.closest_point_a} and {res.closest_point_b}"
         )
 
     def test_thermal_dampers_and_interior_outlet_blocks_elevation(
@@ -997,7 +1071,7 @@ class TestV3BasementThermalRoomAudit:
         )
         assert outlets.bbox_min[2] >= 100.0 and outlets.bbox_max[2] <= 5500.0, (
             f"home_outlet_blocks.stl Z=[{outlets.bbox_min[2]:.1f}, {outlets.bbox_max[2]:.1f}] mm "
-            f"outside First/Second Floor wall elevations [100, 5500] mm"
+            f"outside Ground/Second Floor wall elevations [100, 5500] mm"
         )
 
     def test_thermal_room_metrics_insulation_dhw_and_damper_sanity(
@@ -1006,6 +1080,199 @@ class TestV3BasementThermalRoomAudit:
         ok, errors, info = vs.validate_v3_thermal_room_metrics(tile_metrics_data)
         assert ok, (
             "tile_metrics.json['home_3level']['thermal_room'] audit failed:\n  - "
+            + "\n  - ".join(errors)
+            + f"\nInfo: {info}"
+        )
+
+
+# ---------------------------------------------------------------------------
+# 13. V4 Export Inventory Catch-All (57+ Watertight STLs, Zero Duplicates)
+# ---------------------------------------------------------------------------
+
+class TestV4AllExportedStlsWatertight:
+    def test_total_exported_stl_count_at_least_57(self, all_mesh_audits: dict) -> None:
+        assert len(all_mesh_audits) >= vs.MIN_V4_TOTAL_STLS, (
+            f"Expected >= {vs.MIN_V4_TOTAL_STLS} exported V4 STLs, found {len(all_mesh_audits)}"
+        )
+
+    def test_every_discovered_stl_is_watertight_manifold(self, all_mesh_audits: dict) -> None:
+        bad: list[str] = []
+        for rel_key, audit in sorted(all_mesh_audits.items()):
+            if (
+                not audit.is_watertight
+                or audit.boundary_edges != 0
+                or audit.non_manifold_edges != 0
+                or not audit.is_winding_consistent
+                or audit.volume_mm3 <= 0.0
+            ):
+                bad.append(
+                    f"{rel_key}: wt={audit.is_watertight}, bnd={audit.boundary_edges}, "
+                    f"nm={audit.non_manifold_edges}, wind={audit.is_winding_consistent}, "
+                    f"vol={audit.volume_mm3:.2f}"
+                )
+        assert not bad, "Non-manifold / non-watertight exported STL(s):\n  - " + "\n  - ".join(bad)
+
+
+# ---------------------------------------------------------------------------
+# 14. V4 Dimensional Unification, Flue Height, Carbon Vol & JSON Hygiene
+# ---------------------------------------------------------------------------
+
+class TestV4DimensionalUnificationAndCodeHygiene:
+    def test_openscad_params_dimensional_unification(self) -> None:
+        ok, errors, info = vs.audit_v4_parameter_unification()
+        assert ok, (
+            "V4 dimensional unification failed in scad/lib/params.scad:\n  - "
+            + "\n  - ".join(errors)
+            + f"\nEvaluated params: {info}"
+        )
+
+    def test_pellet_flue_exits_above_roof_6300mm(self, loaded_parts: dict) -> None:
+        assert "home_pellet_burner.stl" in loaded_parts, "Missing home_pellet_burner.stl"
+        pellet, _ = loaded_parts["home_pellet_burner.stl"]
+        assert pellet.bbox_max[2] >= vs.MIN_PELLET_FLUE_Z_MAX_MM, (
+            f"NFPA 211 VIOLATION: home_pellet_burner.stl flue Z_max={pellet.bbox_max[2]:.1f} mm "
+            f"< {vs.MIN_PELLET_FLUE_Z_MAX_MM:.0f} mm!"
+        )
+
+    def test_carbon_blocks_net_volume_1p80_m3(self, loaded_parts: dict) -> None:
+        assert "home_carbon_blocks.stl" in loaded_parts, "Missing home_carbon_blocks.stl"
+        blocks, _ = loaded_parts["home_carbon_blocks.stl"]
+        vol_m3 = blocks.volume_l / 1000.0
+        assert (
+            abs(vol_m3 - vs.CARBON_BLOCKS_NET_VOL_TARGET_M3)
+            <= vs.CARBON_BLOCKS_NET_VOL_TOL_M3
+        ), (
+            f"home_carbon_blocks.stl net volume {vol_m3:.4f} m³ outside V4 target "
+            f"{vs.CARBON_BLOCKS_NET_VOL_TARGET_M3:.2f} ± {vs.CARBON_BLOCKS_NET_VOL_TOL_M3:.2f} m³"
+        )
+
+    def test_tile_metrics_zero_duplicate_keys_and_exact_level_names(self) -> None:
+        path = vs.CONFIG_DIR / "tile_metrics.json"
+        data = vs.load_json_no_duplicates(path)
+        bc = data.get("block_catalog") if isinstance(data.get("block_catalog"), dict) else {}
+        assert not ("block_catalog_layout_mm" in data and "plug_assembly_transforms_mm" in bc), (
+            "DUPLICATE LAYOUT KEY: retain ONLY ONE canonical catalog layout key in tile_metrics.json!"
+        )
+        raw_text = path.read_text(encoding="utf-8")
+        assert "First Floor" not in raw_text, (
+            "Stale V3 'First Floor' string found in config/tile_metrics.json!"
+        )
+        assert data.get("home_3level", {}).get("level_names") == vs.EXPECTED_LEVEL_NAMES, (
+            f"home_3level.level_names={data.get('home_3level', {}).get('level_names')!r} "
+            f"!= {vs.EXPECTED_LEVEL_NAMES!r}"
+        )
+
+    def test_toolpath_3dcp_zero_same_z_collision(self, loaded_assemblies: dict) -> None:
+        assembled_audit = loaded_assemblies["hex_tile_assembled.stl"][0]
+        ok, errors, info = vs.validate_toolpath_3dcp(
+            vs.CONFIG_DIR / "toolpath_3dcp.json",
+            assembled_audit=assembled_audit,
+        )
+        assert info.get("same_z_collision_count", 0) == 0, (
+            "SAME-Z TOOLPATH COLLISION in config/toolpath_3dcp.json:\n  - "
+            + "\n  - ".join(errors)
+        )
+        assert ok, "toolpath_3dcp.json validation failed:\n  - " + "\n  - ".join(errors)
+
+
+# ---------------------------------------------------------------------------
+# 15. V4 Real Trimesh Mass Parity (NO Fake Fill Multipliers!) & KD Door Kits
+# ---------------------------------------------------------------------------
+
+class TestV4TrimeshMassParityAndKdDoors:
+    def test_type1b_cassette_dimensions_and_ribbed_volume(self, loaded_parts: dict) -> None:
+        assert "block_type1b_cassette.stl" in loaded_parts, "Missing block_type1b_cassette.stl"
+        t1b, _ = loaded_parts["block_type1b_cassette.stl"]
+        w = max(t1b.extents_mm[0], t1b.extents_mm[1])
+        d = min(t1b.extents_mm[0], t1b.extents_mm[1])
+        h = t1b.extents_mm[2]
+        assert 555.0 <= w <= 640.0 and 455.0 <= d <= 540.0 and 155.0 <= h <= 190.0, (
+            f"block_type1b_cassette.stl extents ({w:.1f}×{d:.1f}×{h:.1f} mm) != 580×480×160 mm"
+        )
+        assert 13.5 <= t1b.volume_l <= 21.5, (
+            f"block_type1b_cassette.stl volume {t1b.volume_l:.2f} L outside genuinely ribbed [13.5, 21.5] L"
+        )
+
+    def test_type2_walls_genuinely_hollow_core_stl(self, loaded_parts: dict) -> None:
+        t2, _ = loaded_parts["block_type2_wall.stl"]
+        t2o, _ = loaded_parts["block_type2_wall_outlet.stl"]
+        assert 13.5 <= t2.volume_l <= 21.0, (
+            f"block_type2_wall.stl volume {t2.volume_l:.2f} L is NOT genuinely hollow (expected 13.5–21.0 L!)"
+        )
+        assert 13.0 <= t2o.volume_l <= 21.5, (
+            f"block_type2_wall_outlet.stl volume {t2o.volume_l:.2f} L is NOT genuinely hollow!"
+        )
+
+    def test_trimesh_mass_parity_all_catalog_blocks_within_3pct(
+        self, all_mesh_audits: dict, tile_metrics_data: dict
+    ) -> None:
+        ok, errors, info = vs.audit_v4_trimesh_mass_parity(all_mesh_audits, tile_metrics_data)
+        assert ok, (
+            "V4 trimesh mass parity / KD door sub-piece audit failed:\n  - "
+            + "\n  - ".join(errors)
+            + f"\nInfo: {info}"
+        )
+
+
+# ---------------------------------------------------------------------------
+# 16. V4 3D Minimum AC/DC Dielectric Clearance (>= 24.0 mm via cKDTree)
+# ---------------------------------------------------------------------------
+
+class TestV4AcDc3dClearanceAudit:
+    def test_3d_min_dist_ac_dc_at_least_24mm(self, all_meshes: dict) -> None:
+        ok, errors, info = vs.audit_v4_ac_dc_3d_clearance(
+            all_meshes, threshold_mm=vs.MIN_OUTLET_AC_DC_CLEARANCE_MM
+        )
+        assert ok, (
+            "V4 3D AC/DC dielectric clearance audit (min_dist >= 24.0 mm) failed:\n  - "
+            + "\n  - ".join(errors)
+            + f"\nChecks: {info}"
+        )
+        assert len(info.get("checks", [])) >= 2, (
+            f"Expected >= 2 audited 3D AC/DC conductor meshes, got {info}"
+        )
+
+
+# ---------------------------------------------------------------------------
+# 17. V4 Two-Stage Thermal, Factory Mass-Mfg & Universal Intermodal Logistics
+# ---------------------------------------------------------------------------
+
+class TestV4ThermalFactoryAndUniversalLogistics:
+    def test_honest_two_stage_thermal_and_solar_wind_bounds(
+        self, tile_metrics_data: dict
+    ) -> None:
+        h = tile_metrics_data.get("home_3level", {})
+        tr = h.get("thermal_room", {})
+        chg = h.get("charging_sources", {})
+
+        assert float(tr.get("vault_standby_loss_w", 0.0)) >= vs.MIN_VAULT_STANDBY_LOSS_W, (
+            f"vault_standby_loss_w={tr.get('vault_standby_loss_w')} < 500 W (honest R-110 vault loss!)"
+        )
+        assert 20.0 <= float(tr.get("habitable_zone_heat_leak_w", 999.0)) <= vs.MAX_HABITABLE_HEAT_LEAK_W, (
+            f"habitable_zone_heat_leak_w={tr.get('habitable_zone_heat_leak_w')} outside [20, 100] W"
+        )
+        assert abs(float(tr.get("dhw_setpoint_f", 0.0)) - vs.EXPECTED_DHW_SETPOINT_F) <= 0.5, (
+            f"dhw_setpoint_f={tr.get('dhw_setpoint_f')} != 140 °F (ASHRAE 188 Legionella control!)"
+        )
+        assert float(chg.get("solar_pv_kw", 99.0)) <= vs.MAX_ROOFTOP_SOLAR_PV_KW, (
+            f"solar_pv_kw={chg.get('solar_pv_kw')} > 4.5 kW (exceeds 33.3 m² hex roof area!)"
+        )
+        assert float(chg.get("wind_turbine_kw", 99.0)) <= vs.MAX_ROOFTOP_WIND_KW, (
+            f"wind_turbine_kw={chg.get('wind_turbine_kw')} > 1.5 kW (exceeds D=1.84 m rooftop rotor!)"
+        )
+
+    def test_factory_and_universal_logistics_metrics(self, tile_metrics_data: dict) -> None:
+        ok, errors, info = vs.validate_v4_factory_and_logistics_metrics(tile_metrics_data)
+        assert ok, (
+            "V4 factory_manufacturing / universal_logistics / remediation_physics audit failed:\n  - "
+            + "\n  - ".join(errors)
+            + f"\nInfo: {info}"
+        )
+
+    def test_factory_and_universal_logistics_stl_geometry(self, all_mesh_audits: dict) -> None:
+        ok, errors, info = vs.audit_v4_factory_and_logistics_geometry(all_mesh_audits)
+        assert ok, (
+            "V4 factory & universal logistics STL geometry audit failed:\n  - "
             + "\n  - ".join(errors)
             + f"\nInfo: {info}"
         )

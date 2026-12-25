@@ -148,7 +148,7 @@ def build_toolpath() -> dict:
         pts = concentric_hex_infill(w_outer_bead, 48.0, BEAD_WIDTH * 1.4, z)
         raw_passes.append((z, "base_concrete", False, pts))
 
-    # 2. Containment walls & electrolyte courses (z = 12.5 .. 47.5 mm, 8 courses)
+    # 2. Containment walls (z = 12.5 .. 47.5 mm, 8 courses)
     for k in range(8):
         z = BASE_BARRIER_T + (k + 0.5) * LAYER_HEIGHT
         # Double-bead structural concrete perimeter wall (matches hex_3dcp_wall_stack exactly)
@@ -172,14 +172,25 @@ def build_toolpath() -> dict:
         )
         raw_passes.append((z, "wall_concrete", False, wall_pts))
 
-        # Alkaline cementitious electrolyte infill pass inside active cavity
-        elec_pts = concentric_hex_infill(w_active, 44.0, BEAD_WIDTH * 1.6, z)
-        raw_passes.append((z, "electrolyte_core", False, elec_pts))
-
     # 3. Continuous Carbon-Fiber (CCF) co-extrusion electrode layers (A0, C0, A1, C1, A2, C2)
-    for zc, cf_mat in cf_layer_z_centers():
+    cf_layers = cf_layer_z_centers()
+    cf_zs = [zc for zc, _ in cf_layers]
+    for zc, cf_mat in cf_layers:
         cf_pts = cf_zigzag_hex_lattice(w_active - 4.0, zc, pitch=24.0)
         raw_passes.append((zc, cf_mat, True, cf_pts))
+
+    # 2b. Alkaline cementitious electrolyte separator passes strictly MIDWAY between CF layers
+    #     Eliminates V3 same-Z collision (z=12.5 mm electrolyte vs cf_anode)!
+    elec_zs = [round(BASE_BARRIER_T + 0.8, 3)]
+    for i in range(len(cf_zs) - 1):
+        elec_zs.append(round((cf_zs[i] + cf_zs[i + 1]) / 2.0, 3))
+    elec_zs.append(round(TILE_HEIGHT - WEAR_CAP_T - 0.8, 3))
+    for z_e in elec_zs:
+        assert all(abs(z_e - zc) >= 1.2 for zc in cf_zs), (
+            f"Electrolyte Z={z_e} collides with CF electrode layer Zs={cf_zs}"
+        )
+        elec_pts = concentric_hex_infill(w_active, 44.0, BEAD_WIDTH * 1.6, z_e)
+        raw_passes.append((z_e, "electrolyte_core", False, elec_pts))
 
     # 4. Top traffic wear cap courses (z = 52.5, 57.5 mm)
     for z in (52.5, 57.5):

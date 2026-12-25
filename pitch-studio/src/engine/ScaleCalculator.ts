@@ -4,11 +4,15 @@ import type {
   Home3LevelMetrics,
   HomeThermalRoomMetrics,
   SeasonHvacMode,
+  SkuShipmentSpec,
+  ThermalCoreMode,
   TileMetrics,
+  UniversalLogisticsMetrics,
 } from '../types/pitch';
 import {
   FALLBACK_HOME_3LEVEL_METRICS,
   FALLBACK_THERMAL_ROOM_METRICS,
+  FALLBACK_UNIVERSAL_LOGISTICS,
 } from '../data/fallbackData';
 
 export interface ScaleCalcInputs {
@@ -25,10 +29,11 @@ export interface ScaleCalcResult {
   tileCount: number;
   tileAreaM2: number;
   whPerTile: number;
-  whPerLiter: number;
+  whPerLiterActive: number;
+  whPerLiterGross: number;
   tileVoltageV: number;
   totalEnergyKwh: number;
-  powerwallUnits: number; // Relative to 13.5 kWh residential Li-ion wall pack
+  powerwallUnits: number;
   tilesPer48vString: number;
   stringVoltageV: number;
   parallelStrings: number;
@@ -46,10 +51,42 @@ export interface ScaleCalcResult {
   gridRows: number;
 }
 
+export interface ShelterSkuAInputs {
+  cartridgeCount: number;
+  chemistry: ChemistryId;
+}
+
+export interface ShelterSkuAResult {
+  spec: SkuShipmentSpec;
+  chemistry: ChemistryId;
+  chemistryLabel: string;
+  cartridgeCount: number;
+  cartridgeUnitKwhE: number;
+  totalCartridgeKwhE: number;
+  whPerLActive: number;
+  whPerLGross: number;
+  rtePct: number;
+  cycles: number;
+  peakVoltageV: number;
+  incrementalBatteryCostUsd: number;
+  swapCostUsd: number;
+  totalMassNetT: number;
+  totalMassGrossT: number;
+  totalPallets: number;
+  semi53ftCount: number;
+  iso40HcRailCount: number;
+  maxPalletGrossKg: number;
+  halfTonPickupRelayOk: boolean;
+  freight500miSemiUsd: number;
+  freight500miRailUsd: number;
+}
+
 export interface HomeSystemInputs {
   solarPvKw: number;
+  groundPvKw?: number;
   windTurbineKw: number;
   carbonTempC: number;
+  thermalCoreMode?: ThermalCoreMode;
   pelletBackupActive: boolean;
   seasonMode: SeasonHvacMode;
   diverterMode: DiverterMode;
@@ -57,7 +94,8 @@ export interface HomeSystemInputs {
 }
 
 export interface HomeSystemResult {
-  // Superheated Carbon Thermal Battery Core (m * c_p * ΔT / 3600)
+  // Thermal Core (m * c_p * ΔT / 3600)
+  thermalCoreMode: ThermalCoreMode;
   carbonVolumeM3: number;
   carbonMassKg: number;
   carbonCpKjKgK: number;
@@ -71,49 +109,149 @@ export interface HomeSystemResult {
   pelletEfficiency: number;
   pelletHopperKg: number;
   pelletHopperKwhTh: number;
-  // Autonomy & Renewable Charging
+  flueZMaxMm: number;
+  // Autonomy & Renewable Charging (honest 4.0 kW rooftop PV + optional ground mount)
   solarPvKw: number;
+  groundPvKw: number;
+  totalPvKw: number;
   windTurbineKw: number;
   dailyWinterLoadKwhTh: number;
   dailyRenewableThermalChargeKwh: number;
   winterAutonomyDaysCoreOnly: number;
   pelletBonusDays: number;
   winterAutonomyDaysTotal: number;
-  // Structural Shell Electrochemical Battery (48V)
+  // Structural Shell Electrochemical Battery (<= 60 V SELV)
   totalBlocks: number;
   chemistry: ChemistryId;
   chemistryLabel: string;
+  whPerLActive: number;
+  whPerLGross: number;
   structuralShellKwhE: number;
   tilesPer48vString: number;
   stringVoltageV: number;
   parallelStrings: number;
-  // Underground Earth-Coupled Cooling & Plumber Diverter
+  // Closed-Loop Ground-Source Borehole Cooling & Plumber Diverter
   subsoilTempC: number;
   subsoilCoolingKw: number;
+  boreholeDepthM: number;
   blockCoolingActive: boolean;
   floorConditioningLabel: string;
-  // Shipping & Logistics (Pickup vs Semi vs No On-Site Gantry)
+  // Honest Intermodal Logistics (Outpost SKU A + B: 37.53 t net / 38.85 t gross / 60 pallets / 2 semis)
   blockMassKg: number;
-  totalHomeMassTonnes: number;
+  totalHomeMassNetT: number;
+  totalHomeMassTonnes: number; // gross tonnes
   pickupBedBlocks: number;
   pickupPayloadKg: number;
   pickupTripsForHome: number;
   semiTruckBlocks: number;
   semiPayloadKg: number;
   semiLoadsForHome: number;
+  iso40HcRailCount: number;
   palletsPerHome: number;
+  ptTieRodsCount: number;
+  ptClampingKn: number;
 }
 
 const POWERWALL_KWH = 13.5;
 const TARGET_SYSTEM_VOLTAGE_V = 48.0;
-const BASE_PLUS_WEAR_CAP_MM = 22.0; // 10 mm hydrophobic base + 12 mm wear cap (Plan 1)
+const BASE_PLUS_WEAR_CAP_MM = 22.0; // 10 mm hydrophobic base + 12 mm wear cap
 const PELLET_LHV_KWH_PER_KG = 4.8; // Premium kiln-dried wood pellets (~4.8 kWh/kg)
-const BLOCKS_PER_PALLET = 60; // Standard 1200x1000 mm freight pallet (~585 kg)
+
+export function resolveLogisticsMetrics(metrics: TileMetrics): UniversalLogisticsMetrics {
+  return metrics.universal_logistics ?? FALLBACK_UNIVERSAL_LOGISTICS;
+}
+
+export function resolveHomeMetrics(metrics: TileMetrics): Home3LevelMetrics {
+  return metrics.home_3level ?? FALLBACK_HOME_3LEVEL_METRICS;
+}
+
+export function resolveThermalRoomMetrics(metrics: TileMetrics): HomeThermalRoomMetrics {
+  const home = resolveHomeMetrics(metrics);
+  return {
+    ...FALLBACK_THERMAL_ROOM_METRICS,
+    ...(home.thermal_room ?? {}),
+  };
+}
 
 /**
- * CAD-synced structural battery patio/plaza scale calculator.
- * At baseline tile thickness (metrics.tile_height_mm, default 60 mm), every metric
- * reproduces config/tile_metrics.json with 0.000% drift.
+ * Computes SKU A Tactical FOB / Wildfire Telecom Shelter metrics (Tab 1 default in V4).
+ * Zero combustion, zero 1,200 °C thermal room; ships cleanly on 1 semi or 1 40' ISO HC rail container.
+ */
+export function computeShelterSkuAMetrics(
+  inputs: ShelterSkuAInputs,
+  metrics: TileMetrics,
+): ShelterSkuAResult {
+  const logistics = resolveLogisticsMetrics(metrics);
+  const compact = logistics.shelter_1story_33m2;
+  const fallbackSpec = FALLBACK_UNIVERSAL_LOGISTICS.shelter_sku_a!;
+  const spec: SkuShipmentSpec = logistics.shelter_sku_a ?? {
+    ...fallbackSpec,
+    total_pallets: compact?.pallets ?? fallbackSpec.total_pallets,
+    net_mass_t: compact?.net_t ?? fallbackSpec.net_mass_t,
+    gross_mass_t: compact?.gross_t ?? fallbackSpec.gross_mass_t,
+    semi_53ft_count: compact?.semis ?? fallbackSpec.semi_53ft_count,
+    iso40_hc_rail_count: compact?.rail_hc40 ?? fallbackSpec.iso40_hc_rail_count,
+    max_pallet_gross_kg: logistics.max_pallet_gross_kg ?? fallbackSpec.max_pallet_gross_kg,
+  };
+  const cartridgeCount = Math.max(1, Math.min(40, Math.round(inputs.cartridgeCount)));
+  const isHybrid = inputs.chemistry === 'hybrid_lfp' || (inputs.chemistry as string) === 'hybrid_cartridge';
+  const preset =
+    (isHybrid
+      ? metrics.presets.hybrid_cartridge ?? metrics.presets.hybrid_lfp
+      : metrics.presets[inputs.chemistry]) ??
+    metrics.presets.hybrid_cartridge ??
+    metrics.presets.hybrid_lfp ??
+    metrics.presets.chalmers_nife ??
+    Object.values(metrics.presets)[0];
+
+  const cartridgeUnitKwhE =
+    preset.cartridge_kwh_e ?? (isHybrid ? 1.5 : inputs.chemistry === 'mit_ec3' ? 0.024 : 0.015);
+  const totalCartridgeKwhE = cartridgeCount * cartridgeUnitKwhE;
+
+  const whPerLActive = preset.wh_per_l_active ?? preset.wh_per_l;
+  const whPerLGross = preset.wh_per_l_gross ?? Number((whPerLActive * (metrics.active_volume_l / metrics.tile_volume_l)).toFixed(2));
+  const rtePct = preset.rte_pct ?? (isHybrid ? 90 : inputs.chemistry === 'mit_ec3' ? 85 : 63);
+  const peakVoltageV = isHybrid ? 56.0 : inputs.chemistry === 'mit_ec3' ? 43.2 : 56.1;
+
+  const incrementalBatteryCostUsd = isHybrid
+    ? totalCartridgeKwhE * (preset.cost_per_kwh_usd ?? 220)
+    : cartridgeCount * (preset.cost_per_tile_usd ?? 14.8);
+
+  const halfTonCap = logistics.pickup_halfton_cap_kg ?? logistics.half_ton_pickup_cap_kg ?? 750;
+  const semiRate = logistics.freight_usd_per_blk_500mi_semi ?? logistics.freight_usd_per_block_500mi ?? 0.85;
+  const railRate = logistics.freight_usd_per_blk_500mi_rail ?? 0.76;
+
+  const freight500miSemiUsd = Math.round(spec.semi_53ft_count * 31 * 18 * semiRate);
+  const freight500miRailUsd = Math.round(spec.iso40_hc_rail_count * 31 * 18 * railRate);
+
+  return {
+    spec,
+    chemistry: inputs.chemistry,
+    chemistryLabel: preset.label,
+    cartridgeCount,
+    cartridgeUnitKwhE,
+    totalCartridgeKwhE,
+    whPerLActive,
+    whPerLGross,
+    rtePct,
+    cycles: preset.cycles,
+    peakVoltageV,
+    incrementalBatteryCostUsd,
+    swapCostUsd: 150,
+    totalMassNetT: spec.net_mass_t,
+    totalMassGrossT: spec.gross_mass_t,
+    totalPallets: spec.total_pallets,
+    semi53ftCount: spec.semi_53ft_count,
+    iso40HcRailCount: spec.iso40_hc_rail_count,
+    maxPalletGrossKg: spec.max_pallet_gross_kg,
+    halfTonPickupRelayOk: spec.max_pallet_gross_kg <= halfTonCap,
+    freight500miSemiUsd,
+    freight500miRailUsd,
+  };
+}
+
+/**
+ * CAD-synced Type 1A paver scale calculator (strictly on-grade applications; reports honest active-volume Wh/L).
  */
 export function computeScaleMetrics(
   inputs: ScaleCalcInputs,
@@ -129,19 +267,28 @@ export function computeScaleMetrics(
   const tileAreaM2 = metrics.tile_area_m2;
   const tileCount = Math.max(1, Math.round(areaM2 / tileAreaM2));
 
-  // Scale active electrochemical cavity cleanly with tile thickness, preserving
-  // exact 1.0x parity at metrics.tile_height_mm (60 mm).
   const baselineActiveH = Math.max(10, metrics.tile_height_mm - BASE_PLUS_WEAR_CAP_MM);
   const currentActiveH = Math.max(10, thicknessMm - BASE_PLUS_WEAR_CAP_MM);
   const activeThicknessRatio = currentActiveH / baselineActiveH;
   const totalThicknessRatio = thicknessMm / metrics.tile_height_mm;
 
+  const whPerLiterActive = preset.wh_per_l_active ?? preset.wh_per_l;
+  const activeVolRatio = metrics.active_volume_l / Math.max(0.1, metrics.tile_volume_l);
+  const whPerLiterGross = preset.wh_per_l_gross ?? Number((whPerLiterActive * activeVolRatio).toFixed(3));
+
+  // Strictly active-volume grounded energy per tile!
   const whPerTile = preset.wh_per_tile * activeThicknessRatio;
   const totalEnergyKwh = (tileCount * whPerTile) / 1000;
   const powerwallUnits = totalEnergyKwh / POWERWALL_KWH;
 
-  const tilesPer48vString = Math.max(1, Math.round(TARGET_SYSTEM_VOLTAGE_V / preset.tile_v));
-  const stringVoltageV = Number((tilesPer48vString * preset.tile_v).toFixed(1));
+  const effectiveCellPackV = Math.max(1.2, preset.tile_v);
+  const tilesPer48vString =
+    inputs.chemistry === 'chalmers_nife'
+      ? 11 // capped at 11S = 56.1 V peak (< 60 V SELV!)
+      : inputs.chemistry === 'hybrid_lfp'
+        ? 1
+        : Math.max(1, Math.round(TARGET_SYSTEM_VOLTAGE_V / effectiveCellPackV));
+  const stringVoltageV = Number((tilesPer48vString * effectiveCellPackV).toFixed(1));
   const parallelStrings = Math.max(1, Math.floor(tileCount / tilesPer48vString));
   const activeTilesInStrings = parallelStrings * tilesPer48vString;
 
@@ -149,16 +296,14 @@ export function computeScaleMetrics(
   const totalMassKg = tileCount * metrics.tile_mass_kg * totalThicknessRatio;
   const totalMassTonnes = totalMassKg / 1000;
 
-  // Material + electrode scaling factor equals exactly 1.0 at baseline thickness
   const costThicknessFactor = 0.6 + 0.4 * totalThicknessRatio;
   const estimatedCostUsd = tileCount * preset.cost_per_tile_usd * costThicknessFactor;
   const costPerKwhUsd = totalEnergyKwh > 0 ? estimatedCostUsd / totalEnergyKwh : 0;
 
   const tilePeakPowerW =
-    preset.peak_power_w ?? (inputs.chemistry === 'mit_ec3' ? 65 : inputs.chemistry === 'interdigitated_3dcp' ? 36 : 18);
+    preset.peak_power_w ?? (inputs.chemistry === 'mit_ec3' ? 14 : inputs.chemistry === 'interdigitated_3dcp' ? 1.38 : 4.8);
   const peakPowerKw = (tileCount * tilePeakPowerW * activeThicknessRatio) / 1000;
 
-  // Rectangular aspect ~1.45:1 for architectural patio/plaza visual layout
   const gridCols = Math.max(3, Math.round(Math.sqrt(tileCount * 1.45)));
   const gridRows = Math.max(2, Math.ceil(tileCount / gridCols));
 
@@ -170,7 +315,8 @@ export function computeScaleMetrics(
     tileCount,
     tileAreaM2,
     whPerTile,
-    whPerLiter: preset.wh_per_l,
+    whPerLiterActive,
+    whPerLiterGross,
     tileVoltageV: preset.tile_v,
     totalEnergyKwh,
     powerwallUnits,
@@ -193,51 +339,67 @@ export function computeScaleMetrics(
 }
 
 /**
- * Resolves the active Home3LevelMetrics from tile_metrics.json with grounded fallback.
- */
-export function resolveHomeMetrics(metrics: TileMetrics): Home3LevelMetrics {
-  return metrics.home_3level ?? FALLBACK_HOME_3LEVEL_METRICS;
-}
-
-/**
- * Physics-grounded simulator for the 3-Level Stacked LEGO Home:
- * - Basement Superheated Carbon Thermal Core: E_th = m * c_p * ΔT / 3600
- * - High-efficiency Biomass Pellet Furnace backup: E_pellet = m_hopper * LHV * η
- * - Rooftop Solar PV + Wind Turbine winter thermal recharge
- * - Structural Concrete+CF Shell 48V electrochemical energy bank
- * - Underground Earth-Coupled Cooling Loop + Plumber Directional Airflow Diverter
- * - Factory-printed block shipping logistics (Pickup vs Semi Flatbed)
+ * V4 Physics-grounded simulator for the 3-Level Outpost (SKU A + Optional SKU B Thermal Vault):
+ * - Honest 4.0 kW rooftop PV (+ optional ground-mount PV) & 0.75 kW wind rating
+ * - Hermetic N2-inerted 1,200 °C graphite vessel OR 750 °C air-stable MgO brick alt
+ * - Honest mixed-BOM intermodal shipping (37.53 t net / 38.85 t gross / 60 pallets / 2 semis)
+ * - 60 m closed-loop ground-source cooling borehole (3.5 kW continuous, radon-sealed)
  */
 export function computeHomeSystemMetrics(
   inputs: HomeSystemInputs,
   metrics: TileMetrics,
 ): HomeSystemResult {
   const home = resolveHomeMetrics(metrics);
+  const logistics = resolveLogisticsMetrics(metrics);
+  const compactOutpost = logistics.outpost_3level_100m2;
+  const fallbackOutpost = FALLBACK_UNIVERSAL_LOGISTICS.outpost_sku_ab!;
+  const outpost: SkuShipmentSpec = logistics.outpost_sku_ab ?? {
+    ...fallbackOutpost,
+    total_pallets: compactOutpost?.pallets ?? fallbackOutpost.total_pallets,
+    net_mass_t: compactOutpost?.net_t ?? fallbackOutpost.net_mass_t,
+    gross_mass_t: compactOutpost?.gross_t ?? fallbackOutpost.gross_mass_t,
+    semi_53ft_count: compactOutpost?.semis ?? fallbackOutpost.semi_53ft_count,
+    iso40_hc_rail_count: compactOutpost?.rail_hc40 ?? fallbackOutpost.iso40_hc_rail_count,
+    max_pallet_gross_kg: logistics.max_pallet_gross_kg ?? fallbackOutpost.max_pallet_gross_kg,
+  };
   const core = home.carbon_thermal_core;
   const sources = home.charging_sources;
   const cooling = home.cooling_loop;
 
+  const isHybridChem = inputs.chemistry === 'hybrid_lfp' || (inputs.chemistry as string) === 'hybrid_cartridge';
   const preset =
-    metrics.presets[inputs.chemistry] ??
+    (isHybridChem
+      ? metrics.presets.hybrid_cartridge ?? metrics.presets.hybrid_lfp
+      : metrics.presets[inputs.chemistry]) ??
+    metrics.presets.hybrid_cartridge ??
+    metrics.presets.hybrid_lfp ??
     metrics.presets.chalmers_nife ??
     Object.values(metrics.presets)[0];
 
-  const solarPvKw = Math.max(0, Math.min(24, inputs.solarPvKw));
-  const windTurbineKw = Math.max(0, Math.min(10, inputs.windTurbineKw));
+  const thermalCoreMode: ThermalCoreMode = inputs.thermalCoreMode ?? 'n2_graphite';
+  const solarPvKw = Math.max(0, Math.min(8, inputs.solarPvKw));
+  const groundPvKw = Math.max(0, Math.min(16, inputs.groundPvKw ?? 0));
+  const totalPvKw = solarPvKw + groundPvKw;
+  const windTurbineKw = Math.max(0, Math.min(5, inputs.windTurbineKw));
   const minUsableTempC = core.min_usable_temp_c ?? 250;
-  const peakRefTempC = Math.max(minUsableTempC + 100, core.peak_temp_c ?? 1200);
-  const carbonTempC = Math.max(minUsableTempC, Math.min(1600, inputs.carbonTempC));
+  const peakRefTempC =
+    thermalCoreMode === 'mgo_brick'
+      ? core.mgo_alt_temp_c ?? 750
+      : Math.max(minUsableTempC + 100, core.peak_temp_c ?? 1200);
+  const carbonTempC = Math.max(minUsableTempC, Math.min(1400, inputs.carbonTempC));
 
-  const carbonVolumeM3 = core.volume_m3 ?? 1.8;
-  const carbonCpKjKgK = core.cp_kj_kg_k ?? core.cp_kj_per_kg_k ?? 1.4;
-  // Derive effective carbon mass so that at peak_temp_c it matches tile_metrics.json
-  // while preserving exact sensible heat law E = m * c_p * ΔT / 3600!
-  const refDeltaT = peakRefTempC - minUsableTempC;
+  const carbonVolumeM3 = thermalCoreMode === 'mgo_brick' ? 1.29 : core.volume_m3 ?? 1.8;
+  const carbonCpKjKgK =
+    thermalCoreMode === 'mgo_brick' ? 1.18 : core.cp_kj_kg_k ?? core.cp_kj_per_kg_k ?? 1.4;
+  const refDeltaT = Math.max(100, peakRefTempC - minUsableTempC);
+  const refCapKwh =
+    thermalCoreMode === 'mgo_brick'
+      ? core.mgo_alt_capacity_kwh_th ?? core.capacity_kwh_th
+      : core.capacity_kwh_th;
   const carbonMassKg =
-    core.mass_kg ??
-    (core.capacity_kwh_th > 0 && refDeltaT > 0
-      ? (core.capacity_kwh_th * 3600) / (carbonCpKjKgK * refDeltaT)
-      : carbonVolumeM3 * (core.graphite_density_kg_m3 ?? core.density_kg_m3 ?? 1778));
+    thermalCoreMode === 'mgo_brick'
+      ? 3797
+      : core.mass_kg ?? (refCapKwh > 0 ? (refCapKwh * 3600) / (carbonCpKjKgK * refDeltaT) : 3200);
 
   const deltaTK = Math.max(0, carbonTempC - minUsableTempC);
   const carbonCoreKwhTh = (carbonMassKg * carbonCpKjKgK * deltaTK) / 3600;
@@ -246,13 +408,13 @@ export function computeHomeSystemMetrics(
   const pelletEfficiency = sources.efficiency ?? sources.pellet_efficiency ?? 0.91;
   const pelletHopperKg = sources.hopper_kg ?? sources.pellet_hopper_kg ?? 180;
   const pelletHopperKwhTh = pelletHopperKg * PELLET_LHV_KWH_PER_KG * pelletEfficiency;
+  const flueZMaxMm = sources.pellet_flue_z_max_mm ?? sources.flue_z_max_mm ?? 6300;
 
   const dailyWinterLoadKwhTh =
     core.daily_winter_load_kwh_th ??
     (core.days_winter_autonomy > 0 ? core.capacity_kwh_th / core.days_winter_autonomy : 70);
 
-  // Conservative winter surplus energy routed to carbon core resistance elements
-  const dailyRenewableThermalChargeKwh = (solarPvKw * 2.4 + windTurbineKw * 5.2) * 0.65;
+  const dailyRenewableThermalChargeKwh = (totalPvKw * 2.4 + windTurbineKw * 5.2) * 0.65;
 
   const winterAutonomyDaysCoreOnly =
     dailyWinterLoadKwhTh > 0 ? carbonCoreKwhTh / dailyWinterLoadKwhTh : 0;
@@ -262,48 +424,68 @@ export function computeHomeSystemMetrics(
       : 0;
   const winterAutonomyDaysTotal = winterAutonomyDaysCoreOnly + pelletBonusDays;
 
-  // Structural shell electrochemical storage (48V bus)
-  const totalBlocks = home.total_blocks ?? 1860;
-  const structuralShellKwhE = (totalBlocks * preset.wh_per_tile) / 1000;
-  const tilesPer48vString = Math.max(1, Math.round(TARGET_SYSTEM_VOLTAGE_V / preset.tile_v));
-  const stringVoltageV = Number((tilesPer48vString * preset.tile_v).toFixed(1));
-  const parallelStrings = Math.max(1, Math.floor(totalBlocks / tilesPer48vString));
+  // Honest energy accounting from active volumes / drop-in cartridges
+  const totalBlocks = home.total_blocks ?? outpost.total_pallets * 20;
+  const whPerLActive = preset.wh_per_l_active ?? preset.wh_per_l;
+  const whPerLGross =
+    preset.wh_per_l_gross ??
+    Number((whPerLActive * (metrics.active_volume_l / Math.max(0.1, metrics.tile_volume_l))).toFixed(2));
+  const structuralShellKwhE =
+    inputs.chemistry === 'hybrid_lfp'
+      ? 10 * (preset.cartridge_kwh_e ?? 1.5) // 10× 1.5 kWh_e baseline cartridges = 15.0 kWh_e
+      : (481 * (preset.cartridge_kwh_e ?? (preset.wh_per_tile / 1000)));
+  const tilesPer48vString =
+    inputs.chemistry === 'hybrid_lfp'
+      ? 1
+      : inputs.chemistry === 'chalmers_nife'
+        ? 11 // 11S = 56.1 V peak (< 60 V SELV!)
+        : Math.max(1, Math.round(TARGET_SYSTEM_VOLTAGE_V / Math.max(1.2, preset.tile_v)));
+  const stringVoltageV = Number(
+    (inputs.chemistry === 'hybrid_lfp' ? 51.2 : tilesPer48vString * preset.tile_v).toFixed(1),
+  );
+  const parallelStrings =
+    inputs.chemistry === 'hybrid_lfp' ? 10 : Math.max(1, Math.floor(481 / tilesPer48vString));
 
-  // Underground earth-coupled cooling + plumber directional airflow diverter
+  // Closed-loop 60 m borehole ground-source cooling (radon-sealed)
   const subsoilTempC = cooling.subsoil_temp_c ?? 14.5;
+  const boreholeDepthM = cooling.borehole_depth_m ?? 60;
   const baseCoolingKw = cooling.cooling_capacity_kw ?? 3.5;
   const blockCoolingActive =
     inputs.diverterMode === 'cool_floor_blocks' ||
     (inputs.seasonMode === 'summer_cool' && inputs.diverterMode !== 'bypass');
   const subsoilCoolingKw =
     inputs.diverterMode === 'cool_floor_blocks'
-      ? Number((baseCoolingKw * 1.12).toFixed(2))
+      ? Number((baseCoolingKw * 1.0).toFixed(2))
       : baseCoolingKw;
 
   const floorConditioningLabel =
     inputs.diverterMode === 'heat_floor'
       ? 'Underfloor Heating Active'
       : inputs.diverterMode === 'cool_floor_blocks'
-        ? 'Cooling Floor & Battery Blocks'
-        : 'Direct Duct Bypass';
+        ? '115 mm Chase Cooling Active'
+        : 'Direct Bypass';
 
-  // Factory shipping & logistics (Pickup truck vs 53-ft Semi Flatbed)
-  const blockMassKg = home.block_mass_kg ?? metrics.tile_mass_kg;
-  const totalHomeMassTonnes = (totalBlocks * blockMassKg) / 1000;
-  const pickupBedBlocks = home.pickup_bed_blocks ?? 80;
-  const pickupPayloadKg = Math.round(
-    home.pickup_bed_mass_kg ?? home.pickup_payload_kg ?? pickupBedBlocks * blockMassKg,
-  );
-  const pickupTripsForHome = Math.max(1, Math.ceil(totalBlocks / Math.max(1, pickupBedBlocks)));
-  const semiTruckBlocks = home.semi_truck_blocks ?? 1920;
-  const semiPayloadKg = Math.round(
-    home.semi_truck_mass_kg ?? home.semi_payload_kg ?? semiTruckBlocks * blockMassKg,
-  );
-  const semiLoadsForHome = Number((totalBlocks / Math.max(1, semiTruckBlocks)).toFixed(2));
-  const palletBlocks = home.pallet_blocks ?? BLOCKS_PER_PALLET;
-  const palletsPerHome = Math.max(1, Math.ceil(totalBlocks / Math.max(1, palletBlocks)));
+  // Honest V4 mixed-BOM intermodal freight (derived strictly from universal_logistics!)
+  const wallSku = logistics.skus?.find((s) => s.sku === 'type2_wall');
+  const blockMassKg = wallSku?.piece_mass_kg ?? metrics.block_catalog?.type2_wall?.mass_kg ?? home.block_mass_kg ?? 35.1;
+  const totalHomeMassNetT = outpost.net_mass_t;
+  const totalHomeMassTonnes = outpost.gross_mass_t;
+  const pickupBedBlocks = wallSku?.blocks_per_pallet ?? home.pickup_bed_blocks ?? 18;
+  const pickupPayloadKg = wallSku?.pallet_gross_kg ?? home.pickup_bed_mass_kg ?? 654;
+  const palletsPerHome = outpost.total_pallets;
+  const pickupTripsForHome = palletsPerHome; // 1 pallet per half-ton pickup trip!
+  const semiTruckBlocks = wallSku?.semi_53ft_pallets
+    ? wallSku.semi_53ft_pallets * wallSku.blocks_per_pallet
+    : (logistics.semi_53ft_pallets ?? 31) * pickupBedBlocks;
+  const semiCapT = logistics.semi_53ft_payload_cap_t ?? logistics.semi_53ft_cap_t ?? 20.4;
+  const semiPayloadKg = Math.round(semiCapT * 1000);
+  const semiLoadsForHome = outpost.semi_53ft_count;
+  const iso40HcRailCount = outpost.iso40_hc_rail_count;
+
+  const rem = metrics.remediation_physics;
 
   return {
+    thermalCoreMode,
     carbonVolumeM3,
     carbonMassKg,
     carbonCpKjKgK,
@@ -316,7 +498,10 @@ export function computeHomeSystemMetrics(
     pelletEfficiency,
     pelletHopperKg,
     pelletHopperKwhTh,
+    flueZMaxMm,
     solarPvKw,
+    groundPvKw,
+    totalPvKw,
     windTurbineKw,
     dailyWinterLoadKwhTh,
     dailyRenewableThermalChargeKwh,
@@ -326,15 +511,19 @@ export function computeHomeSystemMetrics(
     totalBlocks,
     chemistry: inputs.chemistry,
     chemistryLabel: preset.label,
+    whPerLActive,
+    whPerLGross,
     structuralShellKwhE,
     tilesPer48vString,
     stringVoltageV,
     parallelStrings,
     subsoilTempC,
     subsoilCoolingKw,
+    boreholeDepthM,
     blockCoolingActive,
     floorConditioningLabel,
     blockMassKg,
+    totalHomeMassNetT,
     totalHomeMassTonnes,
     pickupBedBlocks,
     pickupPayloadKg,
@@ -342,12 +531,16 @@ export function computeHomeSystemMetrics(
     semiTruckBlocks,
     semiPayloadKg,
     semiLoadsForHome,
+    iso40HcRailCount,
     palletsPerHome,
+    ptTieRodsCount: rem?.seismic_pt_rods ?? home.pt_tie_rods_count ?? 12,
+    ptClampingKn: rem?.seismic_clamp_force_kn ?? home.pt_clamping_kn ?? 969.6,
   };
 }
 
 export interface ThermalRoomInputs {
   carbonTempC: number;
+  thermalCoreMode?: ThermalCoreMode;
   seasonMode: SeasonHvacMode;
   dhwDemandActive: boolean;
   pelletBackupActive: boolean;
@@ -356,14 +549,22 @@ export interface ThermalRoomInputs {
 export type DhwHeatSource = 'standby' | 'carbon_core' | 'pellet_burner';
 
 export interface ThermalRoomResult {
+  thermalCoreMode: ThermalCoreMode;
+  vaultRValue: number;
   partitionRValue: number;
   partitionThicknessMm: number;
-  standbyLossW: number;
+  // V4 honest two-stage thermal accounting (never hides vault self-discharge!)
+  vaultStandbyLossW: number;
+  vaultSelfDischargePctPerDay: number;
+  habitableZoneHeatLeakW: number;
+  summerDamperLeakageW: number;
+  standbyLossW: number; // equals habitableZoneHeatLeakW (explicitly paired with vaultStandbyLossW!)
   dhwTankGal: number;
   dhwTankL: number;
   dhwSetpointF: number;
   dhwTmvOutputF: number;
   dhwRecoveryKwhTh: number;
+  dhwRecoveryWinterKwhTh: number;
   dhwRecoveriesAvailable: number;
   dhwDemandActive: boolean;
   dhwHeatTransferKw: number;
@@ -377,20 +578,13 @@ export interface ThermalRoomResult {
   pelletCoHeatTargets: string[];
 }
 
-export function resolveThermalRoomMetrics(metrics: TileMetrics): HomeThermalRoomMetrics {
-  const home = resolveHomeMetrics(metrics);
-  return {
-    ...FALLBACK_THERMAL_ROOM_METRICS,
-    ...(home.thermal_room ?? {}),
-  };
-}
-
 /**
- * Physics model for the V3 Partitioned Insulated Basement Thermal Room:
- * - R-42 composite structural + rockwool partition standby loss (< 120 W at 1,200 °C)
- * - 80-gal (300 L) Indirect Domestic Water Heater recoveries per Carbon Battery charge
- * - Automatic Pellet Burner assist whenever Carbon Core drops below 300 °C
- * - Strict Winter-Only Floor Heat Gating: 0 kW floor heat in summer_cool mode!
+ * V4 Honest Two-Stage Thermal Room Physics (docs/V4_REMEDIATION_SPEC.md §7.2):
+ * - Stage 1 (Vault Self-Discharge): 909 W (1.84%/day @ 1,200 °C N2-graphite, R-114 silica)
+ *   OR 568 W (1.15%/day @ 750 °C air-stable MgO, R-103 silica).
+ * - Stage 2 (Habitable House Leak): 77.0 W across 6-sided R-42 room held <= 40 °C by DHW preheat + summer vent!
+ * - Summer Damper Leakage: 27–60 W (honestly reported, never 0.0 W).
+ * - DHW: 140 °F (60 °C ASHRAE 188) tempered to 120 °F via TMV (13.6 kWh_th summer / 16.5 kWh_th winter).
  */
 export function computeThermalRoomMetrics(
   inputs: ThermalRoomInputs,
@@ -401,44 +595,51 @@ export function computeThermalRoomMetrics(
   const core = home.carbon_thermal_core;
   const sources = home.charging_sources;
 
+  const thermalCoreMode: ThermalCoreMode = inputs.thermalCoreMode ?? 'n2_graphite';
+  const vaultRValue = thermalCoreMode === 'mgo_brick' ? 103 : tr.vault_r_value ?? 114;
   const partitionRValue = tr.partition_r_value ?? tr.R_value_imperial ?? 42;
-  const partitionThicknessMm = tr.partition_wall_t_mm ?? tr.partition_thickness_mm ?? 220;
-  const refStandbyLossW = tr.standby_loss_w ?? 98;
+  const partitionThicknessMm = tr.partition_wall_t_mm ?? tr.partition_thickness_mm ?? 280;
+
+  const refVaultLossW =
+    thermalCoreMode === 'mgo_brick'
+      ? metrics.remediation_physics?.mgo_alt_standby_loss_w ?? tr.mgo_vault_standby_loss_w ?? 568
+      : metrics.remediation_physics?.vault_standby_loss_w ?? tr.vault_standby_loss_w ?? 909;
+  const refSelfDisPct =
+    thermalCoreMode === 'mgo_brick'
+      ? metrics.remediation_physics?.mgo_alt_self_discharge_pct_day ?? tr.mgo_self_discharge_pct_per_day ?? 1.15
+      : metrics.remediation_physics?.vault_self_discharge_pct_day ?? tr.vault_self_discharge_pct_day ?? tr.vault_self_discharge_pct_per_day ?? 1.84;
+  const habitableZoneHeatLeakW = metrics.remediation_physics?.habitable_zone_heat_leak_w ?? tr.habitable_zone_heat_leak_w ?? 77.0;
+  const summerDamperLeakageW = metrics.remediation_physics?.summer_damper_leakage_w ?? tr.summer_damper_leakage_w ?? 44;
+
   const dhwTankGal = tr.dhw_tank_gal ?? 80;
   const dhwTankL = tr.dhw_tank_l ?? 300;
-  const dhwSetpointF = tr.dhw_setpoint_f ?? 135;
+  const dhwSetpointF = tr.dhw_setpoint_f ?? 140;
   const dhwTmvOutputF = tr.dhw_tmv_output_f ?? 120;
-  const dhwRecoveryKwhTh = tr.dhw_recovery_kwh_th ?? 13.8;
+  const dhwRecoveryKwhTh = tr.dhw_recovery_kwh_th ?? 13.6;
+  const dhwRecoveryWinterKwhTh = tr.dhw_recovery_winter_kwh_th ?? 16.5;
   const winterFloorDamperLeakagePct = tr.winter_floor_damper_leakage_pct ?? 0.4;
   const pelletCoHeatTargets = tr.pellet_co_heat_targets ?? [
-    'carbon_core',
+    'n2_graphite_hx',
     'dhw_on_demand',
     'winter_floor_plenum',
   ];
 
   const minUsableTempC = core.min_usable_temp_c ?? 250;
-  const peakRefTempC = Math.max(minUsableTempC + 100, core.peak_temp_c ?? 1200);
-  const carbonTempC = Math.max(20, Math.min(1600, inputs.carbonTempC));
+  const peakRefTempC =
+    thermalCoreMode === 'mgo_brick' ? 750 : Math.max(minUsableTempC + 100, core.peak_temp_c ?? 1200);
+  const carbonTempC = Math.max(40, Math.min(1400, inputs.carbonTempC));
 
-  // Sensible heat capacity at current core temperature
-  const carbonCp = core.cp_kj_kg_k ?? core.cp_kj_per_kg_k ?? 1.4;
-  const refDeltaT = peakRefTempC - minUsableTempC;
-  const carbonMassKg =
-    core.mass_kg ??
-    (core.capacity_kwh_th > 0 && refDeltaT > 0
-      ? (core.capacity_kwh_th * 3600) / (carbonCp * refDeltaT)
-      : (core.volume_m3 ?? 1.8) * (core.graphite_density_kg_m3 ?? core.density_kg_m3 ?? 1778));
+  const tempRatio = Math.max(0.05, (carbonTempC - 40) / Math.max(100, peakRefTempC - 40));
+  const vaultStandbyLossW = Number((refVaultLossW * tempRatio).toFixed(0));
+  const vaultSelfDischargePctPerDay = Number((refSelfDisPct * tempRatio).toFixed(2));
+
+  const carbonCp = thermalCoreMode === 'mgo_brick' ? 1.18 : core.cp_kj_kg_k ?? core.cp_kj_per_kg_k ?? 1.4;
+  const carbonMassKg = thermalCoreMode === 'mgo_brick' ? 3797 : core.mass_kg ?? 3200;
   const usableKwhTh = (carbonMassKg * carbonCp * Math.max(0, carbonTempC - minUsableTempC)) / 3600;
-
-  // Conductive standby loss across R-42 partition scales linearly with (T_core - 20 °C), < 120 W at 1200 °C
-  const tempRatio = Math.max(0.05, (carbonTempC - 20) / Math.max(100, peakRefTempC - 20));
-  const standbyLossW = Number((refStandbyLossW * tempRatio).toFixed(1));
-
-  // Full 80-gal hot-water recoveries available from current Carbon Core thermal charge
+  const activeRecoveryKwh = inputs.seasonMode === 'winter_heat' ? dhwRecoveryWinterKwhTh : dhwRecoveryKwhTh;
   const dhwRecoveriesAvailable =
-    dhwRecoveryKwhTh > 0 ? Math.max(0, Math.floor(usableKwhTh / dhwRecoveryKwhTh)) : 0;
+    activeRecoveryKwh > 0 ? Math.max(0, Math.floor(usableKwhTh / activeRecoveryKwh)) : 0;
 
-  // Automatic Pellet Burner assist whenever carbon core falls below 300 °C
   const pelletPowerKwTh = sources.pellet_burner_kw_th ?? 15.0;
   const pelletEfficiency = sources.efficiency ?? sources.pellet_efficiency ?? 0.91;
   const pelletAutoAssistActive = carbonTempC < 300;
@@ -455,11 +656,10 @@ export function computeThermalRoomMetrics(
       ? Number((pelletPowerKwTh * pelletEfficiency).toFixed(2))
       : 14.5;
 
-  // STRICT WINTER-ONLY FLOOR HEAT GATING: zero floor heat delivered in summer_cool mode!
   const isSummer = inputs.seasonMode === 'summer_cool';
   const winterFloorDamperOpen = !isSummer;
   const winterFloorDamperLabel = isSummer
-    ? 'SEALED CLOSED (0% Floor Heat)'
+    ? 'SEALED CLOSED (0% Active)'
     : 'OPEN (Radiant Floor Heat)';
 
   let floorHeatOutputKw = 0;
@@ -474,14 +674,21 @@ export function computeThermalRoomMetrics(
   }
 
   return {
+    thermalCoreMode,
+    vaultRValue,
     partitionRValue,
     partitionThicknessMm,
-    standbyLossW,
+    vaultStandbyLossW,
+    vaultSelfDischargePctPerDay,
+    habitableZoneHeatLeakW,
+    summerDamperLeakageW: isSummer ? summerDamperLeakageW : 0,
+    standbyLossW: habitableZoneHeatLeakW,
     dhwTankGal,
     dhwTankL,
     dhwSetpointF,
     dhwTmvOutputF,
     dhwRecoveryKwhTh,
+    dhwRecoveryWinterKwhTh,
     dhwRecoveriesAvailable,
     dhwDemandActive: inputs.dhwDemandActive,
     dhwHeatTransferKw,
