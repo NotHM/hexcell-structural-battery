@@ -30,6 +30,22 @@
 | **SKU A vs. SKU B Thermal Room** | Waterproofed **Basement** (`450 mm` anti-flotation heel) housing optional **SKU B**: hermetic **$\text{N}_2$-inerted `1.80 m³` carbon canister (`1,200 °C`, `1,182 kWh_th`)** + external HX, honest **`R-110` vault (`909 W` / `1.84%/d`) + 6-sided `R-42` room (`77 W` habitable leak)**, **`140 °F` 80-gal DHW**, **above-roof `NFPA 211` pellet flue (`Z = 6,480 mm`)** + fire-separated hopper, **`60 m` closed-loop glycol cooling**, and honest **`4.0 kW` roof PV / `0.75 kW` wind**. |
 | **Beachhead Markets & IP Split** | Defense FOB energy shelters, wildfire-zone telecom/municipal vaults, remote Arctic off-grid outposts — **regional precast plant licensing** + proprietary `UL 9540A` / `MIL-STD-810` certified cartridge/connector IP (see [`LICENSE`](LICENSE)). |
 
+## Edit Any Scene in Markdown (`scenes/`)
+
+Every spoken line for the local Apple Silicon **Kokoro-82M** AI voice pipeline lives in plain Markdown at the repo root:
+
+- [`scenes/_meta.md`](scenes/_meta.md) — Voice speeds, pause timings, and the pronunciation lexicon table.
+- `scenes/01_stop_printing_homes.md` … `scenes/06_hardened_pitch.md` — Main 6-act video scenes (loaded in numeric filename order).
+- `scenes/detours/01_*.md` … `06_*.md` & `scenes/reactions/01_*.md` … `03_*.md` — Interactive Q&A detours and live Simulator reactions.
+- Open **CAD Controls → Script (.md)** inside the web player to inspect the active scene's Markdown with live beat highlighting.
+
+```bash
+./sync_scenes.sh            # Compile scenes/ -> config/story_script.json + re-voice only edited beats + verify
+./sync_scenes.sh --watch    # Live watch mode: re-voice automatically when you save any .md file
+./sync_scenes.sh --check    # Drift guard (also checked by pytest and verify_e2e.py)
+./sync_scenes.sh --strict   # Fail if an edit drops a <!-- cue: word -> ... --> trigger
+```
+
 ## Verification & Quick Start
 
 - **OpenSCAD (`scad/`):** **`256 / 256` pytest PASS** across **`60 / 60` watertight Manifold STLs** + `.3mf` (`19/19` view modes `0` warnings, `40.000 mm` `.3mf` `cKDTree` AC/DC clearance).

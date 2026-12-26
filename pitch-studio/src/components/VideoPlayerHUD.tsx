@@ -5,6 +5,7 @@ import {
   Calculator,
   Compass,
   Factory,
+  FileText,
   Grid2x2,
   Layers,
   Maximize2,
@@ -81,6 +82,7 @@ export interface VideoPlayerHUDProps {
   onToggleDrawer: () => void;
   onToggleCalculator: () => void;
   onOpenAudit: () => void;
+  onOpenScriptDrawer: () => void;
   onChangeSimulatorTab: (tab: SimulatorTab) => void;
   onChangeCartridgeCount: (count: number) => void;
   onChangeAudienceMode: (mode: 'investor' | 'explorer') => void;
@@ -275,6 +277,7 @@ export const VideoPlayerHUD: React.FC<VideoPlayerHUDProps> = ({
   onToggleDrawer,
   onToggleCalculator,
   onOpenAudit,
+  onOpenScriptDrawer,
   onChangeSimulatorTab,
   onChangeCartridgeCount,
   onChangeAudienceMode,
@@ -839,13 +842,24 @@ export const VideoPlayerHUD: React.FC<VideoPlayerHUDProps> = ({
                 ))}
               </div>
 
-              <button
-                type="button"
-                onClick={onEnterSandbox}
-                className="w-full px-2.5 py-1.5 rounded-lg border border-slate-700/80 bg-studio-950/80 hover:border-emerald-400/60 text-slate-200 font-medium transition"
-              >
-                Enter Free-Roam CAD Sandbox
-              </button>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  data-testid="open-script-drawer-btn"
+                  onClick={onOpenScriptDrawer}
+                  className="px-2 py-1.5 rounded-lg border border-sky-400/60 bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 font-medium transition flex items-center justify-center gap-1"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  Script (.md)
+                </button>
+                <button
+                  type="button"
+                  onClick={onEnterSandbox}
+                  className="px-2 py-1.5 rounded-lg border border-slate-700/80 bg-studio-950/80 hover:border-emerald-400/60 text-slate-200 font-medium transition"
+                >
+                  CAD Sandbox
+                </button>
+              </div>
             </aside>
           ) : eff.mode === 'factory_line' && !snapshot.isEnded ? (
             /* V4 Factory Press, Stack & 80-Slot Pre-Charge Rack Telemetry Card */

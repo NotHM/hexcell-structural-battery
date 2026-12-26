@@ -491,6 +491,21 @@ def verify_audio(root: Path) -> StageReport:
         report.add("story_script.json", False, f"Invalid JSON: {exc}")
         return report
 
+    # Check Markdown scenes/ <-> config/story_script.json drift guard
+    compile_script = root / "scripts" / "compile_scenes.py"
+    scenes_dir = root / "scenes"
+    if compile_script.exists() and scenes_dir.exists():
+        drift_proc = run_cmd(
+            [sys.executable, str(compile_script), "--scenes-dir", str(scenes_dir), "--json-path", str(script_path), "--check"],
+            cwd=root,
+            timeout=30,
+        )
+        report.add(
+            "scenes_markdown_drift_guard",
+            drift_proc.returncode == 0,
+            (drift_proc.stdout or "").strip() if drift_proc.returncode == 0 else (drift_proc.stderr or drift_proc.stdout or "").strip()[:300],
+        )
+
     acts = story.get("acts", [])
     actual_act_ids = [a.get("id") for a in acts if isinstance(a, dict)]
     voices = story.get("voices", {})
@@ -2055,6 +2070,26 @@ def _capture_webapp_screenshots(
                 except Exception as exc:
                     runtime_notes.append(f"Act5: Error exercising Shark & PhD Audit modal: {exc}")
 
+            # Verify Script (.md) viewer drawer loads active scene Markdown cleanly
+            try:
+                page.evaluate("() => window.__HEXCELL_DIRECTOR__?.setScriptDrawerOpen?.(true)")
+                page.wait_for_timeout(600)
+                script_drawer = page.locator("[data-testid='scene-script-drawer']")
+                if script_drawer.count() == 0 or not script_drawer.first.is_visible():
+                    runtime_notes.append("Act5: SceneScriptDrawer did not open")
+                else:
+                    s_text = (script_drawer.first.inner_text() or "").lower()
+                    if "beat" not in s_text or "sync_scenes.sh" not in s_text:
+                        runtime_notes.append("Act5: SceneScriptDrawer missing beat or sync_scenes.sh content")
+                    close_s = page.locator("[data-testid='scene-script-close-btn']")
+                    if close_s.count() > 0:
+                        close_s.first.click(force=True)
+                    else:
+                        page.keyboard.press("Escape")
+                    page.wait_for_timeout(250)
+            except Exception as exc:
+                runtime_notes.append(f"Act5: Error exercising SceneScriptDrawer: {exc}")
+
             # Verify Modular Room Builder stepper (Basement / Ground Floor / Second Floor)
             room_ctrl = _find_visible_control(
                 page,
@@ -2411,6 +2446,8 @@ def verify_webapp(root: Path, screenshots_dir: Path, require_screenshots: bool =
             ("/data/story_script.json", "json"),
             ("/data/tile_metrics.json", "json"),
             ("/data/toolpath_3dcp.json", "json"),
+            ("/scenes/index.json", "json"),
+            ("/scenes/01_stop_printing_homes.md", "text"),
             ("/audio/audio_manifest.json", "json"),
             ("/audio/captions.vtt", "text"),
             ("/models/hex_tile_hero.glb", "glb"),
@@ -2441,6 +2478,11 @@ def verify_webapp(root: Path, screenshots_dir: Path, require_screenshots: bool =
                     parsed = json.loads(body.decode("utf-8"))
                     if path_str == "/audio/audio_manifest.json":
                         manifest_data = parsed
+                    elif path_str == "/scenes/index.json":
+                        if len(parsed.get("scenes", [])) < 6 or len(parsed.get("detours", [])) < 6:
+                            endpoint_errs.append(
+                                f"/scenes/index.json incomplete: scenes={len(parsed.get('scenes', []))}, detours={len(parsed.get('detours', []))}"
+                            )
                     elif path_str == "/data/story_script.json":
                         ver = str(parsed.get("version", ""))
                         if not ver.startswith("4."):

@@ -3,12 +3,12 @@
   "version": "4.0.0",
   "default_fps": 30,
   "inter_beat_pause_s": 0.28,
-  "inter_act_pause_s": 0.60,
+  "inter_act_pause_s": 0.6,
   "voices": {
     "narrator": {
       "engine": "kokoro",
       "voice": "am_michael",
-      "speed": 1.10,
+      "speed": 1.1,
       "label": "Lead Narrator",
       "role": "Founder & Pitch Narrator",
       "color": "#56B4E9"
@@ -24,7 +24,7 @@
     "skeptic": {
       "engine": "kokoro",
       "voice": "bm_lewis",
-      "speed": 1.10,
+      "speed": 1.1,
       "label": "Marcus Vance",
       "role": "Shark Tank & Technical Investor",
       "color": "#E69F00"
@@ -157,8 +157,16 @@
           "speaker": "narrator",
           "text": "Remote outposts burn costly diesel, lithium containers catch fire, and wildfires wipe out fragile sheds.",
           "camera": {
-            "pos": [4.6, 2.2, 5.2],
-            "target": [0.0, 0.7, 0.0],
+            "pos": [
+              4.6,
+              2.2,
+              5.2
+            ],
+            "target": [
+              0.0,
+              0.7,
+              0.0
+            ],
             "fov": 36
           },
           "scene_state": {
@@ -167,7 +175,9 @@
             "cutaway": 0.0,
             "print_progress": 1.0,
             "chemistry": "chalmers_nife",
-            "highlight_nodes": ["factory_press_station"],
+            "highlight_nodes": [
+              "factory_press_station"
+            ],
             "glow_seams": 0.25,
             "ion_flow": 0.0,
             "hotswap_lift": 0.0
@@ -175,11 +185,15 @@
           "word_triggers": [
             {
               "word": "diesel",
-              "action": { "glow_seams": 0.4 }
+              "action": {
+                "glow_seams": 0.4
+              }
             },
             {
               "word": "wildfires",
-              "action": { "glow_seams": 0.75 }
+              "action": {
+                "glow_seams": 0.75
+              }
             }
           ]
         },
@@ -188,8 +202,16 @@
           "speaker": "narrator",
           "text": "On-site 3DCP gantries fail too—weather stalls prints, shells crack, and you can't swap one damaged wall.",
           "camera": {
-            "pos": [3.8, 1.9, 4.4],
-            "target": [0.0, 0.65, 0.0],
+            "pos": [
+              3.8,
+              1.9,
+              4.4
+            ],
+            "target": [
+              0.0,
+              0.65,
+              0.0
+            ],
             "fov": 35
           },
           "scene_state": {
@@ -198,7 +220,9 @@
             "cutaway": 0.0,
             "print_progress": 0.55,
             "chemistry": "chalmers_nife",
-            "highlight_nodes": ["factory_press_station"],
+            "highlight_nodes": [
+              "factory_press_station"
+            ],
             "glow_seams": 0.55,
             "ion_flow": 0.2,
             "hotswap_lift": 0.0
@@ -206,11 +230,15 @@
           "word_triggers": [
             {
               "word": "gantries",
-              "action": { "glow_seams": 0.65 }
+              "action": {
+                "glow_seams": 0.65
+              }
             },
             {
               "word": "crack",
-              "action": { "glow_seams": 0.9 }
+              "action": {
+                "glow_seams": 0.9
+              }
             }
           ]
         },
@@ -219,8 +247,16 @@
           "speaker": "narrator",
           "text": "Stop printing homes. HexCell SKU A ships factory-precast structural energy blocks anywhere—and swaps cleanly.",
           "camera": {
-            "pos": [3.2, 1.5, 3.8],
-            "target": [0.2, 0.65, 0.0],
+            "pos": [
+              3.2,
+              1.5,
+              3.8
+            ],
+            "target": [
+              0.2,
+              0.65,
+              0.0
+            ],
             "fov": 34
           },
           "scene_state": {
@@ -229,7 +265,11 @@
             "cutaway": 0.0,
             "print_progress": 1.0,
             "chemistry": "chalmers_nife",
-            "highlight_nodes": ["factory_press_station", "factory_pallet_unit", "factory_charge_rack"],
+            "highlight_nodes": [
+              "factory_press_station",
+              "factory_pallet_unit",
+              "factory_charge_rack"
+            ],
             "glow_seams": 1.0,
             "ion_flow": 0.65,
             "hotswap_lift": 0.0
@@ -237,11 +277,19 @@
           "word_triggers": [
             {
               "word": "HexCell",
-              "action": { "highlight_nodes": ["factory_pallet_unit", "factory_charge_rack"], "glow_seams": 1.0 }
+              "action": {
+                "highlight_nodes": [
+                  "factory_pallet_unit",
+                  "factory_charge_rack"
+                ],
+                "glow_seams": 1.0
+              }
             },
             {
               "word": "swaps",
-              "action": { "ion_flow": 0.9 }
+              "action": {
+                "ion_flow": 0.9
+              }
             }
           ]
         }
@@ -270,8 +318,16 @@
           "speaker": "narrator",
           "text": "Automated vibro-compaction presses 240 blocks per hour—15-second takt, $2.02 conversion, and a 6 to 8 hour steam cure.",
           "camera": {
-            "pos": [4.2, 2.0, 4.8],
-            "target": [-0.3, 0.7, 0.0],
+            "pos": [
+              4.2,
+              2.0,
+              4.8
+            ],
+            "target": [
+              -0.3,
+              0.7,
+              0.0
+            ],
             "fov": 35
           },
           "scene_state": {
@@ -280,7 +336,9 @@
             "cutaway": 0.0,
             "print_progress": 1.0,
             "chemistry": "chalmers_nife",
-            "highlight_nodes": ["factory_press_station"],
+            "highlight_nodes": [
+              "factory_press_station"
+            ],
             "glow_seams": 0.75,
             "ion_flow": 0.5,
             "hotswap_lift": 0.0
@@ -288,11 +346,21 @@
           "word_triggers": [
             {
               "word": "240",
-              "action": { "highlight_nodes": ["factory_press_station"], "glow_seams": 0.9 }
+              "action": {
+                "highlight_nodes": [
+                  "factory_press_station"
+                ],
+                "glow_seams": 0.9
+              }
             },
             {
               "word": "steam",
-              "action": { "highlight_nodes": ["factory_press_station", "factory_pallet_unit"] }
+              "action": {
+                "highlight_nodes": [
+                  "factory_press_station",
+                  "factory_pallet_unit"
+                ]
+              }
             }
           ]
         },
@@ -301,8 +369,16 @@
           "speaker": "narrator",
           "text": "Robots insert six-sided hermetically sealed energy cartridges into hollow shells, then run automated rapid-EIS QC on every unit.",
           "camera": {
-            "pos": [3.5, 1.65, 4.1],
-            "target": [0.45, 0.7, 0.0],
+            "pos": [
+              3.5,
+              1.65,
+              4.1
+            ],
+            "target": [
+              0.45,
+              0.7,
+              0.0
+            ],
             "fov": 34
           },
           "scene_state": {
@@ -311,7 +387,10 @@
             "cutaway": 0.0,
             "print_progress": 1.0,
             "chemistry": "chalmers_nife",
-            "highlight_nodes": ["factory_pallet_unit", "factory_charge_rack"],
+            "highlight_nodes": [
+              "factory_pallet_unit",
+              "factory_charge_rack"
+            ],
             "glow_seams": 0.9,
             "ion_flow": 0.85,
             "hotswap_lift": 0.0
@@ -319,11 +398,21 @@
           "word_triggers": [
             {
               "word": "cartridges",
-              "action": { "highlight_nodes": ["factory_pallet_unit"], "glow_seams": 1.0 }
+              "action": {
+                "highlight_nodes": [
+                  "factory_pallet_unit"
+                ],
+                "glow_seams": 1.0
+              }
             },
             {
               "word": "rapid-EIS",
-              "action": { "highlight_nodes": ["factory_charge_rack"], "ion_flow": 1.0 }
+              "action": {
+                "highlight_nodes": [
+                  "factory_charge_rack"
+                ],
+                "ion_flow": 1.0
+              }
             }
           ]
         },
@@ -332,8 +421,16 @@
           "speaker": "narrator",
           "text": "80-slot pogo-pin racks pre-charge below 60 V SELV—DOT non-hazmat aqueous. 3DCP is reserved for R&D mold tooling.",
           "camera": {
-            "pos": [0.38, 0.27, 0.42],
-            "target": [0.0, 0.06, 0.0],
+            "pos": [
+              0.38,
+              0.27,
+              0.42
+            ],
+            "target": [
+              0.0,
+              0.06,
+              0.0
+            ],
             "fov": 33
           },
           "scene_state": {
@@ -342,7 +439,13 @@
             "cutaway": 0.45,
             "print_progress": 1.0,
             "chemistry": "chalmers_nife",
-            "highlight_nodes": ["tile_cf_cathode", "tile_electrolyte", "tile_cf_anode", "busbar_pos", "busbar_neg"],
+            "highlight_nodes": [
+              "tile_cf_cathode",
+              "tile_electrolyte",
+              "tile_cf_anode",
+              "busbar_pos",
+              "busbar_neg"
+            ],
             "glow_seams": 0.95,
             "ion_flow": 0.95,
             "hotswap_lift": 0.0
@@ -350,15 +453,31 @@
           "word_triggers": [
             {
               "word": "80-slot",
-              "action": { "mode": "factory_line", "highlight_nodes": ["factory_charge_rack"], "ion_flow": 1.0 }
+              "action": {
+                "mode": "factory_line",
+                "highlight_nodes": [
+                  "factory_charge_rack"
+                ],
+                "ion_flow": 1.0
+              }
             },
             {
               "word": "SELV",
-              "action": { "mode": "single_tile", "explode": 0.78, "glow_seams": 1.0 }
+              "action": {
+                "mode": "single_tile",
+                "explode": 0.78,
+                "glow_seams": 1.0
+              }
             },
             {
               "word": "tooling",
-              "action": { "explode": 0.45, "highlight_nodes": ["tile_wear_cap", "tile_base"] }
+              "action": {
+                "explode": 0.45,
+                "highlight_nodes": [
+                  "tile_wear_cap",
+                  "tile_base"
+                ]
+              }
             }
           ]
         }
@@ -387,8 +506,16 @@
           "speaker": "narrator",
           "text": "One universal 1,200×1,000 millimeter zero-overhang pallet holds ≤712 kg gross—no custom skids, zero site gantries.",
           "camera": {
-            "pos": [9.5, 4.2, 11.2],
-            "target": [0.0, 0.9, 0.0],
+            "pos": [
+              9.5,
+              4.2,
+              11.2
+            ],
+            "target": [
+              0.0,
+              0.9,
+              0.0
+            ],
             "fov": 36
           },
           "scene_state": {
@@ -397,7 +524,12 @@
             "cutaway": 0.0,
             "print_progress": 1.0,
             "chemistry": "chalmers_nife",
-            "highlight_nodes": ["logistics_transfer_pallet", "logistics_rail_car", "logistics_semi_flatbed", "logistics_pickup_truck"],
+            "highlight_nodes": [
+              "logistics_transfer_pallet",
+              "logistics_rail_car",
+              "logistics_semi_flatbed",
+              "logistics_pickup_truck"
+            ],
             "glow_seams": 0.65,
             "ion_flow": 0.45,
             "hotswap_lift": 0.0
@@ -405,11 +537,18 @@
           "word_triggers": [
             {
               "word": "pallet",
-              "action": { "highlight_nodes": ["logistics_transfer_pallet"], "glow_seams": 0.95 }
+              "action": {
+                "highlight_nodes": [
+                  "logistics_transfer_pallet"
+                ],
+                "glow_seams": 0.95
+              }
             },
             {
               "word": "gantries",
-              "action": { "ion_flow": 0.75 }
+              "action": {
+                "ion_flow": 0.75
+              }
             }
           ]
         },
@@ -418,8 +557,16 @@
           "speaker": "narrator",
           "text": "One 53-foot flatbed semi, or one 40-foot ISO High-Cube rail container, delivers a 33 m², 19.1 tonne shelter.",
           "camera": {
-            "pos": [7.8, 3.3, 9.2],
-            "target": [-0.8, 1.0, 0.0],
+            "pos": [
+              7.8,
+              3.3,
+              9.2
+            ],
+            "target": [
+              -0.8,
+              1.0,
+              0.0
+            ],
             "fov": 35
           },
           "scene_state": {
@@ -428,7 +575,10 @@
             "cutaway": 0.0,
             "print_progress": 1.0,
             "chemistry": "chalmers_nife",
-            "highlight_nodes": ["logistics_rail_car", "logistics_semi_flatbed"],
+            "highlight_nodes": [
+              "logistics_rail_car",
+              "logistics_semi_flatbed"
+            ],
             "glow_seams": 0.9,
             "ion_flow": 0.85,
             "hotswap_lift": 0.0
@@ -436,11 +586,20 @@
           "word_triggers": [
             {
               "word": "rail",
-              "action": { "highlight_nodes": ["logistics_rail_car"] }
+              "action": {
+                "highlight_nodes": [
+                  "logistics_rail_car"
+                ]
+              }
             },
             {
               "word": "semi",
-              "action": { "highlight_nodes": ["logistics_semi_flatbed"], "glow_seams": 1.0 }
+              "action": {
+                "highlight_nodes": [
+                  "logistics_semi_flatbed"
+                ],
+                "glow_seams": 1.0
+              }
             }
           ]
         },
@@ -449,8 +608,16 @@
           "speaker": "narrator",
           "text": "Two semis carry the full 3-level, 100 m², 38.9 tonne outpost—and half-ton or 1-ton pickups drop pallets last-mile.",
           "camera": {
-            "pos": [5.8, 2.2, 6.8],
-            "target": [2.2, 0.7, 0.0],
+            "pos": [
+              5.8,
+              2.2,
+              6.8
+            ],
+            "target": [
+              2.2,
+              0.7,
+              0.0
+            ],
             "fov": 34
           },
           "scene_state": {
@@ -459,7 +626,10 @@
             "cutaway": 0.0,
             "print_progress": 1.0,
             "chemistry": "chalmers_nife",
-            "highlight_nodes": ["logistics_pickup_truck", "logistics_transfer_pallet"],
+            "highlight_nodes": [
+              "logistics_pickup_truck",
+              "logistics_transfer_pallet"
+            ],
             "glow_seams": 1.0,
             "ion_flow": 1.0,
             "hotswap_lift": 0.0
@@ -467,11 +637,22 @@
           "word_triggers": [
             {
               "word": "outpost",
-              "action": { "highlight_nodes": ["logistics_semi_flatbed", "logistics_rail_car"] }
+              "action": {
+                "highlight_nodes": [
+                  "logistics_semi_flatbed",
+                  "logistics_rail_car"
+                ]
+              }
             },
             {
               "word": "pickup",
-              "action": { "highlight_nodes": ["logistics_pickup_truck", "logistics_transfer_pallet"], "glow_seams": 1.0 }
+              "action": {
+                "highlight_nodes": [
+                  "logistics_pickup_truck",
+                  "logistics_transfer_pallet"
+                ],
+                "glow_seams": 1.0
+              }
             }
           ]
         }
@@ -500,8 +681,16 @@
           "speaker": "narrator",
           "text": "Type 1A is a 60 mm on-grade paver; Type 1B is a 160 mm PT ribbed cassette at 43 kg.",
           "camera": {
-            "pos": [4.9, 2.35, 5.8],
-            "target": [0.0, 1.15, 0.0],
+            "pos": [
+              4.9,
+              2.35,
+              5.8
+            ],
+            "target": [
+              0.0,
+              1.15,
+              0.0
+            ],
             "fov": 37
           },
           "scene_state": {
@@ -512,7 +701,10 @@
             "cutaway": 0.0,
             "print_progress": 1.0,
             "chemistry": "chalmers_nife",
-            "highlight_nodes": ["cat_floor_block", "cat_roof_block"],
+            "highlight_nodes": [
+              "cat_floor_block",
+              "cat_roof_block"
+            ],
             "glow_seams": 0.55,
             "ion_flow": 0.3,
             "hotswap_lift": 0.0
@@ -520,11 +712,26 @@
           "word_triggers": [
             {
               "word": "Type",
-              "action": { "plug_explode": 1.0, "highlight_nodes": ["cat_floor_block", "cat_wall_block", "cat_door_single", "cat_door_double", "cat_roof_block"] }
+              "action": {
+                "plug_explode": 1.0,
+                "highlight_nodes": [
+                  "cat_floor_block",
+                  "cat_wall_block",
+                  "cat_door_single",
+                  "cat_door_double",
+                  "cat_roof_block"
+                ]
+              }
             },
             {
               "word": "cassette",
-              "action": { "highlight_nodes": ["cat_floor_block", "cat_roof_block"], "glow_seams": 0.9 }
+              "action": {
+                "highlight_nodes": [
+                  "cat_floor_block",
+                  "cat_roof_block"
+                ],
+                "glow_seams": 0.9
+              }
             }
           ]
         },
@@ -533,8 +740,16 @@
           "speaker": "narrator",
           "text": "Type 2 is a 35 kg hollow-core wall with Ø28 mm M20 Duplex PT ducts and removable cartridges.",
           "camera": {
-            "pos": [3.5, 1.65, 4.1],
-            "target": [-0.55, 1.05, 0.0],
+            "pos": [
+              3.5,
+              1.65,
+              4.1
+            ],
+            "target": [
+              -0.55,
+              1.05,
+              0.0
+            ],
             "fov": 34
           },
           "scene_state": {
@@ -545,7 +760,9 @@
             "cutaway": 0.0,
             "print_progress": 1.0,
             "chemistry": "chalmers_nife",
-            "highlight_nodes": ["cat_wall_block"],
+            "highlight_nodes": [
+              "cat_wall_block"
+            ],
             "glow_seams": 0.85,
             "ion_flow": 0.65,
             "hotswap_lift": 0.0
@@ -553,11 +770,19 @@
           "word_triggers": [
             {
               "word": "hollow-core",
-              "action": { "highlight_nodes": ["cat_wall_block"], "glow_seams": 0.95 }
+              "action": {
+                "highlight_nodes": [
+                  "cat_wall_block"
+                ],
+                "glow_seams": 0.95
+              }
             },
             {
               "word": "cartridges",
-              "action": { "plug_explode": 0.45, "ion_flow": 0.9 }
+              "action": {
+                "plug_explode": 0.45,
+                "ion_flow": 0.9
+              }
             }
           ]
         },
@@ -566,8 +791,16 @@
           "speaker": "narrator",
           "text": "Type 2-O Outlet Blocks add a front-accessible NEC Art. 604 steel raceway with ≥24 mm AC/DC separation.",
           "camera": {
-            "pos": [3.1, 1.5, 3.7],
-            "target": [-0.3, 1.1, 0.0],
+            "pos": [
+              3.1,
+              1.5,
+              3.7
+            ],
+            "target": [
+              -0.3,
+              1.1,
+              0.0
+            ],
             "fov": 34
           },
           "scene_state": {
@@ -578,7 +811,10 @@
             "cutaway": 0.0,
             "print_progress": 1.0,
             "chemistry": "chalmers_nife",
-            "highlight_nodes": ["cat_outlet_block", "cat_plug_connectors"],
+            "highlight_nodes": [
+              "cat_outlet_block",
+              "cat_plug_connectors"
+            ],
             "glow_seams": 0.95,
             "ion_flow": 0.95,
             "hotswap_lift": 0.0
@@ -586,11 +822,21 @@
           "word_triggers": [
             {
               "word": "Outlet",
-              "action": { "show_outlet_power": true, "highlight_nodes": ["cat_outlet_block", "cat_plug_connectors"] }
+              "action": {
+                "show_outlet_power": true,
+                "highlight_nodes": [
+                  "cat_outlet_block",
+                  "cat_plug_connectors"
+                ]
+              }
             },
             {
               "word": "separation",
-              "action": { "plug_explode": 0.15, "glow_seams": 1.0, "ion_flow": 1.0 }
+              "action": {
+                "plug_explode": 0.15,
+                "glow_seams": 1.0,
+                "ion_flow": 1.0
+              }
             }
           ]
         },
@@ -599,8 +845,16 @@
           "speaker": "narrator",
           "text": "Type 3 doors pack 6 pieces under 74 kg; Type 4 packs 8 under 76 kg with a spliced HSS lintel.",
           "camera": {
-            "pos": [4.6, 2.15, 5.4],
-            "target": [0.15, 1.25, 0.0],
+            "pos": [
+              4.6,
+              2.15,
+              5.4
+            ],
+            "target": [
+              0.15,
+              1.25,
+              0.0
+            ],
             "fov": 36
           },
           "scene_state": {
@@ -611,7 +865,11 @@
             "cutaway": 0.0,
             "print_progress": 1.0,
             "chemistry": "chalmers_nife",
-            "highlight_nodes": ["cat_door_single", "cat_door_double", "cat_plug_connectors"],
+            "highlight_nodes": [
+              "cat_door_single",
+              "cat_door_double",
+              "cat_plug_connectors"
+            ],
             "glow_seams": 1.0,
             "ion_flow": 1.0,
             "hotswap_lift": 0.0
@@ -619,15 +877,28 @@
           "word_triggers": [
             {
               "word": "Type",
-              "action": { "highlight_nodes": ["cat_door_single"] }
+              "action": {
+                "highlight_nodes": [
+                  "cat_door_single"
+                ]
+              }
             },
             {
               "word": "4",
-              "action": { "highlight_nodes": ["cat_door_double"], "plug_explode": 0.0 }
+              "action": {
+                "highlight_nodes": [
+                  "cat_door_double"
+                ],
+                "plug_explode": 0.0
+              }
             },
             {
               "word": "lintel",
-              "action": { "plug_explode": 0.0, "show_outlet_power": true, "glow_seams": 1.0 }
+              "action": {
+                "plug_explode": 0.0,
+                "show_outlet_power": true,
+                "glow_seams": 1.0
+              }
             }
           ]
         }
@@ -656,8 +927,16 @@
           "speaker": "narrator",
           "text": "Start with a waterproofed monolithic Basement shell and anti-flotation heel built for full groundwater head.",
           "camera": {
-            "pos": [7.8, 2.2, 9.2],
-            "target": [0.0, -0.6, 0.0],
+            "pos": [
+              7.8,
+              2.2,
+              9.2
+            ],
+            "target": [
+              0.0,
+              -0.6,
+              0.0
+            ],
             "fov": 37
           },
           "scene_state": {
@@ -670,7 +949,10 @@
             "cutaway": 0.35,
             "print_progress": 1.0,
             "chemistry": "chalmers_nife",
-            "highlight_nodes": ["home_level_underground", "home_earth_cutaway"],
+            "highlight_nodes": [
+              "home_level_underground",
+              "home_earth_cutaway"
+            ],
             "glow_seams": 0.75,
             "ion_flow": 0.5,
             "hotswap_lift": 0.0
@@ -678,11 +960,19 @@
           "word_triggers": [
             {
               "word": "Basement",
-              "action": { "highlight_nodes": ["home_level_underground", "home_earth_cutaway"], "glow_seams": 0.9 }
+              "action": {
+                "highlight_nodes": [
+                  "home_level_underground",
+                  "home_earth_cutaway"
+                ],
+                "glow_seams": 0.9
+              }
             },
             {
               "word": "anti-flotation",
-              "action": { "cutaway": 0.5 }
+              "action": {
+                "cutaway": 0.5
+              }
             }
           ]
         },
@@ -691,8 +981,16 @@
           "speaker": "narrator",
           "text": "Optional SKU B: N₂-inerted carbon canister, external HX, R-110 vault at 909 watts, R-42 room leaking 77 watts, 140 °F DHW, above-roof flue, and 60 m cooling.",
           "camera": {
-            "pos": [5.0, -0.55, 5.7],
-            "target": [0.0, -1.3, 0.2],
+            "pos": [
+              5.0,
+              -0.55,
+              5.7
+            ],
+            "target": [
+              0.0,
+              -1.3,
+              0.2
+            ],
             "fov": 36
           },
           "scene_state": {
@@ -710,7 +1008,14 @@
             "thermal_room_xray": true,
             "pellet_burner_active": true,
             "diverter_mode": "cool_floor_blocks",
-            "highlight_nodes": ["home_carbon_vault", "home_carbon_blocks", "home_thermal_room_partition", "home_water_heater", "home_pellet_burner", "home_hvac_cooling"],
+            "highlight_nodes": [
+              "home_carbon_vault",
+              "home_carbon_blocks",
+              "home_thermal_room_partition",
+              "home_water_heater",
+              "home_pellet_burner",
+              "home_hvac_cooling"
+            ],
             "glow_seams": 0.95,
             "ion_flow": 0.9,
             "hotswap_lift": 0.0
@@ -718,15 +1023,31 @@
           "word_triggers": [
             {
               "word": "canister",
-              "action": { "highlight_nodes": ["home_carbon_vault", "home_carbon_blocks"] }
+              "action": {
+                "highlight_nodes": [
+                  "home_carbon_vault",
+                  "home_carbon_blocks"
+                ]
+              }
             },
             {
               "word": "DHW",
-              "action": { "dhw_demand_active": true, "highlight_nodes": ["home_water_heater", "home_thermal_dampers"] }
+              "action": {
+                "dhw_demand_active": true,
+                "highlight_nodes": [
+                  "home_water_heater",
+                  "home_thermal_dampers"
+                ]
+              }
             },
             {
               "word": "cooling",
-              "action": { "highlight_nodes": ["home_hvac_cooling", "home_pellet_burner"] }
+              "action": {
+                "highlight_nodes": [
+                  "home_hvac_cooling",
+                  "home_pellet_burner"
+                ]
+              }
             }
           ]
         },
@@ -735,8 +1056,16 @@
           "speaker": "narrator",
           "text": "Ground Floor: Type 4 Double Door, Built-In Outlets, and shored 75×75 mm pockets for zero-load swaps or 11 kg cartridges.",
           "camera": {
-            "pos": [6.4, 2.1, 7.6],
-            "target": [1.0, 1.2, 0.5],
+            "pos": [
+              6.4,
+              2.1,
+              7.6
+            ],
+            "target": [
+              1.0,
+              1.2,
+              0.5
+            ],
             "fov": 35
           },
           "scene_state": {
@@ -750,7 +1079,11 @@
             "print_progress": 1.0,
             "chemistry": "chalmers_nife",
             "show_outlet_power": true,
-            "highlight_nodes": ["home_level_ground", "home_outlet_blocks", "home_swap_block"],
+            "highlight_nodes": [
+              "home_level_ground",
+              "home_outlet_blocks",
+              "home_swap_block"
+            ],
             "glow_seams": 0.95,
             "ion_flow": 0.85,
             "hotswap_lift": 0.0,
@@ -759,15 +1092,30 @@
           "word_triggers": [
             {
               "word": "Ground",
-              "action": { "highlight_nodes": ["home_level_ground", "home_outlet_blocks"] }
+              "action": {
+                "highlight_nodes": [
+                  "home_level_ground",
+                  "home_outlet_blocks"
+                ]
+              }
             },
             {
               "word": "shored",
-              "action": { "hotswap_lift": 1.0, "home_swap_offset": 1.0, "highlight_nodes": ["home_swap_block"] }
+              "action": {
+                "hotswap_lift": 1.0,
+                "home_swap_offset": 1.0,
+                "highlight_nodes": [
+                  "home_swap_block"
+                ]
+              }
             },
             {
               "word": "cartridges",
-              "action": { "hotswap_lift": 0.0, "home_swap_offset": 0.0, "glow_seams": 1.0 }
+              "action": {
+                "hotswap_lift": 0.0,
+                "home_swap_offset": 0.0,
+                "glow_seams": 1.0
+              }
             }
           ]
         },
@@ -776,8 +1124,16 @@
           "speaker": "narrator",
           "text": "Top it with the Second Floor, Type 3 KD Single Door, and an honest 4.0 kW rooftop solar PV array.",
           "camera": {
-            "pos": [9.2, 5.2, 10.6],
-            "target": [0.0, 2.8, 0.0],
+            "pos": [
+              9.2,
+              5.2,
+              10.6
+            ],
+            "target": [
+              0.0,
+              2.8,
+              0.0
+            ],
             "fov": 36
           },
           "scene_state": {
@@ -791,7 +1147,10 @@
             "print_progress": 1.0,
             "chemistry": "chalmers_nife",
             "show_outlet_power": true,
-            "highlight_nodes": ["home_level_upper", "home_solar_array"],
+            "highlight_nodes": [
+              "home_level_upper",
+              "home_solar_array"
+            ],
             "glow_seams": 1.0,
             "ion_flow": 1.0,
             "hotswap_lift": 0.0,
@@ -800,11 +1159,20 @@
           "word_triggers": [
             {
               "word": "Second",
-              "action": { "highlight_nodes": ["home_level_upper"] }
+              "action": {
+                "highlight_nodes": [
+                  "home_level_upper"
+                ]
+              }
             },
             {
               "word": "solar",
-              "action": { "highlight_nodes": ["home_solar_array"], "glow_seams": 1.0 }
+              "action": {
+                "highlight_nodes": [
+                  "home_solar_array"
+                ],
+                "glow_seams": 1.0
+              }
             }
           ]
         }
@@ -833,8 +1201,16 @@
           "speaker": "skeptic",
           "text": "At $2,683/kWh_e, how do you ever beat suburban ICF walls paired with a cheap LFP battery?",
           "camera": {
-            "pos": [9.4, 4.4, 11.2],
-            "target": [0.0, 1.9, 0.0],
+            "pos": [
+              9.4,
+              4.4,
+              11.2
+            ],
+            "target": [
+              0.0,
+              1.9,
+              0.0
+            ],
             "fov": 37
           },
           "scene_state": {
@@ -846,7 +1222,11 @@
             "chemistry": "chalmers_nife",
             "show_outlet_power": true,
             "thermal_room_xray": true,
-            "highlight_nodes": ["home_level_ground", "home_level_upper", "home_thermal_room_partition"],
+            "highlight_nodes": [
+              "home_level_ground",
+              "home_level_upper",
+              "home_thermal_room_partition"
+            ],
             "glow_seams": 0.65,
             "ion_flow": 0.5,
             "hotswap_lift": 0.0
@@ -854,11 +1234,18 @@
           "word_triggers": [
             {
               "word": "2,683/kWh_e",
-              "action": { "glow_seams": 0.8 }
+              "action": {
+                "glow_seams": 0.8
+              }
             },
             {
               "word": "LFP",
-              "action": { "highlight_nodes": ["home_outlet_blocks", "home_level_ground"] }
+              "action": {
+                "highlight_nodes": [
+                  "home_outlet_blocks",
+                  "home_level_ground"
+                ]
+              }
             }
           ]
         },
@@ -867,8 +1254,16 @@
           "speaker": "narrator",
           "text": "We skip suburban patios—Defense FOBs, wildfire telecom vaults, and Arctic outposts, licensing precast plants with UL 9540A and MIL-STD-810 kits.",
           "camera": {
-            "pos": [8.6, 3.8, 10.2],
-            "target": [0.0, 1.7, 0.0],
+            "pos": [
+              8.6,
+              3.8,
+              10.2
+            ],
+            "target": [
+              0.0,
+              1.7,
+              0.0
+            ],
             "fov": 36
           },
           "scene_state": {
@@ -879,7 +1274,12 @@
             "print_progress": 1.0,
             "chemistry": "chalmers_nife",
             "show_outlet_power": true,
-            "highlight_nodes": ["home_level_underground", "home_level_ground", "home_level_upper", "home_solar_array"],
+            "highlight_nodes": [
+              "home_level_underground",
+              "home_level_ground",
+              "home_level_upper",
+              "home_solar_array"
+            ],
             "glow_seams": 1.0,
             "ion_flow": 0.95,
             "hotswap_lift": 0.0
@@ -887,11 +1287,19 @@
           "word_triggers": [
             {
               "word": "Defense",
-              "action": { "highlight_nodes": ["home_level_ground", "home_level_upper"] }
+              "action": {
+                "highlight_nodes": [
+                  "home_level_ground",
+                  "home_level_upper"
+                ]
+              }
             },
             {
               "word": "licensing",
-              "action": { "glow_seams": 1.0, "ion_flow": 1.0 }
+              "action": {
+                "glow_seams": 1.0,
+                "ion_flow": 1.0
+              }
             }
           ]
         },
@@ -900,8 +1308,16 @@
           "speaker": "narrator",
           "text": "Next twelve months: certification and one paid shelter pilot. Join our Seed round—try the live simulator.",
           "camera": {
-            "pos": [9.2, 4.1, 10.8],
-            "target": [0.0, 0.95, 0.0],
+            "pos": [
+              9.2,
+              4.1,
+              10.8
+            ],
+            "target": [
+              0.0,
+              0.95,
+              0.0
+            ],
             "fov": 36
           },
           "scene_state": {
@@ -910,7 +1326,12 @@
             "cutaway": 0.0,
             "print_progress": 1.0,
             "chemistry": "chalmers_nife",
-            "highlight_nodes": ["logistics_rail_car", "logistics_semi_flatbed", "logistics_pickup_truck", "logistics_transfer_pallet"],
+            "highlight_nodes": [
+              "logistics_rail_car",
+              "logistics_semi_flatbed",
+              "logistics_pickup_truck",
+              "logistics_transfer_pallet"
+            ],
             "glow_seams": 1.0,
             "ion_flow": 1.0,
             "hotswap_lift": 0.0
@@ -918,11 +1339,19 @@
           "word_triggers": [
             {
               "word": "pilot",
-              "action": { "highlight_nodes": ["logistics_semi_flatbed", "logistics_transfer_pallet"] }
+              "action": {
+                "highlight_nodes": [
+                  "logistics_semi_flatbed",
+                  "logistics_transfer_pallet"
+                ]
+              }
             },
             {
               "word": "simulator",
-              "action": { "glow_seams": 1.0, "ion_flow": 1.0 }
+              "action": {
+                "glow_seams": 1.0,
+                "ion_flow": 1.0
+              }
             }
           ]
         }
@@ -950,8 +1379,16 @@
       "anchor_node": "factory_press_station",
       "text": "On-site 3DCP takes fourteen to twenty-one minutes per block, needing roughly sixty printers to match one automated vibro-compaction precast line pressing 240 blocks per hour at a 15-second takt and $2.02 per block conversion. A 6 to 8 hour steam kiln shrinks curing WIP to 42 pallets. Robots drop in hermetically sealed cartridges, rapid-EIS stations check every cell, and 80-slot pogo-pin racks pre-charge below 60 volts SELV. We reserve 3DCP strictly for R&D molds and custom tooling.",
       "camera": {
-        "pos": [4.2, 2.0, 4.8],
-        "target": [0.0, 0.7, 0.0],
+        "pos": [
+          4.2,
+          2.0,
+          4.8
+        ],
+        "target": [
+          0.0,
+          0.7,
+          0.0
+        ],
         "fov": 35
       },
       "scene_state": {
@@ -960,7 +1397,11 @@
         "cutaway": 0.0,
         "print_progress": 1.0,
         "chemistry": "chalmers_nife",
-        "highlight_nodes": ["factory_press_station", "factory_charge_rack", "factory_pallet_unit"],
+        "highlight_nodes": [
+          "factory_press_station",
+          "factory_charge_rack",
+          "factory_pallet_unit"
+        ],
         "glow_seams": 0.9,
         "ion_flow": 0.9,
         "hotswap_lift": 0.0
@@ -968,11 +1409,21 @@
       "word_triggers": [
         {
           "word": "240",
-          "action": { "highlight_nodes": ["factory_press_station"], "glow_seams": 1.0 }
+          "action": {
+            "highlight_nodes": [
+              "factory_press_station"
+            ],
+            "glow_seams": 1.0
+          }
         },
         {
           "word": "rapid-EIS",
-          "action": { "highlight_nodes": ["factory_charge_rack"], "ion_flow": 1.0 }
+          "action": {
+            "highlight_nodes": [
+              "factory_charge_rack"
+            ],
+            "ion_flow": 1.0
+          }
         }
       ]
     },
@@ -984,8 +1435,16 @@
       "anchor_node": "logistics_semi_flatbed",
       "text": "Every V4 block and knock-down door kit packs flush inside one universal 1,200×1,000 millimeter pallet capped at 712 kilograms gross. One 53-foot flatbed semi, or one 40-foot ISO High-Cube rail container, moves a complete 33 square meter SKU A shelter—31 pallets at 19.1 tonnes gross. Two semis carry the entire three-level 100 square meter outpost across 60 pallets at 38.9 tonnes gross. For last-mile delivery, any single pallet rides cleanly inside a standard half-ton or one-ton pickup truck.",
       "camera": {
-        "pos": [8.4, 3.6, 9.8],
-        "target": [0.0, 0.95, 0.0],
+        "pos": [
+          8.4,
+          3.6,
+          9.8
+        ],
+        "target": [
+          0.0,
+          0.95,
+          0.0
+        ],
         "fov": 35
       },
       "scene_state": {
@@ -994,7 +1453,12 @@
         "cutaway": 0.0,
         "print_progress": 1.0,
         "chemistry": "chalmers_nife",
-        "highlight_nodes": ["logistics_rail_car", "logistics_semi_flatbed", "logistics_pickup_truck", "logistics_transfer_pallet"],
+        "highlight_nodes": [
+          "logistics_rail_car",
+          "logistics_semi_flatbed",
+          "logistics_pickup_truck",
+          "logistics_transfer_pallet"
+        ],
         "glow_seams": 0.95,
         "ion_flow": 0.9,
         "hotswap_lift": 0.0
@@ -1002,15 +1466,29 @@
       "word_triggers": [
         {
           "word": "ISO",
-          "action": { "highlight_nodes": ["logistics_rail_car"] }
+          "action": {
+            "highlight_nodes": [
+              "logistics_rail_car"
+            ]
+          }
         },
         {
           "word": "Two",
-          "action": { "highlight_nodes": ["logistics_semi_flatbed"] }
+          "action": {
+            "highlight_nodes": [
+              "logistics_semi_flatbed"
+            ]
+          }
         },
         {
           "word": "pickup",
-          "action": { "highlight_nodes": ["logistics_pickup_truck", "logistics_transfer_pallet"], "glow_seams": 1.0 }
+          "action": {
+            "highlight_nodes": [
+              "logistics_pickup_truck",
+              "logistics_transfer_pallet"
+            ],
+            "glow_seams": 1.0
+          }
         }
       ]
     },
@@ -1022,8 +1500,16 @@
       "anchor_node": "cat_door_double",
       "text": "V4 eliminates every solid-block weight and clear-span flaw. Type 1A is a 60 millimeter on-grade paver, while Type 1B is a 160 millimeter post-tensioned ribbed cassette weighing 43 kilograms and clearing 5.44 meter spans. Type 2 is a 35 kilogram hollow-core wall block with twin Ø28 millimeter M20 Duplex PT seismic ducts and removable energy cartridges. Type 3 Single Doors break into six bolted pieces under 74 kilograms; Type 4 Double Doors pack eight pieces under 76 kilograms with a spliced HSS steel box lintel.",
       "camera": {
-        "pos": [4.9, 2.35, 5.8],
-        "target": [0.0, 1.2, 0.0],
+        "pos": [
+          4.9,
+          2.35,
+          5.8
+        ],
+        "target": [
+          0.0,
+          1.2,
+          0.0
+        ],
         "fov": 37
       },
       "scene_state": {
@@ -1034,7 +1520,13 @@
         "cutaway": 0.0,
         "print_progress": 1.0,
         "chemistry": "chalmers_nife",
-        "highlight_nodes": ["cat_floor_block", "cat_wall_block", "cat_door_single", "cat_door_double", "cat_roof_block"],
+        "highlight_nodes": [
+          "cat_floor_block",
+          "cat_wall_block",
+          "cat_door_single",
+          "cat_door_double",
+          "cat_roof_block"
+        ],
         "glow_seams": 0.9,
         "ion_flow": 0.8,
         "hotswap_lift": 0.0
@@ -1042,15 +1534,31 @@
       "word_triggers": [
         {
           "word": "cassette",
-          "action": { "highlight_nodes": ["cat_floor_block", "cat_roof_block"] }
+          "action": {
+            "highlight_nodes": [
+              "cat_floor_block",
+              "cat_roof_block"
+            ]
+          }
         },
         {
           "word": "hollow-core",
-          "action": { "highlight_nodes": ["cat_wall_block"] }
+          "action": {
+            "highlight_nodes": [
+              "cat_wall_block"
+            ]
+          }
         },
         {
           "word": "lintel",
-          "action": { "plug_explode": 0.0, "highlight_nodes": ["cat_door_single", "cat_door_double"], "glow_seams": 1.0 }
+          "action": {
+            "plug_explode": 0.0,
+            "highlight_nodes": [
+              "cat_door_single",
+              "cat_door_double"
+            ],
+            "glow_seams": 1.0
+          }
         }
       ]
     },
@@ -1062,8 +1570,16 @@
       "anchor_node": "cat_outlet_block",
       "text": "V4 removes every buried masonry AC splice. Type 2-O Outlet Blocks integrate a front-accessible NEC Art. 604 snap-cover metallic dado raceway carrying factory-labeled plug whips so licensed electricians snap and sign off final circuits cleanly. A continuous grounded steel partition holds at least 24 millimeters of clear AC/DC separation everywhere, including inside door jamb covers and the dual-gang box, paired with derated 100 watt USB-C PD, AFCI/GFCI breakers, and under-60-volt SELV battery strings.",
       "camera": {
-        "pos": [3.1, 1.5, 3.7],
-        "target": [-0.35, 1.12, 0.0],
+        "pos": [
+          3.1,
+          1.5,
+          3.7
+        ],
+        "target": [
+          -0.35,
+          1.12,
+          0.0
+        ],
         "fov": 34
       },
       "scene_state": {
@@ -1074,7 +1590,11 @@
         "cutaway": 0.0,
         "print_progress": 1.0,
         "chemistry": "chalmers_nife",
-        "highlight_nodes": ["cat_outlet_block", "cat_plug_connectors", "cat_wall_block"],
+        "highlight_nodes": [
+          "cat_outlet_block",
+          "cat_plug_connectors",
+          "cat_wall_block"
+        ],
         "glow_seams": 0.95,
         "ion_flow": 0.95,
         "hotswap_lift": 0.0
@@ -1082,11 +1602,20 @@
       "word_triggers": [
         {
           "word": "raceway",
-          "action": { "highlight_nodes": ["cat_outlet_block", "cat_plug_connectors"] }
+          "action": {
+            "highlight_nodes": [
+              "cat_outlet_block",
+              "cat_plug_connectors"
+            ]
+          }
         },
         {
           "word": "separation",
-          "action": { "plug_explode": 0.0, "glow_seams": 1.0, "ion_flow": 1.0 }
+          "action": {
+            "plug_explode": 0.0,
+            "glow_seams": 1.0,
+            "ion_flow": 1.0
+          }
         }
       ]
     },
@@ -1098,8 +1627,16 @@
       "anchor_node": "home_carbon_vault",
       "text": "Optional SKU B never blows house air across bare graphite. A welded 310SS canister holds 1.80 cubic meters of carbon under dry nitrogen, or swaps for air-stable 750 °C MgO ceramic bricks, transferring heat through an indirect external HX. Honest two-stage math puts the R-110 vault at 909 watts, or 1.84 percent per day, while a true six-sided R-42 room holds habitable house leakage at 77 watts via DHW preheat and a summer vent. Add 140 °F 80-gallon DHW, an above-roof NFPA 211 flue with fire-separated hopper, and 60 meter radon-sealed ground cooling.",
       "camera": {
-        "pos": [4.9, -0.58, 5.5],
-        "target": [0.0, -1.28, 0.2],
+        "pos": [
+          4.9,
+          -0.58,
+          5.5
+        ],
+        "target": [
+          0.0,
+          -1.28,
+          0.2
+        ],
         "fov": 35
       },
       "scene_state": {
@@ -1114,7 +1651,14 @@
         "thermal_room_xray": true,
         "pellet_burner_active": true,
         "diverter_mode": "cool_floor_blocks",
-        "highlight_nodes": ["home_carbon_vault", "home_carbon_blocks", "home_thermal_room_partition", "home_water_heater", "home_pellet_burner", "home_hvac_cooling"],
+        "highlight_nodes": [
+          "home_carbon_vault",
+          "home_carbon_blocks",
+          "home_thermal_room_partition",
+          "home_water_heater",
+          "home_pellet_burner",
+          "home_hvac_cooling"
+        ],
         "glow_seams": 0.95,
         "ion_flow": 0.9,
         "hotswap_lift": 0.0
@@ -1122,15 +1666,30 @@
       "word_triggers": [
         {
           "word": "nitrogen",
-          "action": { "highlight_nodes": ["home_carbon_vault", "home_carbon_blocks"] }
+          "action": {
+            "highlight_nodes": [
+              "home_carbon_vault",
+              "home_carbon_blocks"
+            ]
+          }
         },
         {
           "word": "909",
-          "action": { "highlight_nodes": ["home_thermal_room_partition"] }
+          "action": {
+            "highlight_nodes": [
+              "home_thermal_room_partition"
+            ]
+          }
         },
         {
           "word": "flue",
-          "action": { "highlight_nodes": ["home_pellet_burner", "home_hvac_cooling"], "glow_seams": 1.0 }
+          "action": {
+            "highlight_nodes": [
+              "home_pellet_burner",
+              "home_hvac_cooling"
+            ],
+            "glow_seams": 1.0
+          }
         }
       ]
     },
@@ -1142,8 +1701,16 @@
       "anchor_node": "home_swap_block",
       "text": "Our adversarial panel rejected V3, so V4 closed every P0 and P1 defect in geometry and code. We split SKU A shells from optional SKU B thermal vaults, unified 280 millimeter walls and 160 millimeter decks, eliminated phantom mass multipliers, capped strings below 60 volts SELV, and added shored 75×75 millimeter jack pockets for zero-load block swaps. We replaced bloated roof solar with an honest 4.0 kilowatt array, verified active-volume energy metrics, and refocused GTM on Defense FOBs, wildfire vaults, and Arctic outposts through precast licensing.",
       "camera": {
-        "pos": [6.4, 2.1, 7.6],
-        "target": [0.9, 1.3, 0.5],
+        "pos": [
+          6.4,
+          2.1,
+          7.6
+        ],
+        "target": [
+          0.9,
+          1.3,
+          0.5
+        ],
         "fov": 35
       },
       "scene_state": {
@@ -1155,7 +1722,12 @@
         "chemistry": "chalmers_nife",
         "show_outlet_power": true,
         "thermal_room_xray": true,
-        "highlight_nodes": ["home_swap_block", "home_solar_array", "home_carbon_vault", "home_outlet_blocks"],
+        "highlight_nodes": [
+          "home_swap_block",
+          "home_solar_array",
+          "home_carbon_vault",
+          "home_outlet_blocks"
+        ],
         "glow_seams": 1.0,
         "ion_flow": 0.9,
         "hotswap_lift": 1.0,
@@ -1164,15 +1736,34 @@
       "word_triggers": [
         {
           "word": "SKU",
-          "action": { "highlight_nodes": ["home_level_ground", "home_carbon_vault"] }
+          "action": {
+            "highlight_nodes": [
+              "home_level_ground",
+              "home_carbon_vault"
+            ]
+          }
         },
         {
           "word": "shored",
-          "action": { "hotswap_lift": 1.0, "home_swap_offset": 1.0, "highlight_nodes": ["home_swap_block"] }
+          "action": {
+            "hotswap_lift": 1.0,
+            "home_swap_offset": 1.0,
+            "highlight_nodes": [
+              "home_swap_block"
+            ]
+          }
         },
         {
           "word": "Defense",
-          "action": { "hotswap_lift": 0.0, "home_swap_offset": 0.0, "highlight_nodes": ["home_solar_array", "home_level_upper"], "glow_seams": 1.0 }
+          "action": {
+            "hotswap_lift": 0.0,
+            "home_swap_offset": 0.0,
+            "highlight_nodes": [
+              "home_solar_array",
+              "home_level_upper"
+            ],
+            "glow_seams": 1.0
+          }
         }
       ]
     }
@@ -1181,29 +1772,48 @@
     {
       "id": "calc_shelter_sku_a",
       "title": "1-Semi Tactical FOB / Wildfire Telecom Shelter (SKU A)",
-      "threshold": { "sku": "sku_a" },
+      "threshold": {
+        "sku": "sku_a"
+      },
       "speaker": "narrator",
       "text": "One 53-foot flatbed semi, or one 40-foot ISO High-Cube rail container, ships the complete 33 square meter SKU A shelter—31 zero-overhang pallets totaling 19.1 tonnes gross, with drop-in UL 9540A cartridges and zero site gantries.",
       "scene_state": {
         "mode": "universal_logistics",
         "chemistry": "chalmers_nife",
-        "highlight_nodes": ["logistics_semi_flatbed", "logistics_rail_car", "logistics_transfer_pallet"]
+        "highlight_nodes": [
+          "logistics_semi_flatbed",
+          "logistics_rail_car",
+          "logistics_transfer_pallet"
+        ]
       },
       "word_triggers": [
         {
           "word": "semi",
-          "action": { "highlight_nodes": ["logistics_semi_flatbed"], "glow_seams": 1.0 }
+          "action": {
+            "highlight_nodes": [
+              "logistics_semi_flatbed"
+            ],
+            "glow_seams": 1.0
+          }
         },
         {
           "word": "pallets",
-          "action": { "highlight_nodes": ["logistics_transfer_pallet"], "ion_flow": 0.9 }
+          "action": {
+            "highlight_nodes": [
+              "logistics_transfer_pallet"
+            ],
+            "ion_flow": 0.9
+          }
         }
       ]
     },
     {
       "id": "calc_dhw_summer",
       "title": "Summer Sealed Damper & 140 °F On-Demand DHW",
-      "threshold": { "season_mode": "summer_cool", "dhw_demand_active": true },
+      "threshold": {
+        "season_mode": "summer_cool",
+        "dhw_demand_active": true
+      },
       "speaker": "engineer",
       "text": "In summer mode, the floor damper locks sealed while 60 meter radon-sealed ground cooling chills the house—yet the insulated Basement Thermal Room still feeds 140 °F 80-gallon DHW year-round while rejecting excess vault heat outdoors.",
       "scene_state": {
@@ -1219,18 +1829,32 @@
       "word_triggers": [
         {
           "word": "sealed",
-          "action": { "highlight_nodes": ["home_thermal_dampers", "home_hvac_cooling"] }
+          "action": {
+            "highlight_nodes": [
+              "home_thermal_dampers",
+              "home_hvac_cooling"
+            ]
+          }
         },
         {
           "word": "DHW",
-          "action": { "dhw_demand_active": true, "highlight_nodes": ["home_water_heater"], "glow_seams": 1.0 }
+          "action": {
+            "dhw_demand_active": true,
+            "highlight_nodes": [
+              "home_water_heater"
+            ],
+            "glow_seams": 1.0
+          }
         }
       ]
     },
     {
       "id": "calc_outpost_sku_b",
       "title": "2-Semi 3-Level Outpost (SKU A + Optional SKU B)",
-      "threshold": { "sku": "sku_b", "min_temp_c": 750 },
+      "threshold": {
+        "sku": "sku_b",
+        "min_temp_c": 750
+      },
       "speaker": "narrator",
       "text": "Two flatbed semis deliver the entire three-level 100 square meter outpost across 60 pallets at 38.9 tonnes gross. Honest two-stage thermal accounting shows 909 watts of vault self-discharge held to just 77 watts leaking into the habitable house, paired with 4.0 kilowatts of rooftop solar PV.",
       "scene_state": {
@@ -1246,11 +1870,22 @@
       "word_triggers": [
         {
           "word": "909",
-          "action": { "highlight_nodes": ["home_carbon_vault", "home_thermal_room_partition"] }
+          "action": {
+            "highlight_nodes": [
+              "home_carbon_vault",
+              "home_thermal_room_partition"
+            ]
+          }
         },
         {
           "word": "77",
-          "action": { "highlight_nodes": ["home_level_ground", "home_solar_array"], "glow_seams": 1.0 }
+          "action": {
+            "highlight_nodes": [
+              "home_level_ground",
+              "home_solar_array"
+            ],
+            "glow_seams": 1.0
+          }
         }
       ]
     }

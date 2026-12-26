@@ -1,0 +1,133 @@
+{
+  "version": "4.0.0",
+  "project": "HexCell V4 — Factory-Manufactured Structural Energy Blocks & Universal Intermodal Outposts",
+  "meta": {
+    "file": "_meta.md",
+    "title": "Metadata & Pronunciation Lexicon"
+  },
+  "scenes": [
+    {
+      "file": "01_stop_printing_homes.md",
+      "id": "act1_stop_printing_homes",
+      "title": "Stop Printing Homes — Start Mass-Manufacturing Blocks",
+      "order": 1,
+      "beat_ids": [
+        "a1_b1",
+        "a1_b2",
+        "a1_b3"
+      ]
+    },
+    {
+      "file": "02_factory_stack_charge.md",
+      "id": "act2_factory_stack_charge",
+      "title": "Factory Precision: Standardize, Stack & Pre-Charge",
+      "order": 2,
+      "beat_ids": [
+        "a2_b1",
+        "a2_b2",
+        "a2_b3"
+      ]
+    },
+    {
+      "file": "03_universal_logistics.md",
+      "id": "act3_universal_logistics",
+      "title": "Universal Logistics: Rail, Semi & Pickup",
+      "order": 3,
+      "beat_ids": [
+        "a3_b1",
+        "a3_b2",
+        "a3_b3"
+      ]
+    },
+    {
+      "file": "04_four_types_plug.md",
+      "id": "act4_four_types_plug",
+      "title": "Four Standardized Types & Built-In Outlets",
+      "order": 4,
+      "beat_ids": [
+        "a4_b1",
+        "a4_b2",
+        "a4_b3",
+        "a4_b4"
+      ]
+    },
+    {
+      "file": "05_modular_rooms.md",
+      "id": "act5_modular_rooms",
+      "title": "Build Modular Rooms: Basement, Ground Floor & Second Floor",
+      "order": 5,
+      "beat_ids": [
+        "a5_b1",
+        "a5_b2",
+        "a5_b3",
+        "a5_b4"
+      ]
+    },
+    {
+      "file": "06_hardened_pitch.md",
+      "id": "act6_hardened_pitch",
+      "title": "Built for Bunkers, Off-Grid Outposts & Resilient Microgrids",
+      "order": 6,
+      "beat_ids": [
+        "a6_b1",
+        "a6_b2",
+        "a6_b3"
+      ]
+    }
+  ],
+  "detours": [
+    {
+      "file": "detours/01_factory_vs_3dcp.md",
+      "id": "detour_factory_vs_3dcp",
+      "title": "Automated Precast Scale vs. Site 3DCP Gantries",
+      "badge": "Factory Scale"
+    },
+    {
+      "file": "detours/02_universal_logistics.md",
+      "id": "detour_universal_logistics",
+      "title": "Zero-Overhang Intermodal Rail, Semi & Pickup Logistics",
+      "badge": "Rail · Semi · Pickup"
+    },
+    {
+      "file": "detours/03_four_block_types.md",
+      "id": "detour_four_block_types",
+      "title": "Four Standardized Block Types & Knock-Down Door Kits",
+      "badge": "4 Block Types"
+    },
+    {
+      "file": "detours/04_outlet_wiring.md",
+      "id": "detour_outlet_wiring",
+      "title": "Front-Accessible NEC Art. 604 Built-In Outlet Blocks",
+      "badge": "Built-In Outlets"
+    },
+    {
+      "file": "detours/05_thermal_room.md",
+      "id": "detour_thermal_room",
+      "title": "Optional SKU B: Inert Canister, R-110/R-42 Math & 140 °F DHW",
+      "badge": "Thermal Room & DHW"
+    },
+    {
+      "file": "detours/06_shark_phd_audit.md",
+      "id": "detour_shark_phd_audit",
+      "title": "All 17 P0 & 11 P1 Shark Tank and PhD Audit Fixes",
+      "badge": "Shark & PhD Fixes"
+    }
+  ],
+  "reactions": [
+    {
+      "file": "reactions/01_shelter_sku_a.md",
+      "id": "calc_shelter_sku_a",
+      "title": "1-Semi Tactical FOB / Wildfire Telecom Shelter (SKU A)"
+    },
+    {
+      "file": "reactions/02_dhw_summer.md",
+      "id": "calc_dhw_summer",
+      "title": "Summer Sealed Damper & 140 °F On-Demand DHW"
+    },
+    {
+      "file": "reactions/03_outpost_sku_b.md",
+      "id": "calc_outpost_sku_b",
+      "title": "2-Semi 3-Level Outpost (SKU A + Optional SKU B)"
+    }
+  ]
+}

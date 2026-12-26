@@ -19,6 +19,7 @@ import { AudioSyncPlayer } from './engine/AudioSyncPlayer';
 import { HexCellStage } from './scene/HexCellStage';
 import { VideoPlayerHUD } from './components/VideoPlayerHUD';
 import { SharkAuditModal } from './components/SharkAuditModal';
+import { SceneScriptDrawer } from './components/SceneScriptDrawer';
 import type { SimulatorTab } from './components/ScaleCalculatorOverlay';
 
 async function fetchJsonOrNull<T>(url: string): Promise<T | null> {
@@ -60,6 +61,7 @@ export const App: React.FC = () => {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [calculatorOpen, setCalculatorOpen] = useState(false);
   const [auditOpen, setAuditOpen] = useState(false);
+  const [scriptDrawerOpen, setScriptDrawerOpen] = useState(false);
   const [simulatorTab, setSimulatorTab] = useState<SimulatorTab>('shelter');
   const [cartridgeCount, setCartridgeCount] = useState(14);
   const [audienceMode, setAudienceMode] = useState<'investor' | 'explorer'>('investor');
@@ -191,6 +193,7 @@ export const App: React.FC = () => {
       setCalculatorOpen: (open: boolean) => setCalculatorOpen(open),
       setAuditOpen: (open: boolean) => setAuditOpen(open),
       setDrawerOpen: (open: boolean) => setDrawerOpen(open),
+      setScriptDrawerOpen: (open: boolean) => setScriptDrawerOpen(open),
       setSelectedCatalogBlock: (nodeId: CatalogBlockNodeId | null) =>
         setSelectedCatalogBlock(nodeId),
     };
@@ -280,13 +283,14 @@ export const App: React.FC = () => {
       } else if (e.key.toLowerCase() === 'f') {
         handleToggleFullscreen();
       } else if (e.code === 'Escape') {
-        if (auditOpen) setAuditOpen(false);
+        if (scriptDrawerOpen) setScriptDrawerOpen(false);
+        else if (auditOpen) setAuditOpen(false);
         else controller.returnFromDetour();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [controller, handleToggleFullscreen, auditOpen]);
+  }, [controller, handleToggleFullscreen, auditOpen, scriptDrawerOpen]);
 
   const handleUserCameraStart = useCallback(() => {
     controller.setUserCameraOverride(true);
@@ -422,6 +426,7 @@ export const App: React.FC = () => {
         onToggleDrawer={() => setDrawerOpen((v) => !v)}
         onToggleCalculator={handleToggleCalculator}
         onOpenAudit={() => setAuditOpen(true)}
+        onOpenScriptDrawer={() => setScriptDrawerOpen(true)}
         onChangeSimulatorTab={handleChangeSimulatorTab}
         onChangeCartridgeCount={setCartridgeCount}
         onChangeAudienceMode={setAudienceMode}
@@ -432,6 +437,13 @@ export const App: React.FC = () => {
       />
 
       <SharkAuditModal open={auditOpen} onClose={() => setAuditOpen(false)} />
+      <SceneScriptDrawer
+        open={scriptDrawerOpen}
+        activeActId={snapshot.activeAct?.id ?? null}
+        activeBeatId={snapshot.activeBeat?.id ?? null}
+        activeDetourId={snapshot.activeDetour?.id ?? null}
+        onClose={() => setScriptDrawerOpen(false)}
+      />
     </main>
   );
 };

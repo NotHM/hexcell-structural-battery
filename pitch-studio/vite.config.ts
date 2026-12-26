@@ -7,6 +7,7 @@ import react from '@vitejs/plugin-react';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..');
 const configDir = path.resolve(repoRoot, 'config');
+const scenesDir = path.resolve(repoRoot, 'scenes');
 const dracoSrcDir = path.resolve(__dirname, 'node_modules/three/examples/jsm/libs/draco/gltf');
 
 const DATA_FILES = ['story_script.json', 'tile_metrics.json', 'toolpath_3dcp.json'] as const;
@@ -19,9 +20,24 @@ const DATA_FILES = ['story_script.json', 'tile_metrics.json', 'toolpath_3dcp.jso
 function hexcellStaticAssetsPlugin(): Plugin {
   const mimeFor = (filePath: string): string => {
     if (filePath.endsWith('.json')) return 'application/json; charset=utf-8';
+    if (filePath.endsWith('.md')) return 'text/markdown; charset=utf-8';
     if (filePath.endsWith('.wasm')) return 'application/wasm';
     if (filePath.endsWith('.js')) return 'application/javascript; charset=utf-8';
     return 'application/octet-stream';
+  };
+
+  const collectFilesRecursive = (baseDir: string, currentDir = baseDir): string[] => {
+    if (!fs.existsSync(currentDir)) return [];
+    const results: string[] = [];
+    for (const entry of fs.readdirSync(currentDir, { withFileTypes: true })) {
+      const fullPath = path.join(currentDir, entry.name);
+      if (entry.isDirectory()) {
+        results.push(...collectFilesRecursive(baseDir, fullPath));
+      } else if (entry.isFile() && (entry.name.endsWith('.md') || entry.name.endsWith('.json'))) {
+        results.push(path.relative(baseDir, fullPath).split(path.sep).join('/'));
+      }
+    }
+    return results.sort();
   };
 
   return {
@@ -40,6 +56,23 @@ function hexcellStaticAssetsPlugin(): Plugin {
               fs.createReadStream(fullPath).pipe(res);
               return;
             }
+          }
+        }
+
+        if (urlPath.startsWith('/scenes/')) {
+          const relPath = decodeURIComponent(urlPath.slice('/scenes/'.length)).replace(/^\/+/, '');
+          const resolved = path.resolve(scenesDir, relPath);
+          if (
+            relPath &&
+            resolved.startsWith(scenesDir + path.sep) &&
+            (resolved.endsWith('.md') || resolved.endsWith('.json')) &&
+            fs.existsSync(resolved) &&
+            fs.statSync(resolved).isFile()
+          ) {
+            res.setHeader('Content-Type', mimeFor(resolved));
+            res.setHeader('Cache-Control', 'no-cache');
+            fs.createReadStream(resolved).pipe(res);
+            return;
           }
         }
 
@@ -63,6 +96,17 @@ function hexcellStaticAssetsPlugin(): Plugin {
           this.emitFile({
             type: 'asset',
             fileName: `data/${filename}`,
+            source: fs.readFileSync(fullPath, 'utf-8'),
+          });
+        }
+      }
+
+      for (const relPath of collectFilesRecursive(scenesDir)) {
+        const fullPath = path.join(scenesDir, relPath);
+        if (fs.existsSync(fullPath)) {
+          this.emitFile({
+            type: 'asset',
+            fileName: `scenes/${relPath}`,
             source: fs.readFileSync(fullPath, 'utf-8'),
           });
         }
